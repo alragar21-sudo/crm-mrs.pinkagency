@@ -298,14 +298,15 @@ function viewOpps(){
     const tot=items.reduce((t,o)=>t+(+o.valor||0),0);
     return `<section class="col ${e===lost?"lost":""}" data-stage="${esc(e)}" aria-label="${esc(e)}">
       <div class="col-head"><b>${esc(e)}</b><span class="num">${items.length} · ${eur.format(tot)}</span></div>
-      ${items.map(o=>{ const c=contacto(o.contactoId); return `<button class="card" draggable="${canEdit()}" data-opp="${esc(o.id)}">
-        <b>${esc(o.titulo)}</b>
-        <span class="meta"><span>${esc(c?c.nombre:"Sin contacto")}</span><span class="val num">${eur.format(+o.valor||0)}</span></span>
-        <span class="meta"><span>${rel(o.actualizado)}</span></span></button>`; }).join("") || `<div class="col-empty">Arrastra aquí</div>`}
+      ${items.map(o=>{ const c=contacto(o.contactoId), st=e===won?"won":e===lost?"lost":"open"; return `<button class="card" draggable="${canEdit()}" data-opp="${esc(o.id)}">
+        <span class="circ">${esc(ini(c?c.nombre:o.titulo))}</span>
+        <span class="cbody"><b>${esc(o.titulo)}</b>
+        <span class="meta"><span>${esc(c?c.nombre:"Sin contacto")} · ${rel(o.actualizado)}</span></span></span>
+        <span class="cside"><span class="val num">${eur.format(+o.valor||0)}</span><span class="cst ${st}" aria-hidden="true"></span></span></button>`; }).join("") || `<div class="col-empty">Arrastra aquí</div>`}
     </section>`;
   }).join("");
   return headHTML(`${esc(s.nombre)} <span class="pill num">${eur.format(abierto)} abierto</span>`,"Tu <span class=\"m\">pipeline.</span>","Arrastra cada tarjeta a su etapa. Toca una para editarla.",addBtn("Nueva oportunidad","data-new-opp"))
-    + (ops.length||true ? `<div class="board-wrap"><div class="board">${cols}</div></div>` : "");
+    + `<section class="board-panel"><div class="bp-head"><b>Pipeline de ${esc(s.nombre)}</b><span class="num">${ops.length} oportunidades · ${eur.format(abierto)} abierto</span></div><div class="board-wrap"><div class="board">${cols}</div></div></section>`;
 }
 function wireBoard(){
   if(!canEdit()) return;
@@ -2522,6 +2523,29 @@ function fichaExtra(c){
     +(facs.length?`<p class="section-t">Facturas · ${eur2.format(tot)} cobrados</p><div class="mini">${facs.slice(-3).reverse().map(f=>`<div><span class="num">${esc(f.numero)} ${facPill(f)}</span><b class="num">${eur2.format(facTotal(f))}</b></div>`).join("")}</div>`:"")
     +(act.length?`<p class="section-t">Actividad</p><div class="tl">${act.map(a=>`<div class="tl-i"><span class="ic">${navIco(a.ic)}</span><div><p>${esc(a.txt)}</p><small>${esc(rel(a.t))}</small></div></div>`).join("")}</div>`:"");
 }
+function leadScore(c){
+  const ops=S.data.oportunidades.filter(o=>o.contactoId===c.id), conv=S.data.conversaciones.find(v=>v.contactoId===c.id);
+  let p=20; if(c.email) p+=10; if(c.tel) p+=10; if(c.empresa) p+=5;
+  if(/Ads|Referido|Formulario/.test(c.fuente||"")) p+=10;
+  if(ops.length) p+=15; if(ops.some(o=>(+o.valor||0)>=1000)) p+=10;
+  if(conv&&(conv.mensajes||[]).length) p+=10;
+  const last=[c.creado,...ops.map(o=>o.actualizado),conv&&conv.actualizado].filter(Boolean).sort().pop();
+  if(last&&Date.now()-new Date(last).getTime()<14*864e5) p+=10;
+  return Math.max(0,Math.min(100,p));
+}
+function fichaHead(c){
+  if(!c) return "";
+  const s=S.data.subcuentas.find(x=>x.id===c.sub)||sub(), et=s?etapasDe(s):[], lost=s?etapaPerdida(s):"";
+  const op=S.data.oportunidades.filter(o=>o.contactoId===c.id).sort((a,b)=>String(b.actualizado||"").localeCompare(String(a.actualizado||"")))[0];
+  const flow=et.filter(e=>e!==lost), idx=op?flow.indexOf(op.etapa):-1;
+  const sc=leadScore(c), grade=sc>=80?"A":sc>=60?"B":sc>=40?"C":"D", R=34, L=2*Math.PI*R;
+  const ring=`<svg viewBox="0 0 84 84" width="84" height="84" aria-hidden="true"><circle cx="42" cy="42" r="${R}" fill="none" stroke="var(--surface-2)" stroke-width="8"/><circle cx="42" cy="42" r="${R}" fill="none" stroke="var(--granate-ui)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${(L*sc/100).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 42 42)"/></svg>`;
+  const steps=op?`<div class="fh-steps" role="list" aria-label="Etapa de la oportunidad">${flow.map((e,i)=>`<span role="listitem" class="${i<idx?"done":i===idx?"now":""}">${esc(e)}</span>`).join("")}</div>`
+    +(op.etapa===lost?`<p class="fh-lost">Oportunidad perdida</p>`:""):"";
+  return `<div class="fh"><div class="fh-top"><span class="fh-av">${esc(ini(c.nombre))}</span><div class="fh-id"><b>${esc(c.nombre)}</b><span class="tags">${c.fuente?`<span class="pill">${esc(c.fuente)}</span>`:""}${(c.etiquetas||[]).slice(0,3).map(t=>`<span class="pill rosa">${esc(t)}</span>`).join("")}</span></div>
+    <div class="fh-score" title="Puntuación del lead según sus datos y actividad"><div class="fh-ring">${ring}<b class="num">${sc}</b></div><span>Lead ${grade}</span></div></div>
+    ${op?`<div class="fh-op"><small>${esc(op.titulo)} · <b class="num">${eur.format(+op.valor||0)}</b></small>${steps}</div>`:""}</div>`;
+}
 function fichaAcciones(c){
   if(!c) return ""; const vu=VC(), b=(k,attr,ic,l)=>permDe(vu,k)!=="no"?`<button type="button" class="btn sec" ${attr}>${I[ic]}${l}</button>`:"";
   return `<div class="qa">${b("conversaciones",'id="go-conv"',"chat","Mensaje")}${canEdit()?b("calendario",`data-new-cita-c="${esc(c.id)}"`,"cal","Cita")+b("pagos",`data-new-factura-c="${esc(c.id)}"`,"file","Factura")+`<button type="button" class="btn sec" data-new-tarea-c="${esc(c.id)}">${I.task}Tarea</button>`:""}</div>`;
@@ -2738,8 +2762,8 @@ function drawerContact(id){
   const related = c ? `<p class="section-t">Oportunidades</p><div class="mini">${ops.length?ops.map(o=>`<div><span>${esc(o.titulo)} <span class="pill">${esc(o.etapa)}</span></span><b class="num">${eur.format(+o.valor||0)}</b></div>`).join(""):`<div><span style="color:var(--muted)">Ninguna todavía.</span></div>`}</div>
     ${fichaExtra(c)}` : "";
   const d = c && canEdit() ? delBtn(async()=>{ await remove("contactos",c.id); toast("Contacto borrado"); }) : null;
-  openDrawer(c?esc(c.nombre):"Nuevo <span class=\"m\">contacto.</span>",
-    (c?fichaAcciones(c):"")+fld("c-n","Nombre",inp("c-n","nombre",c&&c.nombre,"text","required "+ro))+
+  openDrawer(c?"Ficha de <span class=\"m\">contacto.</span>":"Nuevo <span class=\"m\">contacto.</span>",
+    (c?fichaHead(c)+fichaAcciones(c):"")+fld("c-n","Nombre",inp("c-n","nombre",c&&c.nombre,"text","required "+ro))+
     `<div class="row2">${fld("c-e","Email",inp("c-e","email",c&&c.email,"email",ro))}${fld("c-t","Teléfono",inp("c-t","tel",c&&c.tel,"tel",ro))}</div>`+
     `<div class="row2">${fld("c-em","Empresa",inp("c-em","empresa",c&&c.empresa,"text",ro))}${fld("c-f","Fuente",`<select id="c-f" name="fuente" ${ro}>${selOpts(["Formulario web","Meta Ads","Google Ads","Instagram","Referido","El Desayuno","Manual"],(c&&c.fuente)||"Manual")}</select>`)}</div>`+
     fld("c-camp","Campaña de origen",`<select id="c-camp" name="campana" ${ro}>${["",...new Set(S.data.anuncios.filter(a=>a.sub===(c?c.sub:S.subId)).map(a=>a.campana))].map(x=>`<option value="${esc(x)}" ${(c&&c.campana||"")===x?"selected":""}>${x?esc(x):"Sin campaña"}</option>`).join("")}</select>`,"Para atribuir sus ventas a un anuncio en Informes. Tu integración la rellena sola con el utm_campaign.")+
