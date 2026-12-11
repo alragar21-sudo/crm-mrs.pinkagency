@@ -268,8 +268,8 @@ function viewAgencia(){
   const body = loading ? `<p class="lead">Cargando subcuentas…</p>` : subs.length ? `
     <div class="kpis">
       <div class="kpi"><small>Subcuentas</small><b class="num">${subs.length}</b><span>${subs.filter(s=>!s.interna).length} de clientes</span></div>
-      <div class="kpi"><small>Contactos</small><b class="num">${nf.format(contactos)}</b><span>+${nf.format(M12.contactos.length)} en 12 semanas</span>${spark(leadsW,"#C24C86")}</div>
-      <div class="kpi"><small>Pipeline abierto</small><b class="num">${eur.format(abierto)}</b><span>${eur.format(ganado)} ya ganado</span>${spark(ganW,"#A87A1E")}</div>
+      <div class="kpi"><small>Contactos</small><b class="num">${nf.format(contactos)}</b><span>+${nf.format(M12.contactos.length)} en 12 semanas</span>${spark(leadsW,"#C24C86",{fmt:v=>nf.format(v)+" leads",W:W12})}</div>
+      <div class="kpi"><small>Pipeline abierto</small><b class="num">${eur.format(abierto)}</b><span>${eur.format(ganado)} ya ganado</span>${spark(ganW,"#A87A1E",{fmt:v=>eur.format(v)+" ganado",W:W12})}</div>
       <div class="kpi"><small>Sin responder</small><b class="num" style="${pend?"color:var(--warn)":""}">${pend}</b><span>conversaciones</span></div>
     </div>
     <div class="grid3">
@@ -453,7 +453,8 @@ function chartLines(id,W,data){
   let g=axis(W,max,v=>short(v)+" €",w,h,pl,pr,pt,pb);
   g+=`<line class="cross" id="${id}-x" x1="0" x2="0" y1="${pt}" y2="${pt+ih}" visibility="hidden"/>`;
   ser.forEach(s=>{ const pts=W.map((wk,i)=>[pl+i*bw+bw/2, pt+ih-data[wk][s.f]/max*ih]);
-    g+=`<polyline fill="none" stroke="var(--s-${s.k})" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${pts.map(p=>p.map(n=>n.toFixed(1)).join(",")).join(" ")}"/>`;
+    const gid=id+"-g-"+s.k, sp=smoothPath(pts);
+    g+=`<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--s-${s.k})" stop-opacity=".18"/><stop offset="1" stop-color="var(--s-${s.k})" stop-opacity="0"/></linearGradient></defs><path d="${sp}L${pts[pts.length-1][0].toFixed(1)},${pt+ih}L${pts[0][0].toFixed(1)},${pt+ih}Z" fill="url(#${gid})"/><path d="${sp}" fill="none" stroke="var(--s-${s.k})" stroke-width="2" stroke-linecap="round"/>`;
     const e=pts[pts.length-1]; g+=`<circle cx="${e[0]}" cy="${e[1]}" r="4" fill="var(--s-${s.k})" stroke="var(--surface)" stroke-width="2"/>`; });
   W.forEach((wk,i)=>g+=`<rect class="hit" data-i="${i}" x="${pl+i*bw}" y="${pt}" width="${bw}" height="${ih}"/>`);
   CH[id]={W,cross:id+"-x",cx:W.map((_,i)=>pl+i*bw+bw/2),rows:W.map(wk=>ser.map(s=>({k:s.k,label:s.label,v:eur.format(data[wk][s.f])}))),tot:W.map(wk=>eur.format(data[wk].invMeta+data[wk].invGoogle)+" en total")};
@@ -480,18 +481,34 @@ const legend = keys => `<div class="legend">${SERIES.filter(s=>keys.includes(s.k
 
 /* ---------- Visual: sparklines, donuts y barras comparadas ---------- */
 const PAL4 = ["#C24C86","#A87A1E","#4E6FB0","#1F9A8A"], CAT_OTRAS = "var(--muted)";
-function spark(vals,color){
-  const v=vals.map(x=>+x||0); if(v.length<2||!v.some(x=>x)) return "";
-  const w=120,h=34,mx=Math.max(...v),mn=Math.min(0,...v),r=(mx-mn)||1, pts=v.map((x,i)=>[(i/(v.length-1))*w, h-3-((x-mn)/r)*(h-8)]);
-  const line=pts.map(p=>p.map(n=>n.toFixed(1)).join(",")).join(" ");
-  return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,${h} ${line} ${w},${h}" fill="${color}" opacity=".12"/><polyline points="${line}" fill="none" stroke="${color}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
+let SPK=0;
+function smoothPath(pts){
+  if(pts.length<2) return "";
+  let d="M"+pts[0][0].toFixed(1)+","+pts[0][1].toFixed(1);
+  for(let i=0;i<pts.length-1;i++){ const p0=pts[i-1]||pts[i], p1=pts[i], p2=pts[i+1], p3=pts[i+2]||p2, t=.18;
+    const c1=[p1[0]+(p2[0]-p0[0])*t, p1[1]+(p2[1]-p0[1])*t], c2=[p2[0]-(p3[0]-p1[0])*t, p2[1]-(p3[1]-p1[1])*t];
+    const lo=Math.max(p1[1],p2[1]), hi=Math.min(p1[1],p2[1]); c1[1]=Math.min(lo,Math.max(hi,c1[1])); c2[1]=Math.min(lo,Math.max(hi,c2[1]));
+    d+=`C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`; }
+  return d;
+}
+function spark(vals,color,o){
+  o=o||{}; const v=vals.map(x=>+x||0); if(v.length<2||!v.some(x=>x)) return "";
+  const w=300,h=100,mx=Math.max(...v),mn=Math.min(0,...v),r=(mx-mn)||1, pts=v.map((x,i)=>[(i/(v.length-1))*w, h-6-((x-mn)/r)*(h-34)]);
+  const id="spk"+(++SPK), line=smoothPath(pts);
+  let li=v.length-1; while(li>0&&!v[li]) li--;
+  const P=pts[li], lx=P[0]/w*100, ly=P[1]/h*100;
+  const chip=o.fmt?`<span class="kchip" style="${lx>55?"right:"+(100-lx+3).toFixed(1)+"%":"left:"+(lx+3).toFixed(1)+"%"};top:min(${Math.max(0,ly-34).toFixed(1)}%,calc(100% - 40px))"><b class="num">${esc(o.fmt(v[li]))}</b>${o.W?`<small>sem. ${esc(wkLabel(o.W[li]))}</small>`:""}</span>`:"";
+  return `<div class="kchart" style="--kc:${color}"><svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".22"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>
+    <path d="${line}L${w},${h}L0,${h}Z" fill="url(#${id})"/><path d="${line}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+    <line x1="${P[0]}" x2="${P[0]}" y1="0" y2="${h}" stroke="var(--line-strong)" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/></svg>
+    <i class="kdot" style="left:${lx.toFixed(1)}%;top:${ly.toFixed(1)}%"></i>${chip}</div>`;
 }
 function donut(parts,centerV,centerL,fmt){
   fmt=fmt||(x=>nf.format(x));
   const tot=parts.reduce((t,p)=>t+p.v,0); if(!(tot>0)) return `<p class="muted" style="margin:0">Sin datos en este periodo.</p>`;
-  const R=52,C=2*Math.PI*R,gap=parts.filter(p=>p.v>0).length>1?3:0; let off=0;
-  const arcs=parts.filter(p=>p.v>0).map(p=>{ const len=Math.max(p.v/tot*C-gap,1), a=`<circle cx="70" cy="70" r="${R}" fill="none" stroke="${p.c}" stroke-width="18" stroke-dasharray="${len.toFixed(1)} ${C.toFixed(1)}" stroke-dashoffset="${(-off).toFixed(1)}" transform="rotate(-90 70 70)"><title>${esc(p.l)}: ${esc(fmt(p.v))} (${pct(p.v/tot,0)})</title></circle>`; off+=p.v/tot*C; return a; }).join("");
-  return `<div class="donut"><div class="donut-c"><svg viewBox="0 0 140 140" role="img" aria-label="${esc(centerL)}"><circle cx="70" cy="70" r="${R}" fill="none" stroke="var(--surface-2)" stroke-width="18"/>${arcs}</svg><div><b class="num">${esc(centerV)}</b><small>${esc(centerL)}</small></div></div>
+  const R=54,C=2*Math.PI*R,gap=parts.filter(p=>p.v>0).length>1?4:0; let off=0;
+  const arcs=parts.filter(p=>p.v>0).map(p=>{ const len=Math.max(p.v/tot*C-gap,1), a=`<circle cx="70" cy="70" r="${R}" fill="none" stroke="${p.c}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${Math.max(len-10,1).toFixed(1)} ${C.toFixed(1)}" stroke-dashoffset="${(-off).toFixed(1)}" transform="rotate(-90 70 70)"><title>${esc(p.l)}: ${esc(fmt(p.v))} (${pct(p.v/tot,0)})</title></circle>`; off+=p.v/tot*C; return a; }).join("");
+  return `<div class="donut"><div class="donut-c"><svg viewBox="0 0 140 140" role="img" aria-label="${esc(centerL)}"><circle cx="70" cy="70" r="${R}" fill="none" stroke="var(--surface-2)" stroke-width="14"/>${arcs}</svg><div><b class="num">${esc(centerV)}</b><small>${esc(centerL)}</small></div></div>
     <ul class="dlegend">${parts.map(p=>`<li><i style="background:${p.c}"></i><span>${esc(p.l)}</span><b class="num">${esc(fmt(p.v))}</b><em class="num">${pct(p.v/tot,0)}</em></li>`).join("")}</ul></div>`;
 }
 function cmpBars(rows,ser,fmt){
@@ -574,8 +591,9 @@ function chartCPA(id,W,byW,cpaMax){
   let g=axis(W,max,v=>short(v)+" €",w,h,pl,pr,pt,pb);
   if(cpaMax>0 && cpaMax<=max){ const y=pt+ih-cpaMax/max*ih; g+=`<line x1="${pl}" x2="${w-pr}" y1="${y}" y2="${y}" stroke="var(--bad)" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${w-pr}" y="${y-6}" text-anchor="end" style="fill:var(--bad)">CPA máximo rentable</text>`; }
   g+=`<line class="cross" id="${id}-x" x1="0" x2="0" y1="${pt}" y2="${pt+ih}" visibility="hidden"/>`;
-  let path="", started=false; roll.forEach((v,i)=>{ if(v==null){ started=false; return; } const x=pl+i*bw+bw/2, y=pt+ih-v/max*ih; path+=(started?"L":"M")+x.toFixed(1)+","+y.toFixed(1); started=true; });
-  g+=`<path d="${path}" fill="none" stroke="var(--granate-ink,var(--fg))" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  let path="", seg=[]; const flush=()=>{ if(seg.length>1) path+=smoothPath(seg); else if(seg.length) path+="M"+seg[0].join(","); seg=[]; };
+  roll.forEach((v,i)=>{ if(v==null){ flush(); return; } seg.push([pl+i*bw+bw/2, pt+ih-v/max*ih]); }); flush();
+  g+=`<path d="${path}" fill="none" stroke="#A87A1E" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
   const li=roll.map((v,i)=>v!=null?i:-1).filter(i=>i>=0).pop(); if(li!=null) g+=`<circle cx="${pl+li*bw+bw/2}" cy="${pt+ih-roll[li]/max*ih}" r="4" fill="var(--fg)" stroke="var(--surface)" stroke-width="2"/>`;
   W.forEach((wk,i)=>g+=`<rect class="hit" data-i="${i}" x="${pl+i*bw}" y="${pt}" width="${bw}" height="${ih}"/>`);
   CH[id]={W,cross:id+"-x",cx:W.map((_,i)=>pl+i*bw+bw/2),rows:W.map((wk,i)=>[{k:"cpa",label:"CPA real (4 semanas)",v:roll[i]!=null?eur.format(roll[i]):"sin ventas"},{k:"v",label:"Ventas esta semana",v:nf.format(byW[wk].ventas)}]),tot:W.map(wk=>eur.format(byW[wk].inv)+" invertidos esa semana"),dot:{cpa:"var(--fg)",v:"var(--rosa)"}};
@@ -604,9 +622,9 @@ function chartCurve(id,M,b,st){
 
 function delta(cur,prev,goodUp){
   if(!(prev>0)) return "";
-  const d=(cur-prev)/prev; if(Math.abs(d)<.005) return `<span class="delta">= igual que antes</span>`;
+  const d=(cur-prev)/prev; if(Math.abs(d)<.005) return `<span class="delta" title="= igual que antes">= 0 %</span>`;
   const good=goodUp?d>0:d<0;
-  return `<span class="delta ${good?"up":"down"}">${d>0?"▲":"▼"} ${pct(Math.abs(d),0)} vs periodo anterior</span>`;
+  return `<span class="delta ${good?"up":"down"}" title="${d>0?"▲":"▼"} ${pct(Math.abs(d),0)} vs periodo anterior"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ${d<0?'transform="rotate(180 8 8)"':""}/></svg>${pct(Math.abs(d),0)}<span class="sr"> vs periodo anterior</span></span>`;
 }
 function veredicto(c,m){
   if(c.a.estado==="pausada") return `<span class="pill">Pausada</span>`;
@@ -644,15 +662,15 @@ function viewInformes(sid){
   const sw=k=>W.map(w=>R.byW[w][k]), swRoas=W.map(w=>div0(R.byW[w].ing,R.byW[w].inv)), swBen=W.map(w=>R.byW[w].ing*m-R.byW[w].inv), swCpa=W.map(w=>div0(R.byW[w].inv,R.byW[w].ventas));
   const cpa=div0(T.inv,T.ventas), cpaP=div0(Tp.inv,Tp.ventas), roas=div0(T.ing,T.inv), roasP=div0(Tp.ing,Tp.inv), ben=T.ing*m-T.inv, benP=Tp.ing*m-Tp.inv;
   const kpis=`<div class="kpis">
-      <div class="kpi"><small>Inversión en anuncios</small><b class="num">${eur.format(T.inv)}</b><span class="num">Meta ${eur.format(R.P.meta.inv)} · Google ${eur.format(R.P.google.inv)}</span>${delta(T.inv,Tp.inv,true)}${spark(sw("inv"),"#4E6FB0")}</div>
-      <div class="kpi"><small>Ingresos de anuncios</small><b class="num">${eur.format(T.ing)}</b><span>ventas cerradas en el CRM</span>${delta(T.ing,Tp.ing,true)}${spark(sw("ing"),"#C24C86")}</div>
-      <div class="kpi"><small>Retorno real (ROAS)</small><b class="num">${T.inv?xr(roas):"—"}</b><span>ingresos ÷ inversión</span>${delta(roas,roasP,true)}${spark(swRoas,"#C24C86")}</div>
-      <div class="kpi"><small>Beneficio bruto</small><b class="num" style="${ben<0?"color:var(--bad)":""}">${eur.format(ben)}</b><span>margen del ${Math.round(m*100)} % menos anuncios</span>${delta(ben,benP,true)}${spark(swBen,"#C24C86")}</div>
+      <div class="kpi"><small>Inversión en anuncios</small><b class="num">${eur.format(T.inv)}</b><span class="num">Meta ${eur.format(R.P.meta.inv)} · Google ${eur.format(R.P.google.inv)}</span>${delta(T.inv,Tp.inv,true)}${spark(sw("inv"),"#4E6FB0",{fmt:v=>eur.format(v),W})}</div>
+      <div class="kpi"><small>Ingresos de anuncios</small><b class="num">${eur.format(T.ing)}</b><span>ventas cerradas en el CRM</span>${delta(T.ing,Tp.ing,true)}${spark(sw("ing"),"#C24C86",{fmt:v=>eur.format(v),W})}</div>
+      <div class="kpi"><small>Retorno real (ROAS)</small><b class="num">${T.inv?xr(roas):"—"}</b><span>ingresos ÷ inversión</span>${delta(roas,roasP,true)}${spark(swRoas,"#C24C86",{fmt:xr,W})}</div>
+      <div class="kpi"><small>Beneficio bruto</small><b class="num" style="${ben<0?"color:var(--bad)":""}">${eur.format(ben)}</b><span>margen del ${Math.round(m*100)} % menos anuncios</span>${delta(ben,benP,true)}${spark(swBen,"#C24C86",{fmt:v=>eur.format(v),W})}</div>
     </div><div class="kpis k2">
-      <div class="kpi"><small>Conversiones</small><b class="num">${nf.format(T.conv)}</b><span class="num">según las plataformas · ${T.conv?eur2.format(T.inv/T.conv):"—"} cada una</span>${delta(T.conv,Tp.conv,true)}${spark(sw("conv"),"#4E6FB0")}</div>
+      <div class="kpi"><small>Conversiones</small><b class="num">${nf.format(T.conv)}</b><span class="num">según las plataformas · ${T.conv?eur2.format(T.inv/T.conv):"—"} cada una</span>${delta(T.conv,Tp.conv,true)}${spark(sw("conv"),"#4E6FB0",{fmt:v=>nf.format(v),W})}</div>
       <div class="kpi"><small>Oportunidades</small><b class="num">${nf.format(T.opps)}</b><span class="num">en el CRM · ${T.opps?eur.format(T.inv/T.opps):"—"} cada una</span>${delta(T.opps,Tp.opps,true)}</div>
-      <div class="kpi"><small>Ventas reales</small><b class="num">${nf.format(T.ventas)}</b><span class="num">${T.conv?pct(T.ventas/T.conv)+" de las conversiones":"—"}</span>${delta(T.ventas,Tp.ventas,true)}${spark(sw("ventas"),"#C24C86")}</div>
-      <div class="kpi"><small>CPA real</small><b class="num">${T.ventas?eur.format(cpa):"—"}</b><span>inversión ÷ ventas reales</span>${delta(cpa,cpaP,false)}${spark(swCpa,"#A87A1E")}</div>
+      <div class="kpi"><small>Ventas reales</small><b class="num">${nf.format(T.ventas)}</b><span class="num">${T.conv?pct(T.ventas/T.conv)+" de las conversiones":"—"}</span>${delta(T.ventas,Tp.ventas,true)}${spark(sw("ventas"),"#C24C86",{fmt:v=>nf.format(v)+(v===1?" venta":" ventas"),W})}</div>
+      <div class="kpi"><small>CPA real</small><b class="num">${T.ventas?eur.format(cpa):"—"}</b><span>inversión ÷ ventas reales</span>${delta(cpa,cpaP,false)}${spark(swCpa,"#A87A1E",{fmt:v=>eur.format(v),W})}</div>
     </div>`;
 
   // Embudo de pago
