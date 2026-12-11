@@ -251,16 +251,37 @@ function viewAgencia(){
     </tr>`;
   }).join("");
   const loading = S.mode==="vivo" && !S.loaded.subcuentas;
+  const M12=metrics(null,12), W12=M12.W, leadsW=W12.map(w=>M12.byW[w].meta+M12.byW[w].otros+M12.byW[w].google);
+  const ganW=W12.map(w=>S.data.oportunidades.filter(o=>{ const s=subById(o.sub); return s&&o.etapa===etapaGanada(s)&&o.actualizado&&ymd(monday(o.actualizado))===w; }).reduce((t,o)=>t+(+o.valor||0),0));
+  const stat=subs.map(s=>{ const ops=of("oportunidades",s.id), g=etapaGanada(s), p=etapaPerdida(s);
+    const ab=ops.filter(o=>o.etapa!==g&&o.etapa!==p).reduce((t,o)=>t+(+o.valor||0),0), gw=ops.filter(o=>o.etapa===g).reduce((t,o)=>t+(+o.valor||0),0);
+    const b=briefDoc(s.id), bp=briefPct(b&&b.campos);
+    return {s,c:of("contactos",s.id).length,ab,gw,un:sinResponder(s.id),bp,n:ops.filter(o=>o.etapa!==g&&o.etapa!==p).length}; });
+  const byC=[...stat].sort((a,b)=>b.c-a.c), top=byC.slice(0,4), rest=byC.slice(4).reduce((t,x)=>t+x.c,0);
+  const contD=donut(top.map((x,i)=>({l:x.s.nombre,v:x.c,c:PAL4[i]})).concat(rest?[{l:"Otras",v:rest,c:CAT_OTRAS}]:[]),nf.format(contactos),"contactos");
+  const pipeBars=cmpBars(stat.map(x=>({l:x.s.nombre,sub:x.n+" abiertas",vals:[x.ab,x.gw],go:x.s.id})),[{l:"Abierto",c:"#A87A1E"},{l:"Ganado",c:"#C24C86"}],v=>eur.format(v));
+  const cards=stat.map(x=>{ const tot=x.ab+x.gw;
+    return `<button class="acard" data-go-sub="${esc(x.s.id)}"><span class="ac-top"><span class="avatar">${esc(ini(x.s.nombre))}</span><span class="ac-id"><b>${esc(x.s.nombre)}</b><small>${esc(x.s.sector||"Sin sector")}</small></span>${x.s.interna?'<span class="pill rosa">Tu agencia</span>':x.s.ejemplo?'<span class="pill ej">Ejemplo</span>':'<span class="pill ok">Cliente</span>'}</span>
+      <span class="ac-stats"><span><small>Contactos</small><b class="num">${nf.format(x.c)}</b></span><span><small>Abierto</small><b class="num">${eur.format(x.ab)}</b></span><span><small>Ganado</small><b class="num">${eur.format(x.gw)}</b></span></span>
+      <span class="ac-bar" title="Abierto ${esc(eur.format(x.ab))} · Ganado ${esc(eur.format(x.gw))}">${tot?`<i style="width:${(x.ab/tot*100).toFixed(1)}%;background:#A87A1E"></i><i style="width:${(x.gw/tot*100).toFixed(1)}%;background:#C24C86"></i>`:""}</span>
+      <span class="ac-foot"><span class="ac-brief"><span class="ring" style="--p:${x.bp}"></span>Brief ${x.bp}%</span>${x.un?`<span class="pill warn">${x.un} sin responder</span>`:`<span class="muted">Todo respondido</span>`}<span class="ac-go">Entrar ${I.arrow}</span></span></button>`; }).join("");
   const body = loading ? `<p class="lead">Cargando subcuentas…</p>` : subs.length ? `
     <div class="kpis">
       <div class="kpi"><small>Subcuentas</small><b class="num">${subs.length}</b><span>${subs.filter(s=>!s.interna).length} de clientes</span></div>
-      <div class="kpi"><small>Contactos</small><b class="num">${nf.format(contactos)}</b><span>en todas las cuentas</span></div>
-      <div class="kpi"><small>Pipeline abierto</small><b class="num">${eur.format(abierto)}</b><span>${eur.format(ganado)} ya ganado</span></div>
-      <div class="kpi"><small>Sin responder</small><b class="num">${pend}</b><span>conversaciones</span></div>
+      <div class="kpi"><small>Contactos</small><b class="num">${nf.format(contactos)}</b><span>+${nf.format(M12.contactos.length)} en 12 semanas</span>${spark(leadsW,"#C24C86",{fmt:v=>nf.format(v)+" leads",W:W12})}</div>
+      <div class="kpi"><small>Pipeline abierto</small><b class="num">${eur.format(abierto)}</b><span>${eur.format(ganado)} ya ganado</span>${spark(ganW,"#A87A1E",{fmt:v=>eur.format(v)+" ganado",W:W12})}</div>
+      <div class="kpi"><small>Sin responder</small><b class="num" style="${pend?"color:var(--warn)":""}">${pend}</b><span>conversaciones</span></div>
     </div>
-    <div class="table-wrap"><table>
+    <div class="grid3">
+      <section class="panel"><div class="ph"><h2>Contactos por cuenta</h2><span>reparto actual</span></div>${contD}</section>
+      <section class="panel span2"><div class="ph"><h2>Leads nuevos por semana</h2><span>todas las cuentas · últimas 12 semanas</span></div>${legend(["meta","otros","google"])}${chartStack("ch-ag-leads",W12,M12.byW)}</section>
+    </div>
+    <section class="panel"><div class="ph"><h2>Pipeline por cuenta</h2><span>abierto frente a ganado · toca una para entrar</span></div>${pipeBars}</section>
+    <h2 class="sec-h">Tus <span class="m">cuentas.</span></h2>
+    <div class="acards">${cards}</div>
+    ${tview("Ver en tabla",`<div class="table-wrap"><table>
       <thead><tr><th>Subcuenta</th><th>Tipo</th><th class="r">Contactos</th><th class="r">Pipeline abierto</th><th class="r">Ganado</th><th class="r">Sin responder</th><th class="r">Brief</th><th></th></tr></thead>
-      <tbody>${rows}</tbody></table></div>` : `
+      <tbody>${rows}</tbody></table></div>`)}` : `
     <div class="empty"><h2>Aún no hay subcuentas.</h2><p>Cada cliente tiene su propia subcuenta con contactos, oportunidades, conversaciones y marketing. Empieza por la tuya o por tu primer cliente.</p>${addBtn("Crear subcuenta","data-new-sub")}</div>`;
   return headHTML("Vista de agencia","Tus <span class=\"m\">cuentas.</span>","Todas tus subcuentas de un vistazo. Entra en una para trabajar sus contactos, su pipeline y sus campañas.", subs.length?addBtn("Nueva subcuenta","data-new-sub"):"")+body;
 }
@@ -298,14 +319,15 @@ function viewOpps(){
     const tot=items.reduce((t,o)=>t+(+o.valor||0),0);
     return `<section class="col ${e===lost?"lost":""}" data-stage="${esc(e)}" aria-label="${esc(e)}">
       <div class="col-head"><b>${esc(e)}</b><span class="num">${items.length} · ${eur.format(tot)}</span></div>
-      ${items.map(o=>{ const c=contacto(o.contactoId); return `<button class="card" draggable="${canEdit()}" data-opp="${esc(o.id)}">
-        <b>${esc(o.titulo)}</b>
-        <span class="meta"><span>${esc(c?c.nombre:"Sin contacto")}</span><span class="val num">${eur.format(+o.valor||0)}</span></span>
-        <span class="meta"><span>${rel(o.actualizado)}</span></span></button>`; }).join("") || `<div class="col-empty">Arrastra aquí</div>`}
+      ${items.map(o=>{ const c=contacto(o.contactoId), st=e===won?"won":e===lost?"lost":"open"; return `<button class="card" draggable="${canEdit()}" data-opp="${esc(o.id)}">
+        <span class="circ">${esc(ini(c?c.nombre:o.titulo))}</span>
+        <span class="cbody"><b>${esc(o.titulo)}</b>
+        <span class="meta"><span>${esc(c?c.nombre:"Sin contacto")} · ${rel(o.actualizado)}</span></span></span>
+        <span class="cside"><span class="val num">${eur.format(+o.valor||0)}</span><span class="cst ${st}" aria-hidden="true"></span></span></button>`; }).join("") || `<div class="col-empty">Arrastra aquí</div>`}
     </section>`;
   }).join("");
   return headHTML(`${esc(s.nombre)} <span class="pill num">${eur.format(abierto)} abierto</span>`,"Tu <span class=\"m\">pipeline.</span>","Arrastra cada tarjeta a su etapa. Toca una para editarla.",addBtn("Nueva oportunidad","data-new-opp"))
-    + (ops.length||true ? `<div class="board-wrap"><div class="board">${cols}</div></div>` : "");
+    + `<section class="board-panel"><div class="bp-head"><b>Pipeline de ${esc(s.nombre)}</b><span class="num">${ops.length} oportunidades · ${eur.format(abierto)} abierto</span></div><div class="board-wrap"><div class="board">${cols}</div></div></section>`;
 }
 function wireBoard(){
   if(!canEdit()) return;
@@ -431,7 +453,8 @@ function chartLines(id,W,data){
   let g=axis(W,max,v=>short(v)+" €",w,h,pl,pr,pt,pb);
   g+=`<line class="cross" id="${id}-x" x1="0" x2="0" y1="${pt}" y2="${pt+ih}" visibility="hidden"/>`;
   ser.forEach(s=>{ const pts=W.map((wk,i)=>[pl+i*bw+bw/2, pt+ih-data[wk][s.f]/max*ih]);
-    g+=`<polyline fill="none" stroke="var(--s-${s.k})" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" points="${pts.map(p=>p.map(n=>n.toFixed(1)).join(",")).join(" ")}"/>`;
+    const gid=id+"-g-"+s.k, sp=smoothPath(pts);
+    g+=`<defs><linearGradient id="${gid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--s-${s.k})" stop-opacity=".18"/><stop offset="1" stop-color="var(--s-${s.k})" stop-opacity="0"/></linearGradient></defs><path d="${sp}L${pts[pts.length-1][0].toFixed(1)},${pt+ih}L${pts[0][0].toFixed(1)},${pt+ih}Z" fill="url(#${gid})"/><path d="${sp}" fill="none" stroke="var(--s-${s.k})" stroke-width="2" stroke-linecap="round"/>`;
     const e=pts[pts.length-1]; g+=`<circle cx="${e[0]}" cy="${e[1]}" r="4" fill="var(--s-${s.k})" stroke="var(--surface)" stroke-width="2"/>`; });
   W.forEach((wk,i)=>g+=`<rect class="hit" data-i="${i}" x="${pl+i*bw}" y="${pt}" width="${bw}" height="${ih}"/>`);
   CH[id]={W,cross:id+"-x",cx:W.map((_,i)=>pl+i*bw+bw/2),rows:W.map(wk=>ser.map(s=>({k:s.k,label:s.label,v:eur.format(data[wk][s.f])}))),tot:W.map(wk=>eur.format(data[wk].invMeta+data[wk].invGoogle)+" en total")};
@@ -454,6 +477,46 @@ function wireCharts(){
   });
 }
 const legend = keys => `<div class="legend">${SERIES.filter(s=>keys.includes(s.k)).map(s=>`<span><i style="background:var(--s-${s.k})"></i>${s.label}</span>`).join("")}</div>`;
+
+
+/* ---------- Visual: sparklines, donuts y barras comparadas ---------- */
+const PAL4 = ["#C24C86","#A87A1E","#4E6FB0","#1F9A8A"], CAT_OTRAS = "var(--muted)";
+let SPK=0;
+function smoothPath(pts){
+  if(pts.length<2) return "";
+  let d="M"+pts[0][0].toFixed(1)+","+pts[0][1].toFixed(1);
+  for(let i=0;i<pts.length-1;i++){ const p0=pts[i-1]||pts[i], p1=pts[i], p2=pts[i+1], p3=pts[i+2]||p2, t=.18;
+    const c1=[p1[0]+(p2[0]-p0[0])*t, p1[1]+(p2[1]-p0[1])*t], c2=[p2[0]-(p3[0]-p1[0])*t, p2[1]-(p3[1]-p1[1])*t];
+    const lo=Math.max(p1[1],p2[1]), hi=Math.min(p1[1],p2[1]); c1[1]=Math.min(lo,Math.max(hi,c1[1])); c2[1]=Math.min(lo,Math.max(hi,c2[1]));
+    d+=`C${c1[0].toFixed(1)},${c1[1].toFixed(1)} ${c2[0].toFixed(1)},${c2[1].toFixed(1)} ${p2[0].toFixed(1)},${p2[1].toFixed(1)}`; }
+  return d;
+}
+function spark(vals,color,o){
+  o=o||{}; const v=vals.map(x=>+x||0); if(v.length<2||!v.some(x=>x)) return "";
+  const w=300,h=100,mx=Math.max(...v),mn=Math.min(0,...v),r=(mx-mn)||1, pts=v.map((x,i)=>[(i/(v.length-1))*w, h-6-((x-mn)/r)*(h-34)]);
+  const id="spk"+(++SPK), line=smoothPath(pts);
+  let li=v.length-1; while(li>0&&!v[li]) li--;
+  const P=pts[li], lx=P[0]/w*100, ly=P[1]/h*100;
+  const chip=o.fmt?`<span class="kchip" style="${lx>55?"right:"+(100-lx+3).toFixed(1)+"%":"left:"+(lx+3).toFixed(1)+"%"};top:min(${Math.max(0,ly-34).toFixed(1)}%,calc(100% - 40px))"><b class="num">${esc(o.fmt(v[li]))}</b>${o.W?`<small>sem. ${esc(wkLabel(o.W[li]))}</small>`:""}</span>`:"";
+  return `<div class="kchart" style="--kc:${color}"><svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}" stop-opacity=".22"/><stop offset="1" stop-color="${color}" stop-opacity="0"/></linearGradient></defs>
+    <path d="${line}L${w},${h}L0,${h}Z" fill="url(#${id})"/><path d="${line}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+    <line x1="${P[0]}" x2="${P[0]}" y1="0" y2="${h}" stroke="var(--line-strong)" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/></svg>
+    <i class="kdot" style="left:${lx.toFixed(1)}%;top:${ly.toFixed(1)}%"></i>${chip}</div>`;
+}
+function donut(parts,centerV,centerL,fmt){
+  fmt=fmt||(x=>nf.format(x));
+  const tot=parts.reduce((t,p)=>t+p.v,0); if(!(tot>0)) return `<p class="muted" style="margin:0">Sin datos en este periodo.</p>`;
+  const R=54,C=2*Math.PI*R,gap=parts.filter(p=>p.v>0).length>1?4:0; let off=0;
+  const arcs=parts.filter(p=>p.v>0).map(p=>{ const len=Math.max(p.v/tot*C-gap,1), a=`<circle cx="70" cy="70" r="${R}" fill="none" stroke="${p.c}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${Math.max(len-10,1).toFixed(1)} ${C.toFixed(1)}" stroke-dashoffset="${(-off).toFixed(1)}" transform="rotate(-90 70 70)"><title>${esc(p.l)}: ${esc(fmt(p.v))} (${pct(p.v/tot,0)})</title></circle>`; off+=p.v/tot*C; return a; }).join("");
+  return `<div class="donut"><div class="donut-c"><svg viewBox="0 0 140 140" role="img" aria-label="${esc(centerL)}"><circle cx="70" cy="70" r="${R}" fill="none" stroke="var(--surface-2)" stroke-width="14"/>${arcs}</svg><div><b class="num">${esc(centerV)}</b><small>${esc(centerL)}</small></div></div>
+    <ul class="dlegend">${parts.map(p=>`<li><i style="background:${p.c}"></i><span>${esc(p.l)}</span><b class="num">${esc(fmt(p.v))}</b><em class="num">${pct(p.v/tot,0)}</em></li>`).join("")}</ul></div>`;
+}
+function cmpBars(rows,ser,fmt){
+  // rows: [{l, sub, vals:[a,b]}]; ser: [{l,c}]. Barras horizontales agrupadas, misma escala.
+  const mx=Math.max(1,...rows.flatMap(r=>r.vals));
+  return `<div class="legend">${ser.map(x=>`<span><i style="background:${x.c}"></i>${esc(x.l)}</span>`).join("")}</div><div class="cbars">${rows.map(r=>`<div class="cbar"${r.go?` data-go-sub="${esc(r.go)}"${r.tab?` data-go-tab="${r.tab}"`:""} role="button" tabindex="0"`:""}><span class="cbl"><b>${esc(r.l)}</b>${r.sub?`<small>${esc(r.sub)}</small>`:""}</span><span class="cbt">${r.vals.map((v,i)=>`<span class="cbr"><i style="width:${(v/mx*100).toFixed(1)}%;background:${ser[i].c}" title="${esc(ser[i].l)}: ${esc(fmt(v))}"></i><em class="num">${esc(fmt(v))}</em></span>`).join("")}</span></div>`).join("")}</div>`;
+}
+const tview = (t,inner) => `<details class="tview"><summary>${t}</summary>${inner}</details>`;
 
 /* ---------- Informes: anuncios + ventas reales + previsión ---------- */
 const ACC = {formulario:"Formularios",mensaje:"Mensajes",llamada:"Llamadas",reserva:"Reservas",compra:"Compras"};
@@ -528,8 +591,9 @@ function chartCPA(id,W,byW,cpaMax){
   let g=axis(W,max,v=>short(v)+" €",w,h,pl,pr,pt,pb);
   if(cpaMax>0 && cpaMax<=max){ const y=pt+ih-cpaMax/max*ih; g+=`<line x1="${pl}" x2="${w-pr}" y1="${y}" y2="${y}" stroke="var(--bad)" stroke-width="1.5" stroke-dasharray="5 4"/><text x="${w-pr}" y="${y-6}" text-anchor="end" style="fill:var(--bad)">CPA máximo rentable</text>`; }
   g+=`<line class="cross" id="${id}-x" x1="0" x2="0" y1="${pt}" y2="${pt+ih}" visibility="hidden"/>`;
-  let path="", started=false; roll.forEach((v,i)=>{ if(v==null){ started=false; return; } const x=pl+i*bw+bw/2, y=pt+ih-v/max*ih; path+=(started?"L":"M")+x.toFixed(1)+","+y.toFixed(1); started=true; });
-  g+=`<path d="${path}" fill="none" stroke="var(--granate-ink,var(--fg))" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  let path="", seg=[]; const flush=()=>{ if(seg.length>1) path+=smoothPath(seg); else if(seg.length) path+="M"+seg[0].join(","); seg=[]; };
+  roll.forEach((v,i)=>{ if(v==null){ flush(); return; } seg.push([pl+i*bw+bw/2, pt+ih-v/max*ih]); }); flush();
+  g+=`<path d="${path}" fill="none" stroke="#A87A1E" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
   const li=roll.map((v,i)=>v!=null?i:-1).filter(i=>i>=0).pop(); if(li!=null) g+=`<circle cx="${pl+li*bw+bw/2}" cy="${pt+ih-roll[li]/max*ih}" r="4" fill="var(--fg)" stroke="var(--surface)" stroke-width="2"/>`;
   W.forEach((wk,i)=>g+=`<rect class="hit" data-i="${i}" x="${pl+i*bw}" y="${pt}" width="${bw}" height="${ih}"/>`);
   CH[id]={W,cross:id+"-x",cx:W.map((_,i)=>pl+i*bw+bw/2),rows:W.map((wk,i)=>[{k:"cpa",label:"CPA real (4 semanas)",v:roll[i]!=null?eur.format(roll[i]):"sin ventas"},{k:"v",label:"Ventas esta semana",v:nf.format(byW[wk].ventas)}]),tot:W.map(wk=>eur.format(byW[wk].inv)+" invertidos esa semana"),dot:{cpa:"var(--fg)",v:"var(--rosa)"}};
@@ -558,9 +622,9 @@ function chartCurve(id,M,b,st){
 
 function delta(cur,prev,goodUp){
   if(!(prev>0)) return "";
-  const d=(cur-prev)/prev; if(Math.abs(d)<.005) return `<span class="delta">= igual que antes</span>`;
+  const d=(cur-prev)/prev; if(Math.abs(d)<.005) return `<span class="delta" title="= igual que antes">= 0 %</span>`;
   const good=goodUp?d>0:d<0;
-  return `<span class="delta ${good?"up":"down"}">${d>0?"▲":"▼"} ${pct(Math.abs(d),0)} vs periodo anterior</span>`;
+  return `<span class="delta ${good?"up":"down"}" title="${d>0?"▲":"▼"} ${pct(Math.abs(d),0)} vs periodo anterior"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M4 7l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" ${d<0?'transform="rotate(180 8 8)"':""}/></svg>${pct(Math.abs(d),0)}<span class="sr"> vs periodo anterior</span></span>`;
 }
 function veredicto(c,m){
   if(c.a.estado==="pausada") return `<span class="pill">Pausada</span>`;
@@ -595,17 +659,18 @@ function viewInformes(sid){
     return head+fuentes+`<div class="empty"><h2>Aún no hay datos de <span class="m">anuncios.</span></h2><p>Conecta Meta Ads o Google Ads (o sube su informe en CSV) y aquí verás inversión, conversiones, ventas reales, CPA y la previsión para escalar.</p>${sid&&canEdit()?`<button class="btn" data-go-integ="${esc(sid)}">Conectar anuncios</button>`:""}</div>`+viewInformesCRM(sid,M);
   }
 
+  const sw=k=>W.map(w=>R.byW[w][k]), swRoas=W.map(w=>div0(R.byW[w].ing,R.byW[w].inv)), swBen=W.map(w=>R.byW[w].ing*m-R.byW[w].inv), swCpa=W.map(w=>div0(R.byW[w].inv,R.byW[w].ventas));
   const cpa=div0(T.inv,T.ventas), cpaP=div0(Tp.inv,Tp.ventas), roas=div0(T.ing,T.inv), roasP=div0(Tp.ing,Tp.inv), ben=T.ing*m-T.inv, benP=Tp.ing*m-Tp.inv;
   const kpis=`<div class="kpis">
-      <div class="kpi"><small>Inversión en anuncios</small><b class="num">${eur.format(T.inv)}</b><span class="num">Meta ${eur.format(R.P.meta.inv)} · Google ${eur.format(R.P.google.inv)}</span>${delta(T.inv,Tp.inv,true)}</div>
-      <div class="kpi"><small>Ingresos de anuncios</small><b class="num">${eur.format(T.ing)}</b><span>ventas cerradas en el CRM</span>${delta(T.ing,Tp.ing,true)}</div>
-      <div class="kpi"><small>Retorno real (ROAS)</small><b class="num">${T.inv?xr(roas):"—"}</b><span>ingresos ÷ inversión</span>${delta(roas,roasP,true)}</div>
-      <div class="kpi"><small>Beneficio bruto</small><b class="num" style="${ben<0?"color:var(--bad)":""}">${eur.format(ben)}</b><span>margen del ${Math.round(m*100)} % menos anuncios</span>${delta(ben,benP,true)}</div>
+      <div class="kpi"><small>Inversión en anuncios</small><b class="num">${eur.format(T.inv)}</b><span class="num">Meta ${eur.format(R.P.meta.inv)} · Google ${eur.format(R.P.google.inv)}</span>${delta(T.inv,Tp.inv,true)}${spark(sw("inv"),"#4E6FB0",{fmt:v=>eur.format(v),W})}</div>
+      <div class="kpi"><small>Ingresos de anuncios</small><b class="num">${eur.format(T.ing)}</b><span>ventas cerradas en el CRM</span>${delta(T.ing,Tp.ing,true)}${spark(sw("ing"),"#C24C86",{fmt:v=>eur.format(v),W})}</div>
+      <div class="kpi"><small>Retorno real (ROAS)</small><b class="num">${T.inv?xr(roas):"—"}</b><span>ingresos ÷ inversión</span>${delta(roas,roasP,true)}${spark(swRoas,"#C24C86",{fmt:xr,W})}</div>
+      <div class="kpi"><small>Beneficio bruto</small><b class="num" style="${ben<0?"color:var(--bad)":""}">${eur.format(ben)}</b><span>margen del ${Math.round(m*100)} % menos anuncios</span>${delta(ben,benP,true)}${spark(swBen,"#C24C86",{fmt:v=>eur.format(v),W})}</div>
     </div><div class="kpis k2">
-      <div class="kpi"><small>Conversiones</small><b class="num">${nf.format(T.conv)}</b><span class="num">según las plataformas · ${T.conv?eur2.format(T.inv/T.conv):"—"} cada una</span>${delta(T.conv,Tp.conv,true)}</div>
+      <div class="kpi"><small>Conversiones</small><b class="num">${nf.format(T.conv)}</b><span class="num">según las plataformas · ${T.conv?eur2.format(T.inv/T.conv):"—"} cada una</span>${delta(T.conv,Tp.conv,true)}${spark(sw("conv"),"#4E6FB0",{fmt:v=>nf.format(v),W})}</div>
       <div class="kpi"><small>Oportunidades</small><b class="num">${nf.format(T.opps)}</b><span class="num">en el CRM · ${T.opps?eur.format(T.inv/T.opps):"—"} cada una</span>${delta(T.opps,Tp.opps,true)}</div>
-      <div class="kpi"><small>Ventas reales</small><b class="num">${nf.format(T.ventas)}</b><span class="num">${T.conv?pct(T.ventas/T.conv)+" de las conversiones":"—"}</span>${delta(T.ventas,Tp.ventas,true)}</div>
-      <div class="kpi"><small>CPA real</small><b class="num">${T.ventas?eur.format(cpa):"—"}</b><span>inversión ÷ ventas reales</span>${delta(cpa,cpaP,false)}</div>
+      <div class="kpi"><small>Ventas reales</small><b class="num">${nf.format(T.ventas)}</b><span class="num">${T.conv?pct(T.ventas/T.conv)+" de las conversiones":"—"}</span>${delta(T.ventas,Tp.ventas,true)}${spark(sw("ventas"),"#C24C86",{fmt:v=>nf.format(v)+(v===1?" venta":" ventas"),W})}</div>
+      <div class="kpi"><small>CPA real</small><b class="num">${T.ventas?eur.format(cpa):"—"}</b><span>inversión ÷ ventas reales</span>${delta(cpa,cpaP,false)}${spark(swCpa,"#A87A1E",{fmt:v=>eur.format(v),W})}</div>
     </div>`;
 
   // Embudo de pago
@@ -614,7 +679,16 @@ function viewInformes(sid){
 
   // Meta vs Google
   const pRows=["meta","google"].filter(k=>!plat||k===plat).map(k=>{ const x=R.P[k]; return `<tr><td><span class="dotlab" style="color:var(--s-${k})"></span> ${PLAT[k].nombre}</td><td class="r num">${eur.format(x.inv)}</td><td class="r num">${nf.format(x.conv)}</td><td class="r num">${x.conv?eur2.format(x.inv/x.conv):"—"}</td><td class="r num">${nf.format(x.ventas)}</td><td class="r num">${x.ventas?eur.format(x.inv/x.ventas):"—"}</td><td class="r num">${eur.format(x.ing)}</td><td class="r num">${x.inv?xr(x.ing/x.inv):"—"}</td></tr>`; }).join("");
-  const plats=`<section class="panel"><div class="ph"><h2>Meta frente a Google</h2><span>lo que dice cada plataforma y lo que de verdad se vende</span></div><div class="table-wrap flat"><table><thead><tr><th>Plataforma</th><th class="r">Inversión</th><th class="r">Conversiones</th><th class="r">Coste/conv.</th><th class="r">Ventas reales</th><th class="r">CPA real</th><th class="r">Ingresos</th><th class="r">ROAS real</th></tr></thead><tbody>${pRows}</tbody></table></div></section>`;
+  const platKeys=["meta","google"].filter(k=>!plat||k===plat), PC={meta:"var(--s-meta)",google:"var(--s-google)"};
+  const platDonut=donut(platKeys.map(k=>({l:PLAT[k].nombre,v:R.P[k].inv,c:PC[k]})),eur.format(T.inv),"invertidos",v=>eur.format(v));
+  const platIng=donut(platKeys.map(k=>({l:PLAT[k].nombre,v:R.P[k].ing,c:PC[k]})),eur.format(T.ing),"ingresos reales",v=>eur.format(v));
+  const visual=`<div class="grid3">
+    <section class="panel"><div class="ph"><h2>Dónde va la inversión</h2><span>por plataforma</span></div>${platDonut}</section>
+    <section class="panel"><div class="ph"><h2>De dónde salen las ventas</h2><span>ingresos cerrados en el CRM</span></div>${platIng}</section>
+    <section class="panel"><div class="ph"><h2>Inversión frente a ingresos</h2><span>por plataforma</span></div>${cmpBars(platKeys.map(k=>({l:PLAT[k].nombre,sub:R.P[k].inv?"ROAS "+xr(R.P[k].ing/R.P[k].inv):"",vals:[R.P[k].inv,R.P[k].ing]})),[{l:"Inversión",c:"#4E6FB0"},{l:"Ingresos",c:"#C24C86"}],v=>eur.format(v))}</section>
+  </div>`;
+  const plats0=`<section class="panel"><div class="ph"><h2>Meta frente a Google</h2><span>lo que dice cada plataforma y lo que de verdad se vende</span></div><div class="table-wrap flat"><table><thead><tr><th>Plataforma</th><th class="r">Inversión</th><th class="r">Conversiones</th><th class="r">Coste/conv.</th><th class="r">Ventas reales</th><th class="r">CPA real</th><th class="r">Ingresos</th><th class="r">ROAS real</th></tr></thead><tbody>${pRows}</tbody></table></div></section>`;
+  const plats=visual+tview("Ver la tabla de Meta frente a Google",plats0.replace(/^<section class="panel">/,"<section class=\"panel flat-p\">"));
 
   const cpaMaxAll = sid ? fcModel(fcBase(sid),fcState(sid)).cpaMax : 0;
   const charts=`<div class="grid2">
@@ -644,9 +718,12 @@ function viewInformes(sid){
     const subs=[...S.data.subcuentas].sort((a,b)=>(b.interna?1:0)-(a.interna?1:0)||String(a.nombre).localeCompare(b.nombre,"es"));
     const rows=subs.map(x=>{ const r=adsRep(x.id,W,plat).tot; return `<tr data-go-sub="${esc(x.id)}" data-go-tab="informes"><td><div class="who"><span class="avatar">${esc(ini(x.nombre))}</span><div style="min-width:0"><b>${esc(x.nombre)}</b><small>${esc(x.sector||"")}</small></div></div></td>
       <td class="r num">${eur.format(r.inv)}</td><td class="r num">${nf.format(r.conv)}</td><td class="r num">${nf.format(r.ventas)}</td><td class="r num">${r.ventas?eur.format(r.inv/r.ventas):"—"}</td><td class="r num">${eur.format(r.ing)}</td><td class="r num">${r.inv?xr(r.ing/r.inv):"—"}</td></tr>`; }).join("");
+    const agRows=subs.map(x=>{ const r=adsRep(x.id,W,plat).tot; return {l:x.nombre,sub:r.inv?"ROAS "+xr(r.ing/r.inv)+" · "+nf.format(r.ventas)+" ventas":"sin inversión",vals:[r.inv,r.ing],go:x.id,tab:"informes"}; });
+    const agBars=`<section class="panel"><div class="ph"><h2>Cada cuenta, de un vistazo</h2><span>inversión frente a ingresos reales · toca una para entrar</span></div>${cmpBars(agRows,[{l:"Inversión",c:"#4E6FB0"},{l:"Ingresos",c:"#C24C86"}],v=>eur.format(v))}</section>`;
     agencia=`<div class="table-wrap"><table><thead><tr><th>Subcuenta</th><th class="r">Inversión</th><th class="r">Conversiones</th><th class="r">Ventas reales</th><th class="r">CPA real</th><th class="r">Ingresos</th><th class="r">ROAS real</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    agencia=agBars+tview("Ver la tabla por cuenta",agencia);
   }
-  return head+fuentes+kpis+(sid?"":agencia)+embudo+plats+charts+campT+`<div class="grid2">${convT}${ventasP}</div>`+prev+viewInformesCRM(sid,M);
+  return head+fuentes+kpis+(sid?"":agencia)+plats+charts+embudo+campT+`<div class="grid2">${convT}${ventasP}</div>`+prev+viewInformesCRM(sid,M);
 }
 
 function viewInformesCRM(sid,M){
@@ -662,7 +739,8 @@ function viewInformesCRM(sid,M){
     funnel=`<section class="panel"><div class="ph"><h2>Embudo del CRM</h2><span>hasta dónde ha llegado cada contacto</span></div><div class="funnel">${rows.map(([l,v])=>`<div class="fun-row"><span>${esc(l)}</span><div class="track"><i style="width:${Math.max(v?2:0,v/top*100)}%"></i></div><span class="n num"><b>${v}</b> · ${Math.round(v/top*100)}%</span></div>`).join("")}</div></section>`;
   }
   const oRows=[["meta","Meta Ads"],["google","Google Ads"],["otros","Otros orígenes"]].map(([k,l])=>{ const o=M.orig[k]; return `<tr><td><span class="dotlab" style="color:var(--s-${k})"></span> ${l}</td><td class="r num">${nf.format(o.leads)}</td><td class="r num">${o.gan}</td><td class="r num">${eur.format(o.val)}</td></tr>`; }).join("");
-  const orig=`<section class="panel"><div class="ph"><h2>Leads por origen</h2><span>contactos nuevos del periodo</span></div><div class="table-wrap flat"><table style="min-width:420px"><thead><tr><th>Origen</th><th class="r">Leads</th><th class="r">Cierres</th><th class="r">Valor ganado</th></tr></thead><tbody>${oRows}</tbody></table></div></section>`;
+  const origD=donut([["meta","Meta Ads"],["google","Google Ads"],["otros","Otros orígenes"]].map(([k,l])=>({l,v:M.orig[k].leads,c:"var(--s-"+k+")"})),nf.format(M.contactos.length),"leads nuevos");
+  const orig=`<section class="panel"><div class="ph"><h2>Leads por origen</h2><span>contactos nuevos del periodo</span></div>${origD}<details class="tview in"><summary>Ver tabla</summary><div class="table-wrap flat"><table style="min-width:420px"><thead><tr><th>Origen</th><th class="r">Leads</th><th class="r">Cierres</th><th class="r">Valor ganado</th></tr></thead><tbody>${oRows}</tbody></table></div></details></section>`;
   return `<h2 class="sec-h">Leads y <span class="m">seguimiento.</span></h2><div class="grid2">${leadsP}${orig}</div><div class="grid2">${funnel||""}${segHTML}</div>`;
 }
 
@@ -2522,6 +2600,29 @@ function fichaExtra(c){
     +(facs.length?`<p class="section-t">Facturas · ${eur2.format(tot)} cobrados</p><div class="mini">${facs.slice(-3).reverse().map(f=>`<div><span class="num">${esc(f.numero)} ${facPill(f)}</span><b class="num">${eur2.format(facTotal(f))}</b></div>`).join("")}</div>`:"")
     +(act.length?`<p class="section-t">Actividad</p><div class="tl">${act.map(a=>`<div class="tl-i"><span class="ic">${navIco(a.ic)}</span><div><p>${esc(a.txt)}</p><small>${esc(rel(a.t))}</small></div></div>`).join("")}</div>`:"");
 }
+function leadScore(c){
+  const ops=S.data.oportunidades.filter(o=>o.contactoId===c.id), conv=S.data.conversaciones.find(v=>v.contactoId===c.id);
+  let p=20; if(c.email) p+=10; if(c.tel) p+=10; if(c.empresa) p+=5;
+  if(/Ads|Referido|Formulario/.test(c.fuente||"")) p+=10;
+  if(ops.length) p+=15; if(ops.some(o=>(+o.valor||0)>=1000)) p+=10;
+  if(conv&&(conv.mensajes||[]).length) p+=10;
+  const last=[c.creado,...ops.map(o=>o.actualizado),conv&&conv.actualizado].filter(Boolean).sort().pop();
+  if(last&&Date.now()-new Date(last).getTime()<14*864e5) p+=10;
+  return Math.max(0,Math.min(100,p));
+}
+function fichaHead(c){
+  if(!c) return "";
+  const s=S.data.subcuentas.find(x=>x.id===c.sub)||sub(), et=s?etapasDe(s):[], lost=s?etapaPerdida(s):"";
+  const op=S.data.oportunidades.filter(o=>o.contactoId===c.id).sort((a,b)=>String(b.actualizado||"").localeCompare(String(a.actualizado||"")))[0];
+  const flow=et.filter(e=>e!==lost), idx=op?flow.indexOf(op.etapa):-1;
+  const sc=leadScore(c), grade=sc>=80?"A":sc>=60?"B":sc>=40?"C":"D", R=34, L=2*Math.PI*R;
+  const ring=`<svg viewBox="0 0 84 84" width="84" height="84" aria-hidden="true"><circle cx="42" cy="42" r="${R}" fill="none" stroke="var(--surface-2)" stroke-width="8"/><circle cx="42" cy="42" r="${R}" fill="none" stroke="var(--granate-ui)" stroke-width="8" stroke-linecap="round" stroke-dasharray="${(L*sc/100).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 42 42)"/></svg>`;
+  const steps=op?`<div class="fh-steps" role="list" aria-label="Etapa de la oportunidad">${flow.map((e,i)=>`<span role="listitem" class="${i<idx?"done":i===idx?"now":""}">${esc(e)}</span>`).join("")}</div>`
+    +(op.etapa===lost?`<p class="fh-lost">Oportunidad perdida</p>`:""):"";
+  return `<div class="fh"><div class="fh-top"><span class="fh-av">${esc(ini(c.nombre))}</span><div class="fh-id"><b>${esc(c.nombre)}</b><span class="tags">${c.fuente?`<span class="pill">${esc(c.fuente)}</span>`:""}${(c.etiquetas||[]).slice(0,3).map(t=>`<span class="pill rosa">${esc(t)}</span>`).join("")}</span></div>
+    <div class="fh-score" title="Puntuación del lead según sus datos y actividad"><div class="fh-ring">${ring}<b class="num">${sc}</b></div><span>Lead ${grade}</span></div></div>
+    ${op?`<div class="fh-op"><small>${esc(op.titulo)} · <b class="num">${eur.format(+op.valor||0)}</b></small>${steps}</div>`:""}</div>`;
+}
 function fichaAcciones(c){
   if(!c) return ""; const vu=VC(), b=(k,attr,ic,l)=>permDe(vu,k)!=="no"?`<button type="button" class="btn sec" ${attr}>${I[ic]}${l}</button>`:"";
   return `<div class="qa">${b("conversaciones",'id="go-conv"',"chat","Mensaje")}${canEdit()?b("calendario",`data-new-cita-c="${esc(c.id)}"`,"cal","Cita")+b("pagos",`data-new-factura-c="${esc(c.id)}"`,"file","Factura")+`<button type="button" class="btn sec" data-new-tarea-c="${esc(c.id)}">${I.task}Tarea</button>`:""}</div>`;
@@ -2738,8 +2839,8 @@ function drawerContact(id){
   const related = c ? `<p class="section-t">Oportunidades</p><div class="mini">${ops.length?ops.map(o=>`<div><span>${esc(o.titulo)} <span class="pill">${esc(o.etapa)}</span></span><b class="num">${eur.format(+o.valor||0)}</b></div>`).join(""):`<div><span style="color:var(--muted)">Ninguna todavía.</span></div>`}</div>
     ${fichaExtra(c)}` : "";
   const d = c && canEdit() ? delBtn(async()=>{ await remove("contactos",c.id); toast("Contacto borrado"); }) : null;
-  openDrawer(c?esc(c.nombre):"Nuevo <span class=\"m\">contacto.</span>",
-    (c?fichaAcciones(c):"")+fld("c-n","Nombre",inp("c-n","nombre",c&&c.nombre,"text","required "+ro))+
+  openDrawer(c?"Ficha de <span class=\"m\">contacto.</span>":"Nuevo <span class=\"m\">contacto.</span>",
+    (c?fichaHead(c)+fichaAcciones(c):"")+fld("c-n","Nombre",inp("c-n","nombre",c&&c.nombre,"text","required "+ro))+
     `<div class="row2">${fld("c-e","Email",inp("c-e","email",c&&c.email,"email",ro))}${fld("c-t","Teléfono",inp("c-t","tel",c&&c.tel,"tel",ro))}</div>`+
     `<div class="row2">${fld("c-em","Empresa",inp("c-em","empresa",c&&c.empresa,"text",ro))}${fld("c-f","Fuente",`<select id="c-f" name="fuente" ${ro}>${selOpts(["Formulario web","Meta Ads","Google Ads","Instagram","Referido","El Desayuno","Manual"],(c&&c.fuente)||"Manual")}</select>`)}</div>`+
     fld("c-camp","Campaña de origen",`<select id="c-camp" name="campana" ${ro}>${["",...new Set(S.data.anuncios.filter(a=>a.sub===(c?c.sub:S.subId)).map(a=>a.campana))].map(x=>`<option value="${esc(x)}" ${(c&&c.campana||"")===x?"selected":""}>${x?esc(x):"Sin campaña"}</option>`).join("")}</select>`,"Para atribuir sus ventas a un anuncio en Informes. Tu integración la rellena sola con el utm_campaign.")+
@@ -2946,6 +3047,7 @@ document.addEventListener("keydown",e=>{
   if((e.metaKey||e.ctrlKey)&&String(e.key).toLowerCase()==="k"){ e.preventDefault(); if($("#pal")) closePalette(); else openPalette(); return; }
   if(e.key==="Escape"){ if($("#pal")) closePalette(); else if($("#drawer").innerHTML) closeDrawer(); else if(S.menu){ S.menu=false; renderSide(); } }
   if((e.key==="Enter"||e.key===" ") && e.target.dataset && e.target.dataset.camp){ e.preventDefault(); drawerCamp(e.target.dataset.camp); }
+  if((e.key==="Enter"||e.key===" ") && e.target.matches && e.target.matches('[role="button"][data-go-sub]')){ e.preventDefault(); e.target.click(); }
 });
 function onField(e){
   const el=e.target; if(!el||!el.dataset) return;
