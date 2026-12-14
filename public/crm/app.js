@@ -260,17 +260,17 @@ function viewAgencia(){
     return {s,c:of("contactos",s.id).length,ab,gw,un:sinResponder(s.id),bp,n:ops.filter(o=>o.etapa!==g&&o.etapa!==p).length}; });
   const byC=[...stat].sort((a,b)=>b.c-a.c), top=byC.slice(0,4), rest=byC.slice(4).reduce((t,x)=>t+x.c,0);
   const contD=donut(top.map((x,i)=>({l:x.s.nombre,v:x.c,c:PAL4[i]})).concat(rest?[{l:"Otras",v:rest,c:CAT_OTRAS}]:[]),nf.format(contactos),"contactos");
-  const pipeBars=cmpBars(stat.map(x=>({l:x.s.nombre,sub:x.n+" abiertas",vals:[x.ab,x.gw],go:x.s.id})),[{l:"Abierto",c:"#A87A1E"},{l:"Ganado",c:"#C24C86"}],v=>eur.format(v));
+  const pipeBars=cmpBars(stat.map(x=>({l:x.s.nombre,sub:x.n+" abiertas",vals:[x.ab,x.gw],go:x.s.id})),[{l:"Abierto",c:"#C27A2C"},{l:"Ganado",c:"#D4689A"}],v=>eur.format(v));
   const cards=stat.map(x=>{ const tot=x.ab+x.gw;
     return `<button class="acard" data-go-sub="${esc(x.s.id)}"><span class="ac-top"><span class="avatar">${esc(ini(x.s.nombre))}</span><span class="ac-id"><b>${esc(x.s.nombre)}</b><small>${esc(x.s.sector||"Sin sector")}</small></span>${x.s.interna?'<span class="pill rosa">Tu agencia</span>':x.s.ejemplo?'<span class="pill ej">Ejemplo</span>':'<span class="pill ok">Cliente</span>'}</span>
       <span class="ac-stats"><span><small>Contactos</small><b class="num">${nf.format(x.c)}</b></span><span><small>Abierto</small><b class="num">${eur.format(x.ab)}</b></span><span><small>Ganado</small><b class="num">${eur.format(x.gw)}</b></span></span>
-      <span class="ac-bar" title="Abierto ${esc(eur.format(x.ab))} · Ganado ${esc(eur.format(x.gw))}">${tot?`<i style="width:${(x.ab/tot*100).toFixed(1)}%;background:${gcss("#A87A1E")}"></i><i style="width:${(x.gw/tot*100).toFixed(1)}%;background:${gcss("#C24C86")}"></i>`:""}</span>
+      <span class="ac-bar" title="Abierto ${esc(eur.format(x.ab))} · Ganado ${esc(eur.format(x.gw))}">${tot?`<i style="width:${(x.ab/tot*100).toFixed(1)}%;background:${gcss("#C27A2C")}"></i><i style="width:${(x.gw/tot*100).toFixed(1)}%;background:${gcss("#D4689A")}"></i>`:""}</span>
       <span class="ac-foot"><span class="ac-brief"><span class="ring" style="--p:${x.bp}"></span>Brief ${x.bp}%</span>${x.un?`<span class="pill warn">${x.un} sin responder</span>`:`<span class="muted">Todo respondido</span>`}<span class="ac-go">Entrar ${I.arrow}</span></span></button>`; }).join("");
   const body = loading ? `<p class="lead">Cargando subcuentas…</p>` : subs.length ? `
     <div class="kpis">
       <div class="kpi"><small>Subcuentas</small><b class="num">${subs.length}</b><span>${subs.filter(s=>!s.interna).length} de clientes</span></div>
-      <div class="kpi"><small>Contactos</small><b class="num">${nf.format(contactos)}</b><span>+${nf.format(M12.contactos.length)} en 12 semanas</span>${spark(leadsW,"#C24C86",{fmt:v=>nf.format(v)+" leads",W:W12})}</div>
-      <div class="kpi"><small>Pipeline abierto</small><b class="num">${eur.format(abierto)}</b><span>${eur.format(ganado)} ya ganado</span>${spark(ganW,"#A87A1E",{fmt:v=>eur.format(v)+" ganado",W:W12})}</div>
+      <div class="kpi"><small>Contactos</small><b class="num">${nf.format(contactos)}</b><span>+${nf.format(M12.contactos.length)} en 12 semanas</span>${spark(leadsW,"#D4689A",{fmt:v=>nf.format(v)+" leads",W:W12})}</div>
+      <div class="kpi"><small>Pipeline abierto</small><b class="num">${eur.format(abierto)}</b><span>${eur.format(ganado)} ya ganado</span>${spark(ganW,"#C27A2C",{fmt:v=>eur.format(v)+" ganado",W:W12})}</div>
       <div class="kpi"><small>Sin responder</small><b class="num" style="${pend?"color:var(--warn)":""}">${pend}</b><span>conversaciones</span></div>
     </div>
     <div class="grid3">
@@ -482,7 +482,7 @@ const legend = keys => `<div class="legend">${SERIES.filter(s=>keys.includes(s.k
 
 
 /* ---------- Visual: sparklines, donuts y barras comparadas ---------- */
-const PAL4 = ["#C24C86","#A87A1E","#4E6FB0","#1F9A8A"], CAT_OTRAS = "var(--muted)";
+const PAL4 = ["#A42A3B","#C27A2C","#D4689A","#7E3A78"], CAT_OTRAS = "var(--muted)";
 const gstop = (c,a) => `color-mix(in srgb, ${c} ${a}%, white)`;
 function gradDef(id,c,vertical){ return `<linearGradient id="${id}" x1="0" y1="0" x2="${vertical?0:1}" y2="1"><stop offset="0" style="stop-color:${gstop(c,55)}"/><stop offset="1" style="stop-color:${c}"/></linearGradient>`; }
 const gcss = c => `linear-gradient(135deg, ${gstop(c,55)}, ${c})`;
@@ -602,7 +602,7 @@ function chartCPA(id,W,byW,cpaMax){
   g+=`<line class="cross" id="${id}-x" x1="0" x2="0" y1="${pt}" y2="${pt+ih}" visibility="hidden"/>`;
   let path="", seg=[]; const flush=()=>{ if(seg.length>1) path+=smoothPath(seg); else if(seg.length) path+="M"+seg[0].join(","); seg=[]; };
   roll.forEach((v,i)=>{ if(v==null){ flush(); return; } seg.push([pl+i*bw+bw/2, pt+ih-v/max*ih]); }); flush();
-  g+=`<path d="${path}" fill="none" stroke="#A87A1E" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
+  g+=`<path d="${path}" fill="none" stroke="#C27A2C" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`;
   const li=roll.map((v,i)=>v!=null?i:-1).filter(i=>i>=0).pop(); if(li!=null) g+=`<circle cx="${pl+li*bw+bw/2}" cy="${pt+ih-roll[li]/max*ih}" r="4" fill="var(--fg)" stroke="var(--surface)" stroke-width="2"/>`;
   W.forEach((wk,i)=>g+=`<rect class="hit" data-i="${i}" x="${pl+i*bw}" y="${pt}" width="${bw}" height="${ih}"/>`);
   CH[id]={W,cross:id+"-x",cx:W.map((_,i)=>pl+i*bw+bw/2),rows:W.map((wk,i)=>[{k:"cpa",label:"CPA real (4 semanas)",v:roll[i]!=null?eur.format(roll[i]):"sin ventas"},{k:"v",label:"Ventas esta semana",v:nf.format(byW[wk].ventas)}]),tot:W.map(wk=>eur.format(byW[wk].inv)+" invertidos esa semana"),dot:{cpa:"var(--fg)",v:"var(--rosa)"}};
@@ -671,15 +671,15 @@ function viewInformes(sid){
   const sw=k=>W.map(w=>R.byW[w][k]), swRoas=W.map(w=>div0(R.byW[w].ing,R.byW[w].inv)), swBen=W.map(w=>R.byW[w].ing*m-R.byW[w].inv), swCpa=W.map(w=>div0(R.byW[w].inv,R.byW[w].ventas));
   const cpa=div0(T.inv,T.ventas), cpaP=div0(Tp.inv,Tp.ventas), roas=div0(T.ing,T.inv), roasP=div0(Tp.ing,Tp.inv), ben=T.ing*m-T.inv, benP=Tp.ing*m-Tp.inv;
   const kpis=`<div class="kpis">
-      <div class="kpi"><small>Inversión en anuncios</small><b class="num">${eur.format(T.inv)}</b><span class="num">Meta ${eur.format(R.P.meta.inv)} · Google ${eur.format(R.P.google.inv)}</span>${delta(T.inv,Tp.inv,true)}${spark(sw("inv"),"#4E6FB0",{fmt:v=>eur.format(v),W})}</div>
-      <div class="kpi"><small>Ingresos de anuncios</small><b class="num">${eur.format(T.ing)}</b><span>ventas cerradas en el CRM</span>${delta(T.ing,Tp.ing,true)}${spark(sw("ing"),"#C24C86",{fmt:v=>eur.format(v),W})}</div>
-      <div class="kpi"><small>Retorno real (ROAS)</small><b class="num">${T.inv?xr(roas):"—"}</b><span>ingresos ÷ inversión</span>${delta(roas,roasP,true)}${spark(swRoas,"#C24C86",{fmt:xr,W})}</div>
-      <div class="kpi"><small>Beneficio bruto</small><b class="num" style="${ben<0?"color:var(--bad)":""}">${eur.format(ben)}</b><span>margen del ${Math.round(m*100)} % menos anuncios</span>${delta(ben,benP,true)}${spark(swBen,"#C24C86",{fmt:v=>eur.format(v),W})}</div>
+      <div class="kpi"><small>Inversión en anuncios</small><b class="num">${eur.format(T.inv)}</b><span class="num">Meta ${eur.format(R.P.meta.inv)} · Google ${eur.format(R.P.google.inv)}</span>${delta(T.inv,Tp.inv,true)}${spark(sw("inv"),"#A42A3B",{fmt:v=>eur.format(v),W})}</div>
+      <div class="kpi"><small>Ingresos de anuncios</small><b class="num">${eur.format(T.ing)}</b><span>ventas cerradas en el CRM</span>${delta(T.ing,Tp.ing,true)}${spark(sw("ing"),"#D4689A",{fmt:v=>eur.format(v),W})}</div>
+      <div class="kpi"><small>Retorno real (ROAS)</small><b class="num">${T.inv?xr(roas):"—"}</b><span>ingresos ÷ inversión</span>${delta(roas,roasP,true)}${spark(swRoas,"#D4689A",{fmt:xr,W})}</div>
+      <div class="kpi"><small>Beneficio bruto</small><b class="num" style="${ben<0?"color:var(--bad)":""}">${eur.format(ben)}</b><span>margen del ${Math.round(m*100)} % menos anuncios</span>${delta(ben,benP,true)}${spark(swBen,"#D4689A",{fmt:v=>eur.format(v),W})}</div>
     </div><div class="kpis k2">
-      <div class="kpi"><small>Conversiones</small><b class="num">${nf.format(T.conv)}</b><span class="num">según las plataformas · ${T.conv?eur2.format(T.inv/T.conv):"—"} cada una</span>${delta(T.conv,Tp.conv,true)}${spark(sw("conv"),"#4E6FB0",{fmt:v=>nf.format(v),W})}</div>
+      <div class="kpi"><small>Conversiones</small><b class="num">${nf.format(T.conv)}</b><span class="num">según las plataformas · ${T.conv?eur2.format(T.inv/T.conv):"—"} cada una</span>${delta(T.conv,Tp.conv,true)}${spark(sw("conv"),"#A42A3B",{fmt:v=>nf.format(v),W})}</div>
       <div class="kpi"><small>Oportunidades</small><b class="num">${nf.format(T.opps)}</b><span class="num">en el CRM · ${T.opps?eur.format(T.inv/T.opps):"—"} cada una</span>${delta(T.opps,Tp.opps,true)}</div>
-      <div class="kpi"><small>Ventas reales</small><b class="num">${nf.format(T.ventas)}</b><span class="num">${T.conv?pct(T.ventas/T.conv)+" de las conversiones":"—"}</span>${delta(T.ventas,Tp.ventas,true)}${spark(sw("ventas"),"#C24C86",{fmt:v=>nf.format(v)+(v===1?" venta":" ventas"),W})}</div>
-      <div class="kpi"><small>CPA real</small><b class="num">${T.ventas?eur.format(cpa):"—"}</b><span>inversión ÷ ventas reales</span>${delta(cpa,cpaP,false)}${spark(swCpa,"#A87A1E",{fmt:v=>eur.format(v),W})}</div>
+      <div class="kpi"><small>Ventas reales</small><b class="num">${nf.format(T.ventas)}</b><span class="num">${T.conv?pct(T.ventas/T.conv)+" de las conversiones":"—"}</span>${delta(T.ventas,Tp.ventas,true)}${spark(sw("ventas"),"#D4689A",{fmt:v=>nf.format(v)+(v===1?" venta":" ventas"),W})}</div>
+      <div class="kpi"><small>CPA real</small><b class="num">${T.ventas?eur.format(cpa):"—"}</b><span>inversión ÷ ventas reales</span>${delta(cpa,cpaP,false)}${spark(swCpa,"#C27A2C",{fmt:v=>eur.format(v),W})}</div>
     </div>`;
 
   // Embudo de pago
@@ -694,7 +694,7 @@ function viewInformes(sid){
   const visual=`<div class="grid3">
     <section class="panel"><div class="ph"><h2>Dónde va la inversión</h2><span>por plataforma</span></div>${platDonut}</section>
     <section class="panel"><div class="ph"><h2>De dónde salen las ventas</h2><span>ingresos cerrados en el CRM</span></div>${platIng}</section>
-    <section class="panel"><div class="ph"><h2>Inversión frente a ingresos</h2><span>por plataforma</span></div>${cmpBars(platKeys.map(k=>({l:PLAT[k].nombre,sub:R.P[k].inv?"ROAS "+xr(R.P[k].ing/R.P[k].inv):"",vals:[R.P[k].inv,R.P[k].ing]})),[{l:"Inversión",c:"#4E6FB0"},{l:"Ingresos",c:"#C24C86"}],v=>eur.format(v))}</section>
+    <section class="panel"><div class="ph"><h2>Inversión frente a ingresos</h2><span>por plataforma</span></div>${cmpBars(platKeys.map(k=>({l:PLAT[k].nombre,sub:R.P[k].inv?"ROAS "+xr(R.P[k].ing/R.P[k].inv):"",vals:[R.P[k].inv,R.P[k].ing]})),[{l:"Inversión",c:"#A42A3B"},{l:"Ingresos",c:"#D4689A"}],v=>eur.format(v))}</section>
   </div>`;
   const plats0=`<section class="panel"><div class="ph"><h2>Meta frente a Google</h2><span>lo que dice cada plataforma y lo que de verdad se vende</span></div><div class="table-wrap flat"><table><thead><tr><th>Plataforma</th><th class="r">Inversión</th><th class="r">Conversiones</th><th class="r">Coste/conv.</th><th class="r">Ventas reales</th><th class="r">CPA real</th><th class="r">Ingresos</th><th class="r">ROAS real</th></tr></thead><tbody>${pRows}</tbody></table></div></section>`;
   const plats=visual+tview("Ver la tabla de Meta frente a Google",plats0.replace(/^<section class="panel">/,"<section class=\"panel flat-p\">"));
@@ -728,7 +728,7 @@ function viewInformes(sid){
     const rows=subs.map(x=>{ const r=adsRep(x.id,W,plat).tot; return `<tr data-go-sub="${esc(x.id)}" data-go-tab="informes"><td><div class="who"><span class="avatar">${esc(ini(x.nombre))}</span><div style="min-width:0"><b>${esc(x.nombre)}</b><small>${esc(x.sector||"")}</small></div></div></td>
       <td class="r num">${eur.format(r.inv)}</td><td class="r num">${nf.format(r.conv)}</td><td class="r num">${nf.format(r.ventas)}</td><td class="r num">${r.ventas?eur.format(r.inv/r.ventas):"—"}</td><td class="r num">${eur.format(r.ing)}</td><td class="r num">${r.inv?xr(r.ing/r.inv):"—"}</td></tr>`; }).join("");
     const agRows=subs.map(x=>{ const r=adsRep(x.id,W,plat).tot; return {l:x.nombre,sub:r.inv?"ROAS "+xr(r.ing/r.inv)+" · "+nf.format(r.ventas)+" ventas":"sin inversión",vals:[r.inv,r.ing],go:x.id,tab:"informes"}; });
-    const agBars=`<section class="panel"><div class="ph"><h2>Cada cuenta, de un vistazo</h2><span>inversión frente a ingresos reales · toca una para entrar</span></div>${cmpBars(agRows,[{l:"Inversión",c:"#4E6FB0"},{l:"Ingresos",c:"#C24C86"}],v=>eur.format(v))}</section>`;
+    const agBars=`<section class="panel"><div class="ph"><h2>Cada cuenta, de un vistazo</h2><span>inversión frente a ingresos reales · toca una para entrar</span></div>${cmpBars(agRows,[{l:"Inversión",c:"#A42A3B"},{l:"Ingresos",c:"#D4689A"}],v=>eur.format(v))}</section>`;
     agencia=`<div class="table-wrap"><table><thead><tr><th>Subcuenta</th><th class="r">Inversión</th><th class="r">Conversiones</th><th class="r">Ventas reales</th><th class="r">CPA real</th><th class="r">Ingresos</th><th class="r">ROAS real</th></tr></thead><tbody>${rows}</tbody></table></div>`;
     agencia=agBars+tview("Ver la tabla por cuenta",agencia);
   }
@@ -2321,7 +2321,7 @@ function lineArea(vals,labels){
   let g=""; for(let i=0;i<=4;i++){ const v=max*i/4, y=Y(v); g+=`<line class="${i?"gl":"base"}" x1="${pl}" x2="${w-pr}" y1="${y}" y2="${y}"/><text x="${pl-8}" y="${y+4}" text-anchor="end">${esc(short(v))}</text>`; }
   labels.forEach((l,i)=>{ if(i%2===0||i===n-1) g+=`<text x="${X(i)}" y="${h-6}" text-anchor="middle">${esc(l)}</text>`; });
   const last=pts[n-1];
-  return `<div class="chart"><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Ingresos cobrados por mes"><defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#C24C86" stop-opacity=".32"/><stop offset="1" stop-color="#C24C86" stop-opacity="0"/></linearGradient></defs>${g}
+  return `<div class="chart"><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Ingresos cobrados por mes"><defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D4689A" stop-opacity=".32"/><stop offset="1" stop-color="#D4689A" stop-opacity="0"/></linearGradient></defs>${g}
     <path d="${line} L${last[0]} ${Y(0)} L${pts[0][0]} ${Y(0)} Z" fill="url(#ga)"/><path d="${line}" fill="none" stroke="var(--s-meta)" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
     <circle cx="${last[0]}" cy="${last[1]}" r="9" fill="#EEABC5" fill-opacity=".45"/><circle cx="${last[0]}" cy="${last[1]}" r="4.5" fill="var(--s-meta)" stroke="var(--surface)" stroke-width="2"/></svg></div>`;
 }

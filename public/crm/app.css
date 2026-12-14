@@ -1147,3 +1147,7 @@ tbody tr:hover td{background:color-mix(in srgb,var(--surface-2) 60%,transparent)
 
 .donut-c b{font-weight:600}
 .chart rect[fill^="url"]{filter:drop-shadow(0 4px 6px rgba(48,21,14,.08))}
+/* Paleta de gráficas de la marca: granate, rosa, caramelo (y ciruela) */
+:root{ --s-meta:#D4689A; --s-google:#A42A3B; --s-otros:#C27A2C; }
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --s-meta:#E284AE; --s-google:#D0566A; --s-otros:#D79A4E; }}
+:root[data-theme="dark"]{ --s-meta:#E284AE; --s-google:#D0566A; --s-otros:#D79A4E; }
