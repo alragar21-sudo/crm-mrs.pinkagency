@@ -1138,3 +1138,12 @@ tbody tr:hover td{background:color-mix(in srgb,var(--surface-2) 60%,transparent)
 .side-top .wordmark{font-size:16.5px;padding-left:6px}
 .lang button{padding:3px 7px;font-size:11px}
 .side-top{gap:6px;padding-right:0}
+/* Degradados en gráficas */
+.legend i,.dlegend i{border-radius:4px}
+.cbr i{height:14px;border-radius:0 8px 8px 0;box-shadow:0 6px 14px -8px rgba(48,21,14,.35)}
+.ac-bar{height:12px;gap:3px}
+.ac-bar i{border-radius:999px}
+.donut-c{width:160px;height:160px}
+
+.donut-c b{font-weight:600}
+.chart rect[fill^="url"]{filter:drop-shadow(0 4px 6px rgba(48,21,14,.08))}

@@ -264,7 +264,7 @@ function viewAgencia(){
   const cards=stat.map(x=>{ const tot=x.ab+x.gw;
     return `<button class="acard" data-go-sub="${esc(x.s.id)}"><span class="ac-top"><span class="avatar">${esc(ini(x.s.nombre))}</span><span class="ac-id"><b>${esc(x.s.nombre)}</b><small>${esc(x.s.sector||"Sin sector")}</small></span>${x.s.interna?'<span class="pill rosa">Tu agencia</span>':x.s.ejemplo?'<span class="pill ej">Ejemplo</span>':'<span class="pill ok">Cliente</span>'}</span>
       <span class="ac-stats"><span><small>Contactos</small><b class="num">${nf.format(x.c)}</b></span><span><small>Abierto</small><b class="num">${eur.format(x.ab)}</b></span><span><small>Ganado</small><b class="num">${eur.format(x.gw)}</b></span></span>
-      <span class="ac-bar" title="Abierto ${esc(eur.format(x.ab))} · Ganado ${esc(eur.format(x.gw))}">${tot?`<i style="width:${(x.ab/tot*100).toFixed(1)}%;background:#A87A1E"></i><i style="width:${(x.gw/tot*100).toFixed(1)}%;background:#C24C86"></i>`:""}</span>
+      <span class="ac-bar" title="Abierto ${esc(eur.format(x.ab))} · Ganado ${esc(eur.format(x.gw))}">${tot?`<i style="width:${(x.ab/tot*100).toFixed(1)}%;background:${gcss("#A87A1E")}"></i><i style="width:${(x.gw/tot*100).toFixed(1)}%;background:${gcss("#C24C86")}"></i>`:""}</span>
       <span class="ac-foot"><span class="ac-brief"><span class="ring" style="--p:${x.bp}"></span>Brief ${x.bp}%</span>${x.un?`<span class="pill warn">${x.un} sin responder</span>`:`<span class="muted">Todo respondido</span>`}<span class="ac-go">Entrar ${I.arrow}</span></span></button>`; }).join("");
   const body = loading ? `<p class="lead">Cargando subcuentas…</p>` : subs.length ? `
     <div class="kpis">
@@ -437,12 +437,13 @@ function axis(W,max,fmt,w,h,pl,pr,pt,pb){
 }
 const short = v => v>=1000? (Math.round(v/100)/10).toString().replace(".",",")+" k" : nf.format(Math.round(v));
 function chartStack(id,W,data){
-  const w=640,h=230,pl=44,pr=8,pt=12,pb=28, ih=h-pt-pb, bw=(w-pl-pr)/W.length, bar=Math.max(5,Math.min(30,bw*.6));
+  const w=640,h=230,pl=44,pr=8,pt=12,pb=28, ih=h-pt-pb, bw=(w-pl-pr)/W.length, bar=Math.max(6,Math.min(34,bw*.62));
   const tot=W.map(x=>SERIES.reduce((t,s)=>t+data[x][s.k],0)), max=niceMax(Math.max(...tot));
   let g=axis(W,max,v=>nf.format(v),w,h,pl,pr,pt,pb);
   W.forEach((wk,i)=>{ let y0=pt+ih; const x=pl+i*bw+(bw-bar)/2;
     SERIES.forEach(s=>{ const v=data[wk][s.k]; if(!v) return; const hh=v/max*ih;
-      g+=`<rect x="${x}" y="${y0-hh}" width="${bar}" height="${Math.max(hh-2,1)}" rx="3" fill="var(--s-${s.k})"/>`; y0-=hh; }); });
+      g+=`<rect x="${x}" y="${y0-hh+1}" width="${bar}" height="${Math.max(hh-2,1)}" rx="${Math.min(6,bar/2)}" fill="url(#${id}-g-${s.k})"/>`; y0-=hh; }); });
+  g=`<defs>${SERIES.map(s=>gradDef(id+"-g-"+s.k,"var(--s-"+s.k+")",true)).join("")}</defs>`+g;
   W.forEach((wk,i)=>g+=`<rect class="hit" data-i="${i}" x="${pl+i*bw}" y="${pt}" width="${bw}" height="${ih}"/>`);
   CH[id]={W,rows:W.map(wk=>SERIES.map(s=>({k:s.k,label:s.label,v:nf.format(data[wk][s.k])}))),tot:tot.map(t=>nf.format(t)+" leads")};
   return `<div class="chart" data-chart="${id}"><svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Leads por semana y origen">${g}</svg><div class="tip" hidden></div></div>`;
@@ -477,11 +478,14 @@ function wireCharts(){
     });
   });
 }
-const legend = keys => `<div class="legend">${SERIES.filter(s=>keys.includes(s.k)).map(s=>`<span><i style="background:var(--s-${s.k})"></i>${s.label}</span>`).join("")}</div>`;
+const legend = keys => `<div class="legend">${SERIES.filter(s=>keys.includes(s.k)).map(s=>`<span><i style="background:${gcss("var(--s-"+s.k+")")}"></i>${s.label}</span>`).join("")}</div>`;
 
 
 /* ---------- Visual: sparklines, donuts y barras comparadas ---------- */
 const PAL4 = ["#C24C86","#A87A1E","#4E6FB0","#1F9A8A"], CAT_OTRAS = "var(--muted)";
+const gstop = (c,a) => `color-mix(in srgb, ${c} ${a}%, white)`;
+function gradDef(id,c,vertical){ return `<linearGradient id="${id}" x1="0" y1="0" x2="${vertical?0:1}" y2="1"><stop offset="0" style="stop-color:${gstop(c,55)}"/><stop offset="1" style="stop-color:${c}"/></linearGradient>`; }
+const gcss = c => `linear-gradient(135deg, ${gstop(c,55)}, ${c})`;
 let SPK=0;
 function smoothPath(pts){
   if(pts.length<2) return "";
@@ -504,18 +508,22 @@ function spark(vals,color,o){
     <line x1="${P[0]}" x2="${P[0]}" y1="0" y2="${h}" stroke="var(--line-strong)" stroke-dasharray="3 3" vector-effect="non-scaling-stroke"/></svg>
     <i class="kdot" style="left:${lx.toFixed(1)}%;top:${ly.toFixed(1)}%"></i>${chip}</div>`;
 }
+let DNT=0;
 function donut(parts,centerV,centerL,fmt){
   fmt=fmt||(x=>nf.format(x));
   const tot=parts.reduce((t,p)=>t+p.v,0); if(!(tot>0)) return `<p class="muted" style="margin:0">Sin datos en este periodo.</p>`;
-  const R=54,C=2*Math.PI*R,gap=parts.filter(p=>p.v>0).length>1?4:0; let off=0;
-  const arcs=parts.filter(p=>p.v>0).map(p=>{ const len=Math.max(p.v/tot*C-gap,1), a=`<circle cx="70" cy="70" r="${R}" fill="none" stroke="${p.c}" stroke-width="14" stroke-dasharray="${len.toFixed(1)} ${C.toFixed(1)}" stroke-dashoffset="${(-off).toFixed(1)}" transform="rotate(-90 70 70)"><title>${esc(p.l)}: ${esc(fmt(p.v))} (${pct(p.v/tot,0)})</title></circle>`; off+=p.v/tot*C; return a; }).join("");
-  return `<div class="donut"><div class="donut-c"><svg viewBox="0 0 140 140" role="img" aria-label="${esc(centerL)}"><circle cx="70" cy="70" r="${R}" fill="none" stroke="var(--surface-2)" stroke-width="14"/>${arcs}</svg><div><b class="num">${esc(centerV)}</b><small>${esc(centerL)}</small></div></div>
-    <ul class="dlegend">${parts.map(p=>`<li><i style="background:${p.c}"></i><span>${esc(p.l)}</span><b class="num">${esc(fmt(p.v))}</b><em class="num">${pct(p.v/tot,0)}</em></li>`).join("")}</ul></div>`;
+  const id="dn"+(++DNT), R=54, SW=16, C=2*Math.PI*R, live=parts.filter(p=>p.v>0), gap=live.length>1?6:0; let off=0;
+  const defs=live.map((p,i)=>`<linearGradient id="${id}-${i}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:${gstop(p.c,55)}"/><stop offset="1" style="stop-color:${p.c}"/></linearGradient>`).join("");
+  const arcs=live.map((p,i)=>{ const full=p.v/tot*C, round=full>SW+gap, len=Math.max(round?full-gap-SW:full-gap,0.5), start=off+(round?SW/2:0)+gap/2;
+    const a=`<circle cx="70" cy="70" r="${R}" fill="none" stroke="url(#${id}-${i})" stroke-width="${SW}" ${round?'stroke-linecap="round"':""} stroke-dasharray="${len.toFixed(1)} ${C.toFixed(1)}" stroke-dashoffset="${(-start).toFixed(1)}" transform="rotate(-90 70 70)"><title>${esc(p.l)}: ${esc(fmt(p.v))} (${pct(p.v/tot,0)})</title></circle>`; off+=full; return a; }).join("");
+  return `<div class="donut"><div class="donut-c"><svg viewBox="0 0 140 140" role="img" aria-label="${esc(centerL)}"><defs>${defs}<filter id="${id}-f" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="5"/></filter></defs>
+      <circle cx="70" cy="70" r="${R}" fill="none" stroke="var(--surface-2)" stroke-width="${SW}"/><g filter="url(#${id}-f)" opacity=".35">${arcs}</g><g>${arcs}</g></svg><div><b class="num">${esc(centerV)}</b><small>${esc(centerL)}</small></div></div>
+    <ul class="dlegend">${parts.map(p=>`<li><i style="background:${gcss(p.c)}"></i><span>${esc(p.l)}</span><b class="num">${esc(fmt(p.v))}</b><em class="num">${pct(p.v/tot,0)}</em></li>`).join("")}</ul></div>`;
 }
 function cmpBars(rows,ser,fmt){
   // rows: [{l, sub, vals:[a,b]}]; ser: [{l,c}]. Barras horizontales agrupadas, misma escala.
   const mx=Math.max(1,...rows.flatMap(r=>r.vals));
-  return `<div class="legend">${ser.map(x=>`<span><i style="background:${x.c}"></i>${esc(x.l)}</span>`).join("")}</div><div class="cbars">${rows.map(r=>`<div class="cbar"${r.go?` data-go-sub="${esc(r.go)}"${r.tab?` data-go-tab="${r.tab}"`:""} role="button" tabindex="0"`:""}><span class="cbl"><b>${esc(r.l)}</b>${r.sub?`<small>${esc(r.sub)}</small>`:""}</span><span class="cbt">${r.vals.map((v,i)=>`<span class="cbr"><i style="width:${(v/mx*100).toFixed(1)}%;background:${ser[i].c}" title="${esc(ser[i].l)}: ${esc(fmt(v))}"></i><em class="num">${esc(fmt(v))}</em></span>`).join("")}</span></div>`).join("")}</div>`;
+  return `<div class="legend">${ser.map(x=>`<span><i style="background:${gcss(x.c)}"></i>${esc(x.l)}</span>`).join("")}</div><div class="cbars">${rows.map(r=>`<div class="cbar"${r.go?` data-go-sub="${esc(r.go)}"${r.tab?` data-go-tab="${r.tab}"`:""} role="button" tabindex="0"`:""}><span class="cbl"><b>${esc(r.l)}</b>${r.sub?`<small>${esc(r.sub)}</small>`:""}</span><span class="cbt">${r.vals.map((v,i)=>`<span class="cbr"><i style="width:${(v/mx*100).toFixed(1)}%;background:${gcss(ser[i].c)}" title="${esc(ser[i].l)}: ${esc(fmt(v))}"></i><em class="num">${esc(fmt(v))}</em></span>`).join("")}</span></div>`).join("")}</div>`;
 }
 const tview = (t,inner) => `<details class="tview"><summary>${t}</summary>${inner}</details>`;
 
