@@ -527,6 +527,29 @@ function cmpBars(rows,ser,fmt){
 }
 const tview = (t,inner) => `<details class="tview"><summary>${t}</summary>${inner}</details>`;
 
+let FNL=0;
+function funnelViz(steps,opt){
+  opt=opt||{}; const n=steps.length, W=200, H=170, cy=H/2, mx=Math.max(1,...steps.map(x=>x.v)), id="fn"+(++FNL);
+  const hOf=v=> v<=0?6:(opt.log? 14+(H-24)*Math.log10(v+1)/Math.log10(mx+1) : 10+(H-20)*v/mx);
+  const hs=steps.map(x=>hOf(x.v)), pad=W*.2;
+  let top=`M0,${(cy-hs[0]/2).toFixed(1)}`, bot="";
+  hs.forEach((h,i)=>{ const x0=i*W, x1=(i+1)*W, y=cy-h/2;
+    if(i===0) top+=`L${(x1-pad).toFixed(1)},${y.toFixed(1)}`;
+    else { const yp=cy-hs[i-1]/2, xa=x0-pad, xb=x0+pad; top+=`C${(xa+pad).toFixed(1)},${yp.toFixed(1)} ${(xb-pad).toFixed(1)},${y.toFixed(1)} ${xb.toFixed(1)},${y.toFixed(1)}L${(i===n-1?x1:x1-pad).toFixed(1)},${y.toFixed(1)}`; } });
+  // Borde inferior, simétrico al superior, de derecha a izquierda.
+  let back=`L${(n*W).toFixed(1)},${(cy+hs[n-1]/2).toFixed(1)}`;
+  for(let i=n-1;i>=0;i--){ const x0=i*W, h=hs[i], y=cy+h/2;
+    back+=`L${(i===0?0:x0+pad).toFixed(1)},${y.toFixed(1)}`;
+    if(i>0){ const yp=cy+hs[i-1]/2; back+=`C${x0.toFixed(1)},${y.toFixed(1)} ${x0.toFixed(1)},${yp.toFixed(1)} ${(x0-pad).toFixed(1)},${yp.toFixed(1)}`; } }
+  const d=top+back+"Z";
+  const svg=`<svg viewBox="0 0 ${n*W} ${H}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#F3C2D6"/><stop offset=".55" stop-color="#D4689A"/><stop offset="1" stop-color="#8A1F2E"/></linearGradient>
+    <linearGradient id="${id}-s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+    <path d="${d}" fill="url(#${id})"/><path d="${d}" fill="url(#${id}-s)"/>
+    ${steps.map((_,i)=>i?`<line x1="${i*W}" x2="${i*W}" y1="0" y2="${H}" stroke="var(--line-strong)" stroke-dasharray="3 4" vector-effect="non-scaling-stroke"/>`:"").join("")}</svg>`;
+  const rates=steps.map((x,i)=>i&&steps[i-1].v?`<span class="fv-rate num" style="left:${(i/n*100).toFixed(2)}%">${pct(x.v/steps[i-1].v,x.v/steps[i-1].v<.1?2:1)}</span>`:"").join("");
+  return `<div class="fv" style="--n:${n}"><div class="fv-cols">${steps.map((x,i)=>`<div class="fv-col"><small>${esc(x.l)}</small><b class="num">${nf.format(x.v)}</b>${x.sub?`<span class="num">${esc(x.sub)}</span>`:""}</div>`).join("")}</div><div class="fv-band">${svg}${rates}</div>
+    <table class="sr"><caption>${esc(opt.label||"Embudo")}</caption><tbody>${steps.map(x=>`<tr><th>${esc(x.l)}</th><td>${nf.format(x.v)}</td></tr>`).join("")}</tbody></table></div>`;
+}
 /* ---------- Informes: anuncios + ventas reales + previsión ---------- */
 const ACC = {formulario:"Formularios",mensaje:"Mensajes",llamada:"Llamadas",reserva:"Reservas",compra:"Compras"};
 const EFI = {baja:[.45,"Baja"],media:[.6,"Media"],alta:[.8,"Alta"]};
@@ -684,7 +707,7 @@ function viewInformes(sid){
 
   // Embudo de pago
   const steps=[["Impresiones",T.imp,T.imp?"CPM "+eur2.format(T.inv/T.imp*1000):""],["Clics",T.cl,T.cl?"CPC "+eur2.format(T.inv/T.cl):""],["Conversiones",T.conv,T.conv?eur2.format(T.inv/T.conv)+" cada una":""],["Oportunidades",T.opps,T.opps?eur.format(T.inv/T.opps)+" cada una":""],["Ventas",T.ventas,T.ventas?"CPA "+eur.format(T.inv/T.ventas):""]];
-  const embudo=`<section class="panel"><div class="ph"><h2>Del anuncio a la venta</h2><span>cuánto cuesta cada paso</span></div><div class="pasos">${steps.map(([l,v,c],i)=>`${i?`<div class="paso-r num">${steps[i-1][1]?pct(v/steps[i-1][1],v/steps[i-1][1]<.1?2:1):"—"}</div>`:""}<div class="paso"><small>${l}</small><b class="num">${nf.format(v)}</b><span class="num">${c}</span></div>`).join("")}</div></section>`;
+  const embudo=`<section class="panel"><div class="ph"><h2>Del anuncio a la venta</h2><span>cuánto cuesta cada paso · el % es cuántos pasan al siguiente</span></div>${funnelViz(steps.map(([l,v,c])=>({l,v,sub:c})),{log:true,label:"Del anuncio a la venta"})}</section>`;
 
   // Meta vs Google
   const pRows=["meta","google"].filter(k=>!plat||k===plat).map(k=>{ const x=R.P[k]; return `<tr><td><span class="dotlab" style="color:var(--s-${k})"></span> ${PLAT[k].nombre}</td><td class="r num">${eur.format(x.inv)}</td><td class="r num">${nf.format(x.conv)}</td><td class="r num">${x.conv?eur2.format(x.inv/x.conv):"—"}</td><td class="r num">${nf.format(x.ventas)}</td><td class="r num">${x.ventas?eur.format(x.inv/x.ventas):"—"}</td><td class="r num">${eur.format(x.ing)}</td><td class="r num">${x.inv?xr(x.ing/x.inv):"—"}</td></tr>`; }).join("");
@@ -745,12 +768,12 @@ function viewInformesCRM(sid,M){
   if(sid){
     const et=etapasDe(s), lost=etapaPerdida(s), ops=of("oportunidades",sid), totalC=of("contactos",sid).length, idx=o=>et.indexOf(o.etapa);
     const rows=[["Contactos",totalC]].concat(et.filter(e=>e!==lost).map((e,i)=>[e,ops.filter(o=>o.etapa!==lost&&idx(o)>=i).length])), top=Math.max(1,rows[0][1]);
-    funnel=`<section class="panel"><div class="ph"><h2>Embudo del CRM</h2><span>hasta dónde ha llegado cada contacto</span></div><div class="funnel">${rows.map(([l,v])=>`<div class="fun-row"><span>${esc(l)}</span><div class="track"><i style="width:${Math.max(v?2:0,v/top*100)}%"></i></div><span class="n num"><b>${v}</b> · ${Math.round(v/top*100)}%</span></div>`).join("")}</div></section>`;
+    funnel=`<section class="panel span-all"><div class="ph"><h2>Embudo del CRM</h2><span>hasta dónde ha llegado cada contacto · el % es cuántos pasan a la siguiente etapa</span></div>${funnelViz(rows.map(([l,v])=>({l,v,sub:Math.round(v/top*100)+" % del total"})),{label:"Embudo del CRM"})}</section>`;
   }
   const oRows=[["meta","Meta Ads"],["google","Google Ads"],["otros","Otros orígenes"]].map(([k,l])=>{ const o=M.orig[k]; return `<tr><td><span class="dotlab" style="color:var(--s-${k})"></span> ${l}</td><td class="r num">${nf.format(o.leads)}</td><td class="r num">${o.gan}</td><td class="r num">${eur.format(o.val)}</td></tr>`; }).join("");
   const origD=donut([["meta","Meta Ads"],["google","Google Ads"],["otros","Otros orígenes"]].map(([k,l])=>({l,v:M.orig[k].leads,c:"var(--s-"+k+")"})),nf.format(M.contactos.length),"leads nuevos");
   const orig=`<section class="panel"><div class="ph"><h2>Leads por origen</h2><span>contactos nuevos del periodo</span></div>${origD}<details class="tview in"><summary>Ver tabla</summary><div class="table-wrap flat"><table style="min-width:420px"><thead><tr><th>Origen</th><th class="r">Leads</th><th class="r">Cierres</th><th class="r">Valor ganado</th></tr></thead><tbody>${oRows}</tbody></table></div></details></section>`;
-  return `<h2 class="sec-h">Leads y <span class="m">seguimiento.</span></h2><div class="grid2">${leadsP}${orig}</div><div class="grid2">${funnel||""}${segHTML}</div>`;
+  return `<h2 class="sec-h">Leads y <span class="m">seguimiento.</span></h2><div class="grid2">${leadsP}${orig}</div>${funnel||""}${segHTML}`;
 }
 
 function fcHTML(sid){

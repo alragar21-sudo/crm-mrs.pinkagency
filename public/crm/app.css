@@ -1151,3 +1151,19 @@ tbody tr:hover td{background:color-mix(in srgb,var(--surface-2) 60%,transparent)
 :root{ --s-meta:#D4689A; --s-google:#A42A3B; --s-otros:#C27A2C; }
 @media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --s-meta:#E284AE; --s-google:#D0566A; --s-otros:#D79A4E; }}
 :root[data-theme="dark"]{ --s-meta:#E284AE; --s-google:#D0566A; --s-otros:#D79A4E; }
+/* Embudo visual */
+.fv{position:relative;display:flex;flex-direction:column;gap:10px;overflow-x:auto}
+.fv-cols,.fv-band{min-width:560px}
+.fv-cols{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+.fv-col{display:flex;flex-direction:column;gap:2px;padding:0 10px;border-left:1px dashed var(--line-strong);min-width:0}
+.fv-col:first-child{border-left:0;padding-left:0}
+.fv-col small{font-size:12px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fv-col b{font-weight:500;font-size:clamp(20px,2vw,28px);letter-spacing:-.04em;line-height:1.1}
+.fv-col span{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fv-band{position:relative;height:170px}
+.fv-band svg{position:absolute;inset:0;width:100%;height:100%;display:block;filter:drop-shadow(0 14px 18px rgba(164,42,59,.18))}
+.fv-rate{position:absolute;top:50%;transform:translate(-50%,-50%);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px 9px;font-size:12px;font-weight:600;color:var(--fg);box-shadow:0 6px 14px -8px rgba(48,21,14,.35);white-space:nowrap}
+@media (max-width:900px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{position:sticky;top:0;z-index:20}
+}
