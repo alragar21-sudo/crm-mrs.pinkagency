@@ -136,7 +136,7 @@ function handleWriteError(e){
   else toast("No se ha podido guardar. Prueba otra vez en unos segundos.");
 }
 
-const LS_KEY="mp-crm-datos-v1";
+const LS_KEY=window.MP_LS_KEY||"mp-crm-datos-v1";
 function localLoad(){ let d=null; try{ d=JSON.parse(localStorage.getItem(LS_KEY)||"null"); }catch(e){} return d||JSON.parse(JSON.stringify(window.MP_SEED||{})); }
 function localSave(){ try{ localStorage.setItem(LS_KEY,JSON.stringify(S.data)); }catch(e){ toast("No se ha podido guardar en este navegador."); } }
 async function connect(){
@@ -203,6 +203,7 @@ function headHTML(eyebrow,title,lead,actions){
   return `<div class="head"><div><div class="eyebrow">${eyebrow}</div><h1>${title}</h1>${lead?`<p class="lead">${lead}</p>`:""}</div><div class="actions">${actions||""}</div></div>`;
 }
 function bannerHTML(){
+  if(S.mode==="local" && window.MP_DEMO) return `<div class="demo-chip"><span></span>Demo con datos de ejemplo · lo que cambies se queda en este navegador</div>`;
   if(S.mode==="local") return `<div class="banner" style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap"><span><b>Versión local.</b> Los datos se guardan en este navegador. Exporta una copia de vez en cuando.</span><span class="actions"><button class="btn sec" data-exportar style="padding:6px 12px">Exportar datos</button><button class="btn sec" data-importar-datos style="padding:6px 12px">Importar</button><button class="btn ghost" id="reset-datos" style="padding:6px 12px">Volver a los datos de ejemplo</button></span><input type="file" id="imp-datos" accept="application/json,.json" hidden></div>`;
   if(S.mode==="demo") return `<div class="banner"><b>Modo prueba.</b> Este navegador no puede guardar datos del CRM: lo que hagas aquí se pierde al recargar.</div>`;
   if(S.readOnly) return `<div class="banner"><b>Solo lectura.</b> Puedes consultar el CRM, pero no cambiar datos.</div>`;
@@ -507,7 +508,7 @@ function donut(parts,centerV,centerL,fmt){
   fmt=fmt||(x=>nf.format(x));
   const tot=parts.reduce((t,p)=>t+p.v,0); if(!(tot>0)) return `<p class="muted" style="margin:0">Sin datos en este periodo.</p>`;
   const R=54,C=2*Math.PI*R,gap=parts.filter(p=>p.v>0).length>1?4:0; let off=0;
-  const arcs=parts.filter(p=>p.v>0).map(p=>{ const len=Math.max(p.v/tot*C-gap,1), a=`<circle cx="70" cy="70" r="${R}" fill="none" stroke="${p.c}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${Math.max(len-10,1).toFixed(1)} ${C.toFixed(1)}" stroke-dashoffset="${(-off).toFixed(1)}" transform="rotate(-90 70 70)"><title>${esc(p.l)}: ${esc(fmt(p.v))} (${pct(p.v/tot,0)})</title></circle>`; off+=p.v/tot*C; return a; }).join("");
+  const arcs=parts.filter(p=>p.v>0).map(p=>{ const len=Math.max(p.v/tot*C-gap,1), a=`<circle cx="70" cy="70" r="${R}" fill="none" stroke="${p.c}" stroke-width="14" stroke-dasharray="${len.toFixed(1)} ${C.toFixed(1)}" stroke-dashoffset="${(-off).toFixed(1)}" transform="rotate(-90 70 70)"><title>${esc(p.l)}: ${esc(fmt(p.v))} (${pct(p.v/tot,0)})</title></circle>`; off+=p.v/tot*C; return a; }).join("");
   return `<div class="donut"><div class="donut-c"><svg viewBox="0 0 140 140" role="img" aria-label="${esc(centerL)}"><circle cx="70" cy="70" r="${R}" fill="none" stroke="var(--surface-2)" stroke-width="14"/>${arcs}</svg><div><b class="num">${esc(centerV)}</b><small>${esc(centerL)}</small></div></div>
     <ul class="dlegend">${parts.map(p=>`<li><i style="background:${p.c}"></i><span>${esc(p.l)}</span><b class="num">${esc(fmt(p.v))}</b><em class="num">${pct(p.v/tot,0)}</em></li>`).join("")}</ul></div>`;
 }

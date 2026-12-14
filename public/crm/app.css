@@ -1048,3 +1048,93 @@ h1{font-weight:300;font-size:clamp(34px,4vw,52px);letter-spacing:-.045em}
 .kpi .kchart::before{-webkit-mask:linear-gradient(0deg,#000,transparent);mask:linear-gradient(0deg,#000,transparent)}
 @media (max-width:900px){ .kpi:has(.kchart){padding-bottom:76px} .kpi .kchart{height:64px} .kpi > b{margin-top:6px} }
 .kpi > b{font-size:clamp(30px,2.8vw,50px);white-space:nowrap;max-width:100%}
+
+/* ======================================================================
+   Pase "app profesional": más densidad, tipografía de producto, tarjetas finas
+   ====================================================================== */
+:root{
+  --bg:#F6F5F2; --surface:#FFFFFF; --surface-2:#F3F1EC; --line:rgba(48,21,14,.08); --line-strong:rgba(48,21,14,.16);
+  --sh-card:0 1px 2px rgba(48,21,14,.04),0 8px 24px -16px rgba(48,21,14,.14); --r-card:20px;
+  --g-bg:none;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --bg:#160A07; --surface:#22110D; --surface-2:#2C1712; --g-bg:none; }}
+:root[data-theme="dark"]{ --bg:#160A07; --surface:#22110D; --surface-2:#2C1712; --g-bg:none; }
+body{font-size:14px;line-height:1.5;background:var(--bg)}
+
+/* Layout */
+.app{grid-template-columns:244px minmax(0,1fr)}
+.side{margin:12px 0 12px 12px;height:calc(100vh - 24px);top:12px;border-radius:22px;padding:18px 12px;gap:18px}
+.main{padding-block:28px 56px;padding-inline:clamp(16px,3vw,36px)}
+.wrap{max-width:1240px;gap:20px}
+.nav{gap:1px}
+.nav button{padding:8px 12px;font-size:13.5px;border-radius:12px;gap:10px}
+.nav button svg{width:17px;height:17px;opacity:.85}
+.nav button[aria-current="page"]{border-radius:12px}
+.nav-label{font-size:11px;letter-spacing:.06em;text-transform:uppercase;font-weight:600;margin:10px 0 4px 12px}
+.switch-btn{padding:8px 10px;border-radius:14px}
+.side-search{padding:8px 12px;font-size:13.5px}
+.wordmark{font-size:18px}
+
+/* Cabecera de página: título de producto, sin aire de landing */
+.head{align-items:center;gap:12px 20px;padding-bottom:4px}
+.head .eyebrow{font-size:12px;font-weight:600;margin-bottom:4px;color:var(--muted)}
+h1{font-family:var(--sans);font-weight:650;font-size:clamp(24px,2.2vw,30px);letter-spacing:-.025em;line-height:1.15}
+h1 .m,.sec-h .m{font-family:var(--sans);font-size:1em;font-weight:650;line-height:inherit;-webkit-text-stroke:0;color:var(--granate-ui)}
+.lead{font-size:13.5px;margin-top:4px;max-width:70ch}
+.sec-h{font-family:var(--sans);font-size:18px;font-weight:650;letter-spacing:-.02em;margin:8px 0 -6px}
+h2{letter-spacing:-.015em}
+.ph h2{font-size:15px;font-weight:650}
+.ph > span{font-size:12.5px}
+
+/* Botones y controles compactos */
+.btn{padding:8px 14px;font-size:13.5px;border-radius:12px;gap:6px}
+.btn svg{width:16px;height:16px}
+.chip{padding:5px 11px;font-size:12.5px}
+.field input,.field select,.field textarea,.inp,select,input[type="search"]{border-radius:12px}
+
+/* Tarjetas: borde fino + sombra muy suave */
+.panel,.table-wrap,.form-block,.inbox,.qk,.kpi,.kpi:first-child,.board-panel,.acard,.fh{border:1px solid var(--line);box-shadow:var(--sh-card);border-radius:var(--r-card)}
+.panel{padding:18px 18px 16px;gap:10px}
+.table-wrap.flat{border:0;box-shadow:none}
+
+/* Tablas densas */
+table{font-size:13.5px}
+th{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;padding:10px 14px;background:var(--surface-2)}
+thead tr:first-child th:first-child{border-top-left-radius:var(--r-card)}
+thead tr:first-child th:last-child{border-top-right-radius:var(--r-card)}
+td{padding:10px 14px}
+td .who b,.who b{white-space:nowrap}
+tbody tr:hover td{background:color-mix(in srgb,var(--surface-2) 60%,transparent)}
+.circ,.avatar{width:30px;height:30px;font-size:11.5px}
+
+/* KPIs */
+.kpi > b{font-weight:500;letter-spacing:-.04em}
+.kpi > small{font-size:13px;font-weight:600}
+.kpis{gap:14px}
+
+/* Inicio: tarjeta protagonista más compacta */
+.hero{padding:24px 26px;border-radius:24px;gap:18px 28px}
+.hero h1{font-size:clamp(26px,2.6vw,34px)}
+.hero h1 .m{font-family:var(--mano);font-size:1.2em;font-weight:400}
+.hero p{font-size:13.5px}
+.hk{padding:12px 14px;border-radius:16px}
+.hk b{font-weight:500;font-size:clamp(20px,2vw,26px)}
+
+/* Chip de demo */
+.demo-chip{align-self:flex-start;display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:5px 12px 5px 8px}
+.demo-chip span{width:8px;height:8px;border-radius:999px;background:var(--rosa);box-shadow:0 0 0 3px var(--rosa-soft)}
+
+/* Pipeline y tarjetas */
+.card{padding:6px 12px 6px 6px}
+.card .circ{width:34px;height:34px}
+.col-head{padding:6px 12px}
+
+@media (max-width:900px){
+  .side{margin:0;height:auto;top:0;border-radius:0 0 20px 20px;padding:10px 12px 8px}
+  .main{padding-inline:12px;padding-block:16px 72px}
+  h1{font-size:24px}
+  .nav-label{display:none}
+}
+.side-top .wordmark{font-size:16.5px;padding-left:6px}
+.lang button{padding:3px 7px;font-size:11px}
+.side-top{gap:6px;padding-right:0}
