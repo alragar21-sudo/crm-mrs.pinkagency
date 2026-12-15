@@ -369,6 +369,13 @@ body.portal .side{background:linear-gradient(180deg,#30150E,#1E0E0A)}
 .crmgo{align-items:center;text-align:center;padding:48px 20px;gap:16px}.crmico{width:64px;height:64px;border-radius:20px;background:var(--rosasoft);color:var(--mano);display:grid;place-items:center}.crmico svg{width:30px;height:30px}
 .crmwrap{border:1px solid var(--line);border-radius:20px;overflow:hidden;background:var(--surface);height:calc(100vh - 190px);min-height:560px}
 .crmif{width:100%;height:100%;border:0;display:block}
+.crmfull{position:fixed;inset:0;z-index:200;background:var(--surface);animation:crmin .38s cubic-bezier(.2,.8,.2,1)}
+.crmfull .crmif{width:100%;height:100%;border:0;display:block}
+@keyframes crmin{from{transform:translateX(-100%)}to{transform:none}}
+@media (prefers-reduced-motion:reduce){.crmfull{animation:none}}
+.crmback{position:fixed;right:18px;bottom:18px;z-index:201;display:inline-flex;align-items:center;gap:6px;padding:10px 16px;border-radius:999px;background:#2a0f14;color:#fff;font:600 13px/1 inherit;text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.crmback:hover{background:#4a1a22}.crmback svg{width:16px;height:16px}
+
 </style>
 </head>
 <body>
@@ -818,9 +825,8 @@ function pAcc(c){const A=accOf(c);return `${pHead('Accesos','Las plataformas que
  <div class="accg">${A.map(a=>`<div class="cc ${a.st}"><b>${esc(a.n)}</b><span class="pill ${{ok:'ok',por:'warn',err:'bad',no:''}[a.st]}">${{ok:'Tenemos acceso',por:'Falta darnos acceso',err:'Hay un error',no:'Sin acceso'}[a.st]}</span><small>${esc(a.how)}</small>${a.st!=='ok'?`<button class="mini" data-proto="Os enviamos los pasos para darnos acceso a ${esc(a.n)}">Cómo daros acceso</button>`:''}</div>`).join('')}</div>
  <section class="panel" style="flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap"><span>¿Necesitáis que alguien nuevo entre en una plataforma?</span><button class="btn sm" data-pacc="${c.id}">Pedir un acceso</button></section>`}
 const CRMURL='/demo';
-function crmFrame(sub,src){return `<div class="crmtop"><div><div class="eb">${sub}</div><h1>Tu <span class="m">CRM</span></h1></div></div>
- <div class="crmwrap"><iframe class="crmif" src="${src||CRMURL+'?vista=agencia'}" title="CRM" loading="lazy"></iframe></div>`}
-function pCrm(c){return crmFrame('Su CRM · '+esc(c.name),CRMURL+'?sub=s-'+c.id+'&cliente=1')}
+function crmFrame(sub,src,back){return `<div class="crmfull" role="dialog" aria-label="CRM"><iframe class="crmif" src="${src||CRMURL+'?vista=agencia'}" title="CRM"></iframe><a class="crmback" href="${back||'#tablero'}">${ico('back')||'←'} Volver al panel</a></div>`}
+function pCrm(c){return crmFrame('',CRMURL+'?sub=s-'+c.id+'&cliente=1','#p-inicio')}
 
 function route(){const h=location.hash.slice(1);close();
  S.mode=h.startsWith('p-')?'portal':'agencia';
