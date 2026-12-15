@@ -19,7 +19,12 @@ export default function DemoPage() {
       (function walk(o){ for(var k in o){ var v=o[k];
         if(typeof v==='string'){ var m=re.exec(v); if(m&&shift){ var d=new Date(Date.parse(m[2]?v:v+'T12:00:00Z')+D); o[k]=m[2]?d.toISOString():d.toISOString().slice(0,10); } }
         else if(v&&typeof v==='object') walk(v); } })(S0);
-      window.MP_DEMO=true; window.MP_LS_KEY='mp-crm-demo-'+shift;
+      // Dentro de la plataforma: ?sub=<subcuenta> abre el CRM de ese cliente; ?cliente=1 le quita el cambio de cuenta.
+      var q=new URLSearchParams(location.search), sub=q.get('sub');
+      if(sub==='s-nuc'){ S0.subcuentas=S0.subcuentas||[]; if(!S0.subcuentas.some(function(x){return x.id==='s-nuc';})) S0.subcuentas.push({id:'s-nuc',nombre:'NUC components',sector:'Vivienda industrializada',email:'',creada:new Date().toISOString(),ejemplo:true,etapas:['Nuevo lead','Tiene parcela','Llamada hecha','Estudio de viabilidad','Propuesta','Reserva','Perdido']}); }
+      try{ if(sub) localStorage.setItem('mp-crm-nav',JSON.stringify({view:'sub',subId:sub,tab:'inicio',atab:'subcuentas'})); else if(q.get('vista')==='agencia') localStorage.setItem('mp-crm-nav',JSON.stringify({view:'agencia',subId:null,tab:'inicio',atab:'subcuentas'})); }catch(e){}
+      if(q.get('cliente')) document.body.classList.add('mp-cliente');
+      window.MP_DEMO=true; window.MP_LS_KEY='mp-crm-demo-'+shift+(sub?'-'+sub:'');
       await load('/crm/app.js');
     }catch(e){ console.error('No se pudo cargar el CRM', e); }
   })();
@@ -47,6 +52,7 @@ export default function DemoPage() {
       <div id="drawer"></div>
       <div id="toast" className="toast" hidden></div>
 
+      <style>{`.mp-cliente .switch-btn{pointer-events:none}.mp-cliente .switch-btn>svg:last-child{display:none}`}</style>
       <script dangerouslySetInnerHTML={{ __html: bootstrap }} />
     </>
   );
