@@ -1167,3 +1167,21 @@ tbody tr:hover td{background:color-mix(in srgb,var(--surface-2) 60%,transparent)
   .app{grid-template-columns:minmax(0,1fr)}
   .side{position:sticky;top:0;z-index:20}
 }
+
+/* Seguimiento en kanban */
+.kboard{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.kcol{background:var(--surface-2);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.kcol-h{display:flex;align-items:center;gap:8px;padding:4px 4px 2px;font-size:13px}
+.kcol-h .kn{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
+.kcard{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:10px 12px;cursor:pointer;transition:box-shadow .15s,transform .15s}
+.kcard:hover{box-shadow:0 4px 14px rgba(48,21,14,.12);transform:translateY(-1px)}
+.kcard b{display:block;font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kcard small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.kempty{margin:4px;color:var(--muted);font-size:13px}
+@media (max-width:900px){.kboard{grid-template-columns:1fr}}
+
+/* Menú lateral: en pantallas bajas se desplaza dentro de su caja en vez de salirse */
+@media (min-width:901px){
+  .side{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}
+  .side > *{flex-shrink:0}
+}

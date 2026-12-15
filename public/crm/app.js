@@ -762,8 +762,13 @@ function viewInformesCRM(sid,M){
   const n=S.periodo, s=sid?subById(sid):null;
   const leadsP=`<section class="panel"><div class="ph"><h2>Leads por semana</h2><span>según el origen del contacto</span></div>${legend(["meta","otros","google"])}
       ${M.contactos.length?chartStack("ch-leads"+(sid||""),M.W,M.byW):`<p class="muted" style="margin:0">Sin leads nuevos en este periodo.</p>`}</section>`;
-  const seg=seguimiento(sid), segHTML=`<section class="panel"><div class="ph"><h2>Seguimiento</h2><span>${seg.length?seg.length+" pendientes":"todo al día"}</span></div>
-    ${seg.length?`<div class="follow">${seg.slice(0,8).map(x=>`<button data-follow="${esc(x.ref)}"><span class="sev ${x.sev}"></span><span style="min-width:0"><b>${esc(x.t)}</b><small>${esc(x.d)}${sid?"":" · "+esc((subById(x.ref.split(":")[2])||{}).nombre||"")}</small></span>${I.arrow.replace('<svg','<svg width="16" height="16" style="color:var(--muted)"')}</button>`).join("")}</div>${seg.length>8?`<p class="muted" style="margin:0;font-size:13px">Y ${seg.length-8} más.</p>`:""}`:`<p class="muted" style="margin:0">Nadie esperando respuesta. Cabeza fría.</p>`}</section>`;
+  const seg=seguimiento(sid), segK=S.segView!=="lista", subN=x=>sid?"":" · "+esc((subById(x.ref.split(":")[2])||{}).nombre||"");
+  const segTog=`<div class="seg" role="group" aria-label="Vista" style="flex:none"><button data-segv="kanban" aria-pressed="${segK}">Kanban</button><button data-segv="lista" aria-pressed="${!segK}">Lista</button></div>`;
+  const segCols=[[0,"Sin responder","bad"],[1,"Leads sin contactar","warn"],[2,"Oportunidades paradas","mid"]].map(([r,l,c])=>{ const xs=seg.filter(x=>x.rank===r);
+    return `<div class="kcol"><div class="kcol-h"><span class="sev ${c}"></span><b>${l}</b><span class="kn">${xs.length}</span></div>${xs.length?xs.slice(0,12).map(x=>`<button class="kcard" data-follow="${esc(x.ref)}"><b>${esc(x.t.replace(/^[^:]+: /,""))}</b><small>${esc(x.d)}${subN(x)}</small></button>`).join("")+(xs.length>12?`<p class="muted" style="margin:4px 0 0;font-size:13px">Y ${xs.length-12} más.</p>`:""):`<p class="kempty">Nada aquí.</p>`}</div>`; }).join("");
+  const segBody=!seg.length?`<p class="muted" style="margin:0">Nadie esperando respuesta. Cabeza fría.</p>`:segK?`<div class="kboard">${segCols}</div>`
+    :`<div class="follow">${seg.slice(0,8).map(x=>`<button data-follow="${esc(x.ref)}"><span class="sev ${x.sev}"></span><span style="min-width:0"><b>${esc(x.t)}</b><small>${esc(x.d)}${subN(x)}</small></span>${I.arrow.replace('<svg','<svg width="16" height="16" style="color:var(--muted)"')}</button>`).join("")}</div>${seg.length>8?`<p class="muted" style="margin:0;font-size:13px">Y ${seg.length-8} más.</p>`:""}`;
+  const segHTML=`<section class="panel"><div class="ph" style="align-items:center"><h2>Seguimiento</h2><span style="margin-left:auto;margin-right:10px">${seg.length?seg.length+" pendientes":"todo al día"}</span>${seg.length?segTog:""}</div>${segBody}</section>`;
   let funnel="";
   if(sid){
     const et=etapasDe(s), lost=etapaPerdida(s), ops=of("oportunidades",sid), totalC=of("contactos",sid).length, idx=o=>et.indexOf(o.etapa);
@@ -2953,6 +2958,7 @@ document.addEventListener("click",async e=>{
   if(t){
     const D=t.dataset;
     if(D.agtab){ S.agTab=D.agtab; renderMain(); return; }
+    if(D.segv){ S.segView=D.segv; renderMain(); return; }
     if(D.tareaDone){ e.stopPropagation(); await toggleTarea(D.tareaDone); return; }
     if(D.tarea){ drawerTarea(D.tarea); return; }
     if(t.hasAttribute("data-new-tarea")){ drawerTarea(null); return; }
