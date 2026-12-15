@@ -1185,3 +1185,6 @@ tbody tr:hover td{background:color-mix(in srgb,var(--surface-2) 60%,transparent)
   .side{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.18) transparent}
   .side > *{flex-shrink:0}
 }
+
+/* Cifras de las tarjetas de datos más contenidas */
+.kpi > b{font-size:clamp(22px,1.9vw,28px);letter-spacing:-.03em}
