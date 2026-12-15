@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Revisión · Mrs. Pink</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cedarville+Cursive&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#F6F5EC,#1E0E0A);--surface:light-dark(#FBFAF4,#29140F);--surface2:light-dark(#EFEDE2,#331B14);
+--fg:light-dark(#30150E,#F6F5EC);--muted:light-dark(#7A5A52,#C4A9A0);--line:light-dark(rgba(48,21,14,.12),rgba(246,245,236,.11));--line2:light-dark(rgba(48,21,14,.22),rgba(246,245,236,.22));
+--rosa:#EEABC5;--rosasoft:light-dark(#F6DCE6,#4A2531);--mano:light-dark(#530F0E,#EEABC5);--btn:light-dark(#530F0E,#EEABC5);--btnfg:light-dark(#F6F5EC,#30150E);--ok:light-dark(#2F6B3F,#8FD1A0)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.top{display:flex;justify-content:space-between;align-items:center;padding:14px 28px;border-bottom:1px solid var(--line);background:light-dark(#30150E,#140806);color:#F6F5EC}
+.top .brand{font-weight:700;letter-spacing:-.02em}.top .brand span{color:var(--rosa)}.top .brand small{font-weight:400;opacity:.7;margin-left:6px}
+.top .cli{font-size:14px;opacity:.85}
+.wrap>*{min-width:0}
+.wrap{max-width:1240px;margin:0 auto;padding:32px 28px 60px;display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:28px;align-items:start}
+.eb{font-size:13px;color:var(--muted);font-weight:500}
+h1{margin:4px 0 6px;font-size:30px;font-weight:500;letter-spacing:-.03em;line-height:1.15}
+.m{font-family:"Cedarville Cursive",cursive;color:var(--mano);font-size:1.2em;font-weight:400;margin-left:.1em}
+.lead{margin:0 0 18px;color:var(--muted);max-width:640px}
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.tabs button{border:1px solid var(--line2);background:var(--surface);color:var(--fg);border-radius:12px;padding:7px 14px;font-family:inherit;font-weight:600;font-size:13.5px;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--btn);color:var(--btnfg);border-color:transparent}
+.stage{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:14px;box-shadow:0 20px 40px -30px rgba(48,21,14,.45)}
+.under{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap;font-size:13.5px;color:var(--muted)}
+.btn{display:inline-flex;align-items:center;gap:6px;border-radius:12px;padding:8px 14px;font-family:inherit;font-weight:600;font-size:13.5px;cursor:pointer;border:1px solid transparent;background:var(--btn);color:var(--btnfg);text-decoration:none;min-height:38px}
+.btn.sec{background:var(--surface);border-color:var(--line2);color:var(--fg)}
+.btn:hover{filter:brightness(1.1)}.btn.sec:hover{filter:none;background:var(--surface2)}
+.side{position:sticky;top:20px;background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:20px;display:flex;flex-direction:column;gap:10px}
+.side h2{margin:0;font-size:18px;font-weight:600}.side .note{margin:0;font-size:13px;color:var(--muted)}
+label{font-size:13px;font-weight:600;margin-top:4px}
+input[type=text],textarea{width:100%;border:1px solid var(--line2);border-radius:12px;padding:10px 12px;font:inherit;background:var(--bg);color:inherit}
+textarea{min-height:96px;resize:vertical}
+.chk{display:flex;gap:8px;align-items:center;font-size:13.5px;font-weight:500}
+.chk input{accent-color:#530F0E;width:16px;height:16px}
+.coms{border-top:1px solid var(--line);margin-top:6px;padding-top:12px;display:flex;flex-direction:column;gap:10px}
+.com{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:14px}
+.com.mp{background:var(--rosasoft)}
+.com b{font-size:13px}.com .at{display:inline-block;margin-left:6px;font-size:11.5px;font-weight:600;color:var(--mano);background:var(--rosasoft);border-radius:999px;padding:1px 8px}
+.com small{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}.com p{margin:4px 0 0}
+.empty{color:var(--muted);font-size:13.5px}
+.state{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600}
+.state i{width:9px;height:9px;border-radius:50%;background:#C98A1E}.state.ok i{background:var(--ok)}.state.ok{color:var(--ok)}
+.apr{display:flex;gap:8px;flex-wrap:wrap}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#30150E;color:#F6F5EC;border-radius:999px;padding:10px 18px;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+/* Vistas previas */
+.vid{position:relative;background:#192328;border-radius:14px;overflow:hidden}
+.board{display:grid;grid-template-columns:repeat(5,1fr);gap:2px}
+.sc{all:unset;cursor:pointer;aspect-ratio:9/13;display:flex;flex-direction:column;justify-content:flex-end;padding:12px;gap:2px;font-size:13px;line-height:1.25;position:relative}
+.sc .n{font-size:11px;opacity:.65}.sc b{font-weight:600;font-size:15px}.sc small{opacity:.8}
+.sc[aria-pressed=true]{outline:3px solid var(--rosa);outline-offset:-3px}
+.sc:focus-visible{outline:3px solid var(--rosa);outline-offset:-3px}
+.bar{display:flex;align-items:center;gap:12px;padding:10px 14px;color:#F1EFE9;font-size:13px;background:#10181b}
+.bar .tr{flex:1;height:4px;border-radius:4px;background:rgba(241,239,233,.25);position:relative}.bar .tr i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--rosa)}
+.rr{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:#F1EFE9;border-radius:14px;overflow:hidden;padding:4px}
+.po{aspect-ratio:4/5;padding:16px;display:flex;flex-direction:column;justify-content:space-between;font-size:15px;border-radius:10px}
+.po .ty{font-size:12px;opacity:.7}.po b{font-weight:600;font-size:20px;line-height:1.15}
+.li{background:#fff;color:#192328;border-radius:14px;padding:20px;max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:12px}
+.li .lh{display:flex;gap:10px;align-items:center}.li .lg{width:44px;height:44px;border-radius:8px;background:#224E55;color:#F1EFE9;display:grid;place-items:center;font-size:12px;font-weight:700}
+.li small{display:block;color:#6b7378;font-size:12px}.li p{margin:0;line-height:1.5}.li .im{border-radius:10px;padding:40px 22px;background:#224E55;color:#F1EFE9;font-size:24px;font-weight:600}
+.web{border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#F1EFE9;color:#192328}
+.web .wb{display:flex;gap:6px;align-items:center;padding:9px 12px;background:#E2DFD7;font-size:12px;color:#6b7378}.web .wb i{width:10px;height:10px;border-radius:50%;background:#c9c4b9}.web .wb span{margin-left:10px}
+.web .wh{display:grid;grid-template-columns:1.3fr 1fr;gap:24px;padding:44px;background:linear-gradient(135deg,#224E55,#192328);color:#F1EFE9}
+.web .wh small{opacity:.7}.web .wh b{display:block;font-size:40px;line-height:1.05;margin:8px 0 16px;letter-spacing:-.02em}.web .pill{display:inline-block;background:#F1EFE9;color:#192328;border-radius:999px;padding:8px 14px;font-size:13px;font-weight:600}
+.web .wf{background:#F1EFE9;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}.web .wf span{height:30px;border-radius:7px;background:#fff;border:1px solid #d9d5cc}.web .wf em{font-style:normal;text-align:center;background:#224E55;color:#F1EFE9;border-radius:8px;padding:8px;font-size:13px}
+.web .ws{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding:28px 44px}.web .ws div{height:90px;border-radius:10px;background:#E2DFD7}
+.doc{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:12px;min-height:420px;border-radius:14px;background:var(--surface2);padding:30px}
+.doc .ic{width:64px;height:80px;border-radius:8px;background:var(--surface);border:1px solid var(--line2);position:relative}
+.doc .ic::before,.doc .ic::after{content:"";position:absolute;left:12px;right:12px;height:4px;border-radius:2px;background:var(--line2);top:24px;box-shadow:0 12px 0 var(--line2),0 24px 0 var(--line2)}
+.doc b{font-size:20px;font-weight:600}.doc p{margin:0;color:var(--muted);max-width:420px;font-size:14px}
+.miss{max-width:520px;margin:12vh auto;text-align:center;padding:24px}
+@media (max-width:960px){.wrap{grid-template-columns:1fr;padding:22px 16px 40px}.top{padding:12px 16px}h1{font-size:24px}.side{position:static}.board{grid-template-columns:repeat(5,minmax(0,1fr))}.sc{padding:8px}.sc b{font-size:12px}.sc small{display:none}.web .wh{grid-template-columns:1fr;padding:24px}.web .wh b{font-size:28px}.po b{font-size:14px}.po{padding:10px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="brand">mrs. <span>pink</span><small>· Revisión</small></div><div class="cli" id="cli"></div></header>
+<main id="app"></main>
+<div class="toast" id="toast" hidden></div>
+<script src="/plataforma/entregables.js"></script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const id=decodeURIComponent((location.pathname.split('/r/')[1]||'').replace(/\/$/,'')) || new URLSearchParams(location.search).get('id') || '';
+const hit=window.MP_REV_FIND(id);
+if(!hit){$('app').innerHTML='<div class="miss"><h1>Este enlace no existe</h1><p class="lead">Puede que haya caducado. Pide a Mrs. Pink un enlace nuevo.</p></div>';return;}
+const {c,it}=hit;$('cli').textContent=c.cli;document.title='Revisión · '+it.t+' · Mrs. Pink';
+const KEY='mp-rev:'+id, SKEY='mp-rev-state:'+id;
+const tabs=it.tabs||[{n:it.k,v:it.v||(/Vídeo/.test(it.k)?'rec':'doc')}];
+let tab=0, scene=null;
+const coms=()=>window.MP_REV_COMS(id);
+if(!localStorage.getItem(KEY)&&id==='nuc-video')localStorage.setItem(KEY,JSON.stringify([{w:'Mrs. Pink',x:'Os dejamos la versión 2 con los 5 cambios de imagen que hablamos. La fábrica la ajustaremos con vuestras fotos de referencia.',h:'hoy, 10:20',tab:0}]));
+const SC=[['1','Puerta','moderna, manilla integrada','#192328','#F1EFE9'],['2','Obra','más clara, cielo nublado','#8A969A','#F1EFE9'],['3','Fábrica','estructura metálica y paneles blancos','#E9ECEC','#192328'],['4','Grúa','módulo más ancho que desciende','#224E55','#F1EFE9'],['5','Pareja','entran en casa','#F1EFE9','#192328']];
+const SC1=[['1','Puerta','puerta de madera','#5B4636','#F1EFE9'],['2','Obra','oscura y dramática','#2A2F33','#F1EFE9'],['3','Fábrica','estructura de madera','#9C7A55','#F1EFE9'],['4','Grúa','módulo estrecho','#224E55','#F1EFE9'],['5','Pareja','salen de casa','#F1EFE9','#192328']];
+const POSTS=[['Carrusel','Obra tradicional frente a NUC','#224E55','#F1EFE9'],['Reel','Así se monta un módulo','#192328','#F1EFE9'],['Carrusel','3 baños. Tú eliges.','#F1EFE9','#192328'],['Reel','Cuánto cuesta y cuándo entras','#224E55','#F1EFE9'],['Carrusel','Por qué 3 metros de ancho','#F1EFE9','#224E55'],['Reel','Dentro de la fábrica','#192328','#F1EFE9']];
+function view(v){
+ if(v==='video'||v==='video1'){const S=v==='video'?SC:SC1;return `<div class="vid"><div class="board">${S.map((x,i)=>`<button class="sc" data-sc="${i}" aria-pressed="${scene===i}" style="background:${x[3]};color:${x[4]}" aria-label="Escena ${x[0]}: ${esc(x[1])}"><span class="n">Escena ${x[0]}</span><b>${esc(x[1])}</b><small>${esc(x[2])}</small></button>`).join('')}</div><div class="bar"><span>▶</span><span class="tr"><i style="width:${scene==null?2:(scene+1)*20}%"></i></span><span>0:${String(scene==null?0:scene*8).padStart(2,'0')} / 0:40</span></div></div>`}
+ if(v==='rrss')return `<div class="rr">${POSTS.map(x=>`<div class="po" style="background:${x[2]};color:${x[3]}"><span class="ty">${x[0]==='Reel'?'▶ Reel':'▭ Carrusel'}</span><b>${esc(x[1])}</b></div>`).join('')}</div>`;
+ if(v==='linkedin')return `<div class="li"><div class="lh"><span class="lg">NUC</span><span><b>NUC components</b><small>Página · ahora</small></span></div><p>En NUC no vendemos un catálogo de casas. Vendemos componentes: eliges entre 3 baños y 2 cocinas, y la fábrica los monta con precio y plazo cerrados.</p><div class="im">3 baños. Tú eliges.</div></div>`;
+ if(v==='web')return `<div class="web"><div class="wb"><i></i><i></i><i></i><span>${esc(it.t)}</span></div><div class="wh"><div><small>NUC components</small><b>Tu casa, pieza a pieza</b><span class="pill">Estudio de viabilidad gratis</span></div><div class="wf"><span></span><span></span><span></span><em>Enviar</em></div></div><div class="ws"><div></div><div></div><div></div></div></div>`;
+ if(v==='rec')return `<div class="vid" style="min-height:420px;display:grid;place-items:center;color:#F1EFE9"><div style="text-align:center"><div style="font-size:40px">▶</div><p style="margin:6px 0 14px;opacity:.8">${esc(it.t)}</p>${it.url?`<a class="btn" href="${it.url}" target="_blank" rel="noopener">Ver la grabación</a>`:''}</div></div>`;
+ return `<div class="doc"><span class="ic" aria-hidden="true"></span><b>${esc(it.t)}</b><p>${esc(it.k)} · ${esc(it.f)}. Ábrelo, léelo con calma y déjanos aquí al lado lo que quieras cambiar.</p>${it.url?`<a class="btn" href="${it.url}" target="_blank" rel="noopener">Abrir ${it.k==='Documento'?'el documento':'la página'}</a>`:''}</div>`}
+function render(){const v=tabs[tab].v,isV=v==='video'||v==='video1',st=localStorage.getItem(SKEY),L=coms().filter(x=>x.tab==null||x.tab===tab).slice().reverse();
+ const name=localStorage.getItem('mp-rev-name')||'';
+ $('app').innerHTML=`<div class="wrap"><section>
+  <div class="eb">${esc(c.cli)} · ${esc(it.k)}</div><h1>${esc(it.t)}</h1>
+  <p class="lead">${isV?'Míralo con calma y déjanos tus comentarios en el panel de Comentarios. Si quieres señalar una escena concreta, tócala antes de escribir.':'Míralo con calma y déjanos tus comentarios en el panel de Comentarios. Los recibimos al momento.'}</p>
+  ${tabs.length>1?`<div class="tabs" role="group" aria-label="Versiones">${tabs.map((t,i)=>`<button data-tab="${i}" aria-pressed="${i===tab}">${esc(t.n)}</button>`).join('')}</div>`:''}
+  <div class="stage">${view(v)}</div>
+  <div class="under"><span>${esc(tabs[tab].n)} · ${esc(it.f)}</span>${it.url&&v!=='rec'&&v!=='doc'?`<a class="btn sec" href="${it.url}" target="_blank" rel="noopener">Abrir original</a>`:''}</div>
+ </section>
+ <aside class="side" aria-label="Comentarios">
+  <h2>Comentarios</h2><p class="note">Los recibe el equipo de Mrs. Pink al momento.</p>
+  <div class="state ${st?'ok':''}"><i></i>${st?esc(st):'Pendiente de vuestra aprobación'}</div>
+  <form id="f"><label for="nm">Tu nombre</label><input type="text" id="nm" value="${esc(name)}" autocomplete="name" required>
+  <label for="tx" style="display:block;margin-top:10px">Comentario</label><textarea id="tx" placeholder="${isV?'Por ejemplo: en esta escena prefiero los paneles blancos':'Por ejemplo: cambiaría el titular, la foto sale oscura…'}" required></textarea>
+  ${isV?`<label class="chk" style="margin-top:8px"><input type="checkbox" id="atsc" ${scene!=null?'checked':''} ${scene==null?'disabled':''}> ${scene==null?'Toca una escena para señalarla':'Sobre la escena '+(scene+1)+' · '+esc((v==='video'?SC:SC1)[scene][1])}</label>`:''}
+  <div class="apr" style="margin-top:12px"><button class="btn" type="submit">Enviar comentario</button></div></form>
+  ${st?'':`<div class="apr"><button class="btn sec" id="ok">Aprobar tal cual</button></div>`}
+  <div class="coms">${L.length?L.map(x=>`<div class="com ${x.w==='Mrs. Pink'?'mp':''}"><b>${esc(x.w)}</b>${x.sc!=null?`<span class="at">Escena ${x.sc+1}</span>`:''}<p>${esc(x.x)}</p><small>${esc(x.h)}</small></div>`).join(''):'<div class="empty">Todavía no hay comentarios.</div>'}</div>
+ </aside></div>`;}
+function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.k);toast.k=setTimeout(()=>t.hidden=true,2600)}
+function now(){const d=new Date();return 'hoy, '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tab],[data-sc],#ok');if(!b)return;
+ if(b.dataset.tab){tab=+b.dataset.tab;scene=null;render();return}
+ if(b.dataset.sc!=null){const i=+b.dataset.sc;scene=scene===i?null:i;const tx=$('tx').value,nm=$('nm').value;render();$('tx').value=tx;$('nm').value=nm;$('tx').focus();return}
+ if(b.id==='ok'){const nm=$('nm').value.trim();if(!nm){$('nm').focus();toast('Pon tu nombre para aprobarlo');return}localStorage.setItem('mp-rev-name',nm);localStorage.setItem(SKEY,'Aprobado por '+nm+' · '+now());const L=coms();L.push({w:nm,x:'Aprobado tal cual.',h:now(),tab});localStorage.setItem(KEY,JSON.stringify(L));render();toast('¡Gracias! Alba recibe el aviso.')}});
+document.addEventListener('submit',e=>{if(e.target.id!=='f')return;e.preventDefault();const nm=$('nm').value.trim(),tx=$('tx').value.trim();if(!nm||!tx)return;
+ localStorage.setItem('mp-rev-name',nm);const at=$('atsc');const L=coms();L.push({w:nm,x:tx,h:now(),tab,sc:at&&at.checked?scene:null});localStorage.setItem(KEY,JSON.stringify(L));scene=null;render();toast('Comentario enviado. Alba lo recibe al momento.')});
+render();
+})();
+</script>
+</body>
+</html>

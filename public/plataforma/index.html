@@ -6,6 +6,7 @@
 <title>Panel Mrs. Pink</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<script src="/plataforma/entregables.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cedarville+Cursive&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap">
 <style>
 
@@ -625,32 +626,17 @@ function prev(k,big){const v=VIS[k];if(!v)return'';const cls='pv '+(big?'big':'s
 function openRev(i){const t=T[i],v=VIS[t.vis],P=S.mode==='portal';
  const body=`<div class="tools"><span class="st ${t.s==='toca'?'curso':t.s}">${P?PST2[t.s]:ST[t.s]}</span><span class="pill">${esc(v.k)}</span><span class="dchip">${dlabel(t.d)}</span></div>
  ${prev(t.vis,1)}
+ ${{video:'nuc-video',rrss:'nuc-enero',linkedin:'nuc-enero',web:'nuc-landing-vsl'}[t.vis]?`<a class="btn sm sec" href="/r/${{video:'nuc-video',rrss:'nuc-enero',linkedin:'nuc-enero',web:'nuc-landing-vsl'}[t.vis]}" target="_blank" rel="noopener" style="align-self:flex-start">Abrir página de revisión</a>`:''}
  <div class="sec">QUÉ HEMOS CAMBIADO</div><ul class="chg">${v.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>
  <div class="sec">COMENTARIOS · ${t.coms.length}</div><div class="coms">${t.coms.length?t.coms.map(c=>`<div class="com ${c[0]==='Mrs. Pink'?'mp':''}"><b>${esc(c[0])}</b><span>${esc(c[1])}</span><small>${esc(c[2])}</small></div>`).join(''):'<div class="empty">Aún no hay comentarios.</div>'}</div>
  <textarea id="rcm" placeholder="${P?'Déjanos tu comentario: «en la escena 3 prefiero los paneles blancos»':'Responde al cliente'}" aria-label="Comentario"></textarea><button class="btn sm sec" data-rsend="${t.i}" style="align-self:flex-start">Enviar comentario</button>`;
  const foot=t.s==='aprobar'?`<button class="btn" data-rok="${t.i}">Aprobar</button><button class="btn sec" data-rch="${t.i}">Pedir cambios</button>`:t.s==='hecha'?'<span class="note">Aprobado</span>':'<span class="note">Todavía en preparación: podéis comentarlo igualmente</span>';
  side(esc(v.t),body,foot)}
 /* Entregables reales de cada cliente (artefactos de Claude de la cuenta de Alba) */
-const DOCS={nuc:[
- ['Estrategia','NUC · Estrategia de marketing 360 (2026-2027)','Documento','https://claude.ai/artifact/S9i17eWv5r6LChELJJyEWL','29 sep'],
- ['Marca','Manual de identidad corporativa','Documento','https://claude.ai/artifact/TxJRqCGfgYsCrUUo5jMMXC','20 oct'],
- ['Marca','NUC Brandbook','Página','https://claude.ai/artifact/Rudh4zP29KNKMfbdQPZoQc','14 nov'],
- ['Marca','Logo NUC components','Página','https://claude.ai/artifact/2M9YK1KezSZazhT8q4NFaa','6 nov'],
- ['Marca','Sistema de diseño NUC','Design system','https://claude.ai/artifact/CV7rPt14Hr2yLJ8K8tcr8t','6 oct'],
- ['Web','Landing VSL con vídeo de 1:53','Landing','https://claude.ai/artifact/1CHomEGNcovxYq3Lk1aSam','9 dic'],
- ['Web','Landing Noche V2','Landing','https://claude.ai/artifact/ReyuVSbbwvZ99xKa3ikJ3n','1 dic'],
- ['Web','Landing Noche','Landing','https://claude.ai/artifact/1sXFqZxKA5jCUVmqePgNGS','23 nov'],
- ['Web','Landing editorial (manual V3/V4)','Landing','https://claude.ai/artifact/S5SckUwLMSnSKq6GQHQ7Uo','23 nov'],
- ['Web','Landing opción B · Sensorial','Landing','https://claude.ai/artifact/KLj95a2RnWA8LG9dh2yWHo','23 nov'],
- ['Web','Landing opción C · fondos oscuros','Landing','https://claude.ai/artifact/QjgfvdwTmco7D4hig1t4VE','23 nov'],
- ['Web','NUC Landing B','Landing','https://claude.ai/artifact/6mNigRTwwWj6XD67U2oh8V','21 oct'],
- ['Web','NUC Landing','Landing','https://claude.ai/artifact/W9BdzWR2wWDDyFB8oTVG51','20 oct'],
- ['Reunión','Grabación de la última reunión','Vídeo','https://fathom.video/calls/925163120','dic']
-]};
-function docsHTML(c){const D=DOCS[c.id]||[];if(!D.length)return '<div class="empty">Aún no hay entregables.</div>';
- const g=[...new Set(D.map(d=>d[0]))];
- return g.map(k=>`<div class="dgrp"><div class="eb">${esc(k)}</div><div class="dlist">${D.filter(d=>d[0]===k).map(d=>`<a class="dl" href="${d[3]}" target="_blank" rel="noopener"><span class="dk">${esc(d[2])}</span><b>${esc(d[1])}</b><small>${esc(d[4])}</small></a>`).join('')}</div></div>`).join('')}
-function pDocs(c){return `${pHead('Entregables','Todo lo que hemos','hecho')}<p class="note">Estrategia, marca, webs y grabaciones de ${esc(c.short)}, en un solo sitio.</p><section class="panel">${docsHTML(c)}</section>`}
+function docsHTML(c){const R=(window.MP_REV||{})[c.id],D=R?R.items:[];if(!D.length)return '<div class="empty">Aún no hay entregables.</div>';
+ const g=[...new Set(D.map(d=>d.g))];
+ return g.map(k=>`<div class="dgrp"><div class="eb">${esc(k)}</div><div class="dlist">${D.filter(d=>d.g===k).map(d=>{const n=window.MP_REV_COMS(d.id).length,ok=localStorage.getItem('mp-rev-state:'+d.id);return `<a class="dl" href="/r/${d.id}" target="_blank" rel="noopener"><span class="dk">${esc(d.k)}</span><b>${esc(d.t)}</b><small>${esc(d.f)}${n?' · '+n+' comentario'+(n>1?'s':''):''}${ok?' · Aprobado':''}</small></a>`}).join('')}</div></div>`).join('')}
+function pDocs(c){return `${pHead('Entregables','Todo lo que hemos','hecho')}<p class="note">Estrategia, marca, webs y grabaciones de ${esc(c.short)}. Abre cualquiera para verla y dejarnos comentarios.</p><section class="panel">${docsHTML(c)}</section>`}
 const EXTRA={
  nuc:{meet:null,mem:[['Contacto','Carlos y Juan. En LinkedIn, Alba y Juan ya son administradores.'],['Riesgo','Vender humo con renders: por eso la campaña espera al prototipo Modelo 0-1 de febrero.'],['Evitar','Decir "prefabricada". Renders sin etiquetar. Imágenes que sugieran casas de madera. Más de un WhatsApp sin respuesta seguido.']],
   autom:[['Informe semanal de Meta y GHL','Ads','Cada lunes desde el lanzamiento de febrero','rev'],['Calendario orgánico de la semana','CM','Cada viernes','rev'],['Responder dudas frecuentes en WhatsApp','CRM','Cuando entra un lead','rev']],
