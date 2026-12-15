@@ -1,13 +1,13 @@
 import { NextResponse } from "next/server";
 import { Resend } from "resend";
-import { getSessionUser } from "@/lib/auth";
+import { getTeamUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
 // Envío real de email vía Resend. Lo usan las campañas de Marketing (tipo Email)
 // y el paso "a_email" de los flujos.
 export async function POST(req: Request) {
-  const user = await getSessionUser();
+  const user = await getTeamUser();
   if (!user) return NextResponse.json({ error: "No autenticado." }, { status: 401 });
 
   const apiKey = process.env.RESEND_API_KEY;
