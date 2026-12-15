@@ -344,6 +344,31 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .dot.bad{background:var(--bad)}.r2 .dot{background:var(--rosa)}.r2 .dot.bad{background:var(--bad)}
 .need{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px}.need:last-child{border-bottom:0}
 .nn{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;background:var(--rosasoft);color:var(--mano);font-weight:700;font-size:13px}
+.pvbtn{all:unset;cursor:pointer;display:block;border-radius:14px}.pvbtn:focus-visible{outline:2px solid var(--mano);outline-offset:2px}
+.pv{border-radius:14px;overflow:hidden;position:relative;border:1px solid var(--line)}
+.pvv{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;background:#192328}.pvv .sc{aspect-ratio:9/12;display:flex;flex-direction:column;justify-content:flex-end;padding:8px;gap:2px;font-size:11px;line-height:1.2}
+.pvv .sc .n{font-size:10px;opacity:.6}.pvv .sc b{font-weight:600}.pvv .sc small{font-size:11px;opacity:.8}
+.pv.sm.pvv .sc{aspect-ratio:3/4;padding:6px}.pv.sm.pvv .sc b{font-size:10px}
+.pvv .play{position:absolute;inset:0;margin:auto;width:40px;height:40px;border-radius:50%;background:rgba(241,239,233,.92);color:#192328;display:grid;place-items:center;font-size:14px;padding-left:3px;box-sizing:border-box}
+.pvr{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;background:#F1EFE9}.pvr .po{aspect-ratio:4/5;padding:8px;display:flex;flex-direction:column;justify-content:space-between;font-size:11px}
+.pvr .po .ty{font-size:9.5px;opacity:.7}.pvr .po b{font-weight:600;line-height:1.2}.pv.big.pvr .po{font-size:14px;padding:12px}.pv.big.pvr .po .ty{font-size:11px}
+.pv.sm.pvr{grid-template-columns:repeat(6,1fr)}.pv.sm.pvr .po{padding:5px}.pv.sm.pvr .po b{font-size:8.5px}.pv.sm.pvr .po .ty{font-size:8px}
+.pvl{background:#fff;color:#192328;padding:12px;display:flex;flex-direction:column;gap:8px;font-size:12.5px}.pvl .lh{display:flex;gap:8px;align-items:center}.pvl .lh small{display:block;color:#6b7378;font-size:11px}
+.pvl .lg2{width:30px;height:30px;border-radius:6px;background:#224E55;color:#F1EFE9;display:grid;place-items:center;font-size:9px;font-weight:700}.pvl p{margin:0;line-height:1.4}.pvl .li{border-radius:8px;padding:18px 12px;font-size:15px}
+.pv.sm.pvl p{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pvw{background:#F1EFE9;color:#192328}.pvw .wb{display:flex;gap:4px;align-items:center;padding:6px 8px;background:#E2DFD7;font-size:10px;color:#6b7378}.pvw .wb i{width:7px;height:7px;border-radius:50%;background:#c9c4b9}.pvw .wb span{margin-left:8px}
+.pvw .wh{display:grid;grid-template-columns:1.3fr 1fr;gap:12px;padding:14px;background:linear-gradient(135deg,#224E55,#192328);color:#F1EFE9}.pvw .wh small{font-size:10px;opacity:.7;display:block}.pvw .wh b{display:block;font-size:17px;margin:4px 0 8px;line-height:1.15}
+.pvw .wbt{display:inline-block;background:#F1EFE9;color:#192328;border-radius:999px;padding:4px 9px;font-size:10px;font-weight:600}.pvw .wf{background:#F1EFE9;border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:5px}.pvw .wf span{height:12px;border-radius:4px;background:#fff;border:1px solid #d9d5cc}
+.pvw .wf em{font-style:normal;text-align:center;background:#224E55;color:#F1EFE9;border-radius:6px;font-size:10px;padding:4px}.pv.big.pvw .wh{padding:22px}.pv.big.pvw .wh b{font-size:24px}
+.pvgal{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}.pvcard{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:6px;padding:8px;border-radius:16px;border:1px solid var(--line);background:var(--surface)}.pvcard:hover{box-shadow:0 6px 18px rgba(48,21,14,.12)}
+.pvcard b{font-size:14px;font-weight:600;padding:0 4px}.pvcard small{font-size:12.5px;color:var(--muted);padding:0 4px 4px}
+.chg{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:14.5px}
+.coms{display:flex;flex-direction:column;gap:8px}.com{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:14px;display:flex;flex-direction:column;gap:2px}.com.mp{background:var(--rosasoft)}.com b{font-size:12.5px}.com small{color:var(--muted);font-size:11.5px}
+#rcm{width:100%;min-height:76px;border:1px solid var(--line2);border-radius:12px;padding:10px;font:inherit;background:var(--surface);color:inherit;box-sizing:border-box}
+.mprop p{margin:4px 0 0;font-size:15px}.mkey{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}.mkey>div{border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:4px;background:var(--surface)}
+.mkey .nn{width:22px;height:22px;border-radius:50%;background:var(--rosasoft);color:var(--mano);display:grid;place-items:center;font-size:12px;font-weight:700}.mkey b{font-size:14.5px}.mkey p{margin:0;font-size:13.5px;color:var(--muted)}
+.mstep{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}.mstep>div{border-left:3px solid var(--grosa,#EEABC5);padding:2px 0 2px 12px}.mstep b{font-size:14px}.mstep ul,.mtem ul{margin:6px 0 0;padding-left:18px;font-size:14px;display:flex;flex-direction:column;gap:3px}
+.mtem summary{cursor:pointer;font-weight:600;font-size:14px}.mtem>div{margin-top:10px}.mtem b{font-size:14px}
 .ptk{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
 .pt{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
 .pt>b{font-weight:600;font-size:15px}.pt .top{display:flex;justify-content:space-between;gap:8px;align-items:center}
@@ -376,6 +401,19 @@ body.portal .side{background:linear-gradient(180deg,#30150E,#1E0E0A)}
 .crmback{position:fixed;right:18px;bottom:18px;z-index:201;display:inline-flex;align-items:center;gap:6px;padding:10px 16px;border-radius:999px;background:#2a0f14;color:#fff;font:600 13px/1 inherit;text-decoration:none;box-shadow:0 6px 20px rgba(0,0,0,.25)}
 .crmback:hover{background:#4a1a22}.crmback svg{width:16px;height:16px}
 
+
+/* Botones como los del CRM: granate liso, sin brillo ni subrayado */
+.btn,a.btn{text-decoration:none;background:light-dark(#530F0E,#EEABC5);color:light-dark(#F6F5EC,#30150E);box-shadow:0 10px 22px -14px rgba(83,15,14,.8);border-radius:12px;padding:8px 14px;font-size:13.5px;gap:6px;min-height:38px}
+.btn:hover{filter:brightness(1.12)}
+.btn.sec,a.btn.sec{background:var(--surface);border-color:var(--line2);color:var(--fg);box-shadow:none}
+.btn.sec:hover{filter:none;background:var(--surface-2,var(--surface))}
+.btn.sm{padding:6px 12px;font-size:13px;min-height:34px}
+.mini.pri{background:light-dark(#530F0E,#EEABC5);color:light-dark(#F6F5EC,#30150E);border-color:transparent}
+
+.pvv .play{inset:auto 8px 8px auto;margin:0;width:28px;height:28px;font-size:11px}
+.pv.sm.pvv .play{display:none}
+.pv.sm.pvr{grid-template-columns:repeat(3,1fr)}.pv.sm.pvr .po{aspect-ratio:16/10;padding:6px}.pv.sm.pvr .po b{font-size:10px}.pv.sm.pvr .po .ty{font-size:8.5px}
+.pv.sm.pvv .sc{aspect-ratio:3/5}
 </style>
 </head>
 <body>
@@ -396,7 +434,7 @@ body.portal .side{background:linear-gradient(180deg,#30150E,#1E0E0A)}
 <div class="toast" id="toast" hidden></div>
 <script>
 {
-const TODAY=new Date(2026,11,11);
+const TODAY=new Date(2026,11,15);
 const days=(y,m,d)=>Math.round((new Date(y,m,d)-TODAY)/864e5);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const eur=n=>n.toLocaleString('es-ES',{maximumFractionDigits:0})+' €';
@@ -419,17 +457,18 @@ function series(n,base,amp,trend){return Array.from({length:n},(_,i)=>Math.max(1
 const C=[
 {id:'nuc',name:'NUC components',short:'NUC',bg:'#224E55',fg:'#F1EFE9',sector:'Vivienda industrializada · Alicante y Valencia',
  lema:['Tu casa, pieza a','pieza'],
- ficha:[['Qué hace','Diseña y fabrica viviendas por componentes'],['Prueba real','8 viviendas en el Camping Fonts de l\'Algar'],['Ticket orientativo','120.000 a 180.000 € sin parcela (a confirmar)'],['Oferta','Estudio de viabilidad gratuito de tu parcela'],['Fase actual','Diciembre: montaje técnico y prueba'],['Contacto','Por completar']],
+ ficha:[['Qué hace','Diseña y fabrica viviendas por componentes'],['Prueba real','8 viviendas en el Camping Fonts de l\'Algar'],['Ticket orientativo','120.000 a 180.000 € sin parcela (a confirmar)'],['Oferta','Estudio de viabilidad gratuito de tu parcela'],['Fase actual','Diciembre y enero: vídeo, contenido, web y CRM. Febrero: prototipo Modelo 0-1 y lanzamiento'],['Contacto','Carlos y Juan']],
  serv:['Estrategia 360','Identidad y brandbook','Landings y VSL','Redes sociales','Meta Ads','CRM y WhatsApp','Email'],
  brain:[
   ['Posicionamiento',[['La forma controlada de construir tu casa, no una casa prefabricada. Se compra certeza: precio cerrado, plazo previsible, calidad de fábrica.','Estrategia 360'],['Concepto de campaña: "Tu casa, pieza a pieza".','Estrategia 360']]],
+  ['Producto',[['NUC vende componentes personalizables (por ejemplo 3 tipos de baño y 2 cocinas), no modelos de casa cerrados. Pide un lenguaje de marketing nuevo.','Reunión de diciembre'],['Un módulo mide como máximo 3 m de ancho, para no necesitar permisos de transporte especial.','Reunión de diciembre']]],
   ['Mensajes, por orden',[['Sabes cuánto cuesta y cuándo entras a vivir · se construye en fábrica · es tu casa, no un catálogo · puede crecer · eficiencia de serie · 8 viviendas ya funcionando.','Estrategia 360']]],
   ['Objeciones',[['¿Es prefabricada, dura menos? ¿Me dan hipoteca? ¿Necesito licencia? ¿En qué suelo? ¿Y si la empresa desaparece?','Cada una con contenido, email y respuesta de WhatsApp']]],
   ['Públicos',[['A1 familia con parcela (aquí están las 5 ventas) · A2 buscando parcela · B segunda residencia y extranjeros · C pequeño inversor · D y E B2B.','La pregunta que más filtra: "¿tienes parcela?"']]],
-  ['Marca y tono',[['Claro, técnico sin jerga, tranquilo. Frases cortas con datos, nunca promesas vagas.','Estrategia 360'],['Papel #F1EFE9, noche #192328, azul petróleo #224E55. Fotos reales; renders siempre etiquetados.','Brandbook']]],
+  ['Marca y tono',[['Claro, técnico sin jerga, tranquilo. Frases cortas con datos, nunca promesas vagas.','Estrategia 360'],['Papel #F1EFE9, noche #192328, azul petróleo #224E55. Fotos reales; renders siempre etiquetados.','Brandbook'],['Nada que haga pensar que las casas son de madera: en fábrica, estructura metálica o paneles blancos.','Reunión de diciembre']]],
   ['Reglas',[['WhatsApp firmado por una persona real, nunca más de un mensaje sin respuesta seguido. Leads calientes: llamada en menos de 1 hora.','Regla de cliente'],['Pendiente de NUC: precio por m², zona de montaje, quién atiende los leads, presupuesto total ("propuesta de 295 €" en la estrategia).','Preguntas abiertas']]]
  ],
- obj:[['Todo el circuito probado','15 dic 2026',[2026,11,15],'Formularios conectados a GHL, creatividades, prueba de 500 € y plantilla del estudio.',null],['Lanzamiento en Meta','7 ene 2027',[2027,0,7],'VSL, formularios de mayor intención y remarketing (30 / 55 / 15 %).',null],['150 leads y 35 cualificados','31 ene 2027',[2027,0,31],'Coste por lead cualificado por debajo de 100 €.',null],['20 estudios y 10 reuniones','28 feb 2027',[2027,1,28],'300 leads acumulados.',null],['5 viviendas entre reservas y contratos','31 may 2027',[2027,4,31],'650 leads, 35 reuniones, 18 propuestas.',null]],
+ obj:[['Circuito y contenido de enero listos','31 dic 2026',[2026,11,31],'Vídeo promocional, contenido de enero, formulario de la web sin spam y CRM configurado.',null],['Prototipo Modelo 0-1','feb 2027',[2027,1,10],'Carlos construye el prototipo y grabamos contenido real para la campaña.',null],['Lanzamiento en Meta','feb 2027',[2027,1,22],'Con contenido real del prototipo, sin renders. La VSL, según lo que decida NUC.',null],['150 leads y 35 cualificados','31 mar 2027',[2027,2,31],'Coste por lead cualificado por debajo de 100 €.',null],['5 viviendas entre reservas y contratos','31 may 2027',[2027,4,31],'650 leads, 35 reuniones, 18 propuestas.',null]],
  integ:[['GHL','GoHighLevel','CRM: pipeline, puntuación de leads, WhatsApp y emails','por','Cuenta de NUC por conectar'],['Meta','Meta Ads y formularios','Campañas, formularios instantáneos y API de conversiones','por','Arranca el 7 de enero'],['WA','WhatsApp Business API','Contacto en minutos y recordatorios de cita','por','A través de GHL'],['MC','Metricool','Programar publicaciones y leer métricas de Instagram, Facebook, YouTube y LinkedIn','por','Disponible en tu cuenta'],['GD','Google Drive','Brandbook, fotos de Fonts de l\'Algar y vídeos','por','Disponible en tu cuenta'],['GTM','Google Tag Manager y Analytics','Eventos de la VSL al 25, 50 y 75 % y conversiones de las landings','por','Pendiente de las landings']],
  rep:null},
 {id:'sonrisa',name:'Clínica Sonrisa',short:'CS',bg:'#F6DCE6',fg:'#530F0E',sector:'Clínica dental · Valencia',ejemplo:true,lema:['Más primeras','visitas'],
@@ -554,10 +593,43 @@ function drawChart(){const el=$('fig');if(!el)return;const r=CBY[S.rcli].rep,n=S
  hit.addEventListener('mousemove',mv);hit.addEventListener('touchstart',mv,{passive:true});hit.addEventListener('mouseleave',out)}
 
 /* ---------- Extra de clientes: modelo Expiey ---------- */
+const MINUTA_NUC={rec:'https://fathom.video/calls/925163120',
+ prop:'Revisar el contenido de marketing, definir la estrategia de lanzamiento y alinear los próximos pasos.',
+ clave:[['Lanzamiento en febrero','La campaña pasa de enero a febrero. Así da tiempo a construir el prototipo "Modelo 0-1", grabar contenido real y no "vender humo" con renders.'],['Vídeo promocional aprobado','El vídeo de 40 s está aprobado, a falta de cambios de imagen que no encajan con la marca (una puerta, una estructura de madera).'],['VSL en pausa','Se decidirá si la graba Carlos, para que sea más auténtica, o si Alba mejora el avatar de IA.'],['Venta por componentes','NUC venderá componentes personalizables (por ejemplo 3 tipos de baño) en vez de modelos de casa cerrados. Hace falta un lenguaje de marketing nuevo.']],
+ temas:[['Estrategia de lanzamiento y producto',['Carlos se reunirá en persona con los clientes y quiere evitar vender con renders.','En febrero Carlos construye el prototipo "Modelo 0-1", que dará contenido real para la campaña.','Componentes en vez de modelos: diferencia a NUC de la competencia y da más flexibilidad al cliente. Ejemplos: 3 tipos de baño y 2 configuraciones de cocina.','Un módulo mide como máximo 3 m de ancho, para evitar permisos de transporte caros.','Redes de enero: más carruseles y reels, con menos texto en la imagen y más en el copy.']],
+  ['Revisión del vídeo promocional (40 s)',['El guion y la voz en off están muy bien.','Puerta: cambiar la puerta de madera de la primera escena por una moderna con manilla integrada.','Obra: más clara, nublada y fría, no oscura ni dramática.','Fábrica: cambiar la estructura de madera por una metálica o paneles blancos, para que no parezca que las casas son de madera.','Módulo: más ancho y que parezca que baja con la grúa.','Pareja: que entre en la casa en lugar de salir.']],
+  ['Vídeo de la VSL',['El guion y la voz en off están muy bien.','El avatar de IA no resulta lo bastante auténtico.','En pausa hasta decidir si la graba Carlos o si Alba mejora el avatar.']],
+  ['Plataformas',['LinkedIn: Carlos dio acceso de administrador a Alba y Juan. Alba adaptará el contenido de enero.','Metricool: el plan gratuito no permite trabajar en equipo, así que Carlos y Juan crearán sus propias cuentas gratuitas para conectarlas.','Formulario de la landing: los envíos llegaban a spam. Alba corregirá la configuración del servidor.']]],
+ pasos:[['Alba · Mrs. Pink',['Hacer los cambios de imagen del vídeo promocional.','Arreglar el spam del formulario de la landing.','Terminar el contenido de enero (carruseles y reels).','Seguir con la configuración del CRM y la web.']],['Carlos y Juan · NUC',['Decidir la VSL: la graba Carlos o Alba mejora el avatar de IA.','Pasar a Alba imágenes de referencia de la estructura metálica o de paneles blancos de la fábrica.','Reunirse mañana para alinear la estrategia de producto y el relato de la VSL.']],['Todos',['Crear cuentas gratuitas de Metricool para conectarlas.']]]};
+/* Vistas previas de las tareas visuales (vídeo, redes, web) que el cliente revisa y aprueba */
+const VIS={
+ video:{t:'Vídeo promocional · 40 s · versión 2',k:'Vídeo',notes:['Puerta moderna con manilla integrada en la primera escena','Obra más clara: nublada y fría, no oscura','Fábrica con estructura metálica y paneles blancos, no madera','El módulo es más ancho y baja con la grúa','La pareja entra en la casa en lugar de salir'],
+  sc:[['1','Puerta','moderna, manilla integrada','#192328','#F1EFE9'],['2','Obra','más clara, cielo nublado','#8A969A','#F1EFE9'],['3','Fábrica','estructura metálica y paneles blancos','#E9ECEC','#192328'],['4','Grúa','módulo más ancho que desciende','#224E55','#F1EFE9'],['5','Pareja','entran en casa','#F1EFE9','#192328']]},
+ rrss:{t:'Contenido de enero · Instagram y Facebook',k:'Redes',notes:['Más carruseles y reels, como acordamos','Menos texto en la imagen y más en el copy','Hablamos de componentes, no de modelos de casa','Ningún render sin etiquetar'],
+  posts:[['Carrusel','Obra tradicional frente a NUC','#224E55','#F1EFE9'],['Reel','Así se monta un módulo','#192328','#F1EFE9'],['Carrusel','3 baños. Tú eliges.','#F1EFE9','#192328'],['Reel','Cuánto cuesta y cuándo entras','#224E55','#F1EFE9'],['Carrusel','Por qué 3 metros de ancho','#F1EFE9','#224E55'],['Reel','Dentro de la fábrica','#192328','#F1EFE9']]},
+ linkedin:{t:'Contenido de enero adaptado a LinkedIn',k:'LinkedIn',notes:['Mismo plan de enero, con un tono más profesional','Publica la página de NUC; Alba y Juan son administradores'],
+  txt:'En NUC no vendemos un catálogo de casas. Vendemos componentes: eliges entre 3 baños y 2 cocinas, y la fábrica los monta con precio y plazo cerrados.'},
+ web:{t:'Landing · formulario de contacto',k:'Web',notes:['Los envíos llegaban a la carpeta de spam','Estamos corrigiendo la configuración del servidor de correo','Cuando esté, os pediremos un envío de prueba para confirmarlo']}
+};
+function prev(k,big){const v=VIS[k];if(!v)return'';const cls='pv '+(big?'big':'sm');
+ if(k==='video')return `<div class="${cls} pvv" role="img" aria-label="${esc(v.t)}">${v.sc.map(x=>`<div class="sc" style="background:${x[3]};color:${x[4]}"><span class="n">${x[0]}</span><b>${esc(x[1])}</b>${big?`<small>${esc(x[2])}</small>`:''}</div>`).join('')}<span class="play" aria-hidden="true">▶</span></div>`;
+ if(k==='rrss')return `<div class="${cls} pvr" role="img" aria-label="${esc(v.t)}">${v.posts.map(x=>`<div class="po" style="background:${x[2]};color:${x[3]}"><span class="ty">${x[0]==='Reel'?'▶ Reel':'▭ Carrusel'}</span><b>${esc(x[1])}</b></div>`).join('')}</div>`;
+ if(k==='linkedin')return `<div class="${cls} pvl" role="img" aria-label="${esc(v.t)}"><div class="lh"><span class="lg2">NUC</span><span><b>NUC components</b><small>Página · ahora</small></span></div><p>${esc(v.txt)}</p><div class="li" style="background:#224E55;color:#F1EFE9"><b>3 baños. Tú eliges.</b></div></div>`;
+ if(k==='web')return `<div class="${cls} pvw" role="img" aria-label="${esc(v.t)}"><div class="wb"><i></i><i></i><i></i><span>nuc · landing</span></div><div class="wh"><div><small>NUC components</small><b>Tu casa, pieza a pieza</b><span class="wbt">Estudio de viabilidad gratis</span></div><div class="wf"><span></span><span></span><span></span><em>Enviar</em></div></div></div>`;
+ return''}
+function openRev(i){const t=T[i],v=VIS[t.vis],P=S.mode==='portal';
+ const body=`<div class="tools"><span class="st ${t.s==='toca'?'curso':t.s}">${P?PST2[t.s]:ST[t.s]}</span><span class="pill">${esc(v.k)}</span><span class="dchip">${dlabel(t.d)}</span></div>
+ ${prev(t.vis,1)}
+ <div class="sec">QUÉ HEMOS CAMBIADO</div><ul class="chg">${v.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>
+ <div class="sec">COMENTARIOS · ${t.coms.length}</div><div class="coms">${t.coms.length?t.coms.map(c=>`<div class="com ${c[0]==='Mrs. Pink'?'mp':''}"><b>${esc(c[0])}</b><span>${esc(c[1])}</span><small>${esc(c[2])}</small></div>`).join(''):'<div class="empty">Aún no hay comentarios.</div>'}</div>
+ <textarea id="rcm" placeholder="${P?'Déjanos tu comentario: «en la escena 3 prefiero los paneles blancos»':'Responde al cliente'}" aria-label="Comentario"></textarea><button class="btn sm sec" data-rsend="${t.i}" style="align-self:flex-start">Enviar comentario</button>`;
+ const foot=t.s==='aprobar'?`<button class="btn" data-rok="${t.i}">Aprobar</button><button class="btn sec" data-rch="${t.i}">Pedir cambios</button>`:t.s==='hecha'?'<span class="note">Aprobado</span>':'<span class="note">Todavía en preparación: podéis comentarlo igualmente</span>';
+ side(esc(v.t),body,foot)}
 const EXTRA={
- nuc:{meet:null,mem:[['Contacto','Por completar: persona de NUC y canal (WhatsApp, email).'],['Riesgo','El ciclo de compra (3 a 9 meses) puede superar el contrato de enero a mayo: defender con hitos intermedios.'],['Evitar','Decir "prefabricada". Renders sin etiquetar. Más de un WhatsApp sin respuesta seguido.']],
-  autom:[['Informe semanal de Meta y GHL','Ads','Cada lunes desde el 12 de enero','rev'],['Calendario orgánico de la semana','CM','Cada viernes','rev'],['Responder dudas frecuentes en WhatsApp','CRM','Cuando entra un lead','rev']],
-  min:[],madre:[['Estrategia',['Guion de llamada y plantilla del estudio','Resumen de preguntas abiertas para NUC']],['Ads',['Formularios de Meta conectados a GHL','Prueba de 500 €']],['CRM',['Plantillas de WhatsApp','Secuencia de email de 21 días']],['CM',['Calendario orgánico','Programar en Metricool','Guiones de los 5 ganchos']]]},
+ nuc:{meet:null,mem:[['Contacto','Carlos y Juan. En LinkedIn, Alba y Juan ya son administradores.'],['Riesgo','Vender humo con renders: por eso la campaña espera al prototipo Modelo 0-1 de febrero.'],['Evitar','Decir "prefabricada". Renders sin etiquetar. Imágenes que sugieran casas de madera. Más de un WhatsApp sin respuesta seguido.']],
+  autom:[['Informe semanal de Meta y GHL','Ads','Cada lunes desde el lanzamiento de febrero','rev'],['Calendario orgánico de la semana','CM','Cada viernes','rev'],['Responder dudas frecuentes en WhatsApp','CRM','Cuando entra un lead','rev']],
+  min:[['dic 2026','Contenido, lanzamiento y próximos pasos','La campaña pasa de enero a febrero para grabar el prototipo Modelo 0-1. Vídeo promocional aprobado con cambios de imagen. VSL en pausa hasta que NUC decida. NUC venderá componentes personalizables.',MINUTA_NUC]],
+  madre:[['Diseño',['Vídeo promocional: cambios de imagen']],['CM',['Contenido de enero','Adaptar a LinkedIn','Conectar Metricool']],['Web',['Formulario de la landing sin spam']],['Estrategia',['Narrativa de la VSL','Lenguaje de componentes']],['CRM',['Configurar el CRM','Plantillas de WhatsApp']],['Ads',['Plan movido a febrero','Formularios de Meta']]]},
  sonrisa:{meet:'Martes 15 dic · 10:00 · Meet',mem:[['Contacto','Dra. Marta Llopis por email; decide ella. Recepción confirma citas.'],['Riesgo','El coste por lead sube en diciembre; no bajar calidad para compensar.'],['Evitar','Prometer resultados médicos. Fotos de antes y después sin consentimiento.']],
   autom:[['Informe semanal de campañas','Ads','Cada lunes','auto'],['Respuestas a reseñas de 4 y 5 estrellas','Reputación','A diario','rev']],
   min:[['3 dic','Revisión mensual','Mover presupuesto a implantes si el coste por lead baja de 18 €.']],madre:[['Ads',['Informe semanal','Mover 15 % a Implantes']],['Reputación',['Responder 6 reseñas']]]},
@@ -600,20 +672,26 @@ const PREG=`Preguntas que solo puede responder NUC, sacadas de la estrategia 360
 const SUMS={
  wa:['Plantillas para el embudo de WhatsApp de la estrategia: primer contacto, 24 h sin respuesta, tras la llamada, estudio entregado y recordatorio.','5 plantillas escritas con los campos de GHL.','Que las apruebes antes de activarlas en GHL.','Enseñártelas antes de activar nada'],
  hooks:['Banco de creatividades para el lanzamiento del 7 de enero.','5 guiones de 15 s con el tono de NUC.','Grabar. El gancho 2 necesita el dato de días de montaje.','Pasarlos a quien grabe'],
+ video:['El vídeo de 40 s quedó aprobado en la reunión, a falta de 5 cambios de imagen.','Guion y voz en off aprobados. Versión 2 con los 5 cambios.','Que NUC lo revise y lo apruebe desde su portal.','Para la fábrica: esperamos las imágenes de referencia de Carlos y Juan'],
+ rrss:['Plan de enero acordado: más carruseles y reels, menos texto en la imagen.','6 piezas preparadas con el lenguaje de componentes.','Que NUC lo apruebe desde su portal.','Programar en Metricool cuando estén conectadas sus cuentas'],
+ web:['Los envíos del formulario de la landing llegaban a spam.','Revisada la configuración del servidor de correo.','Probar la entrega con un envío real.','Pedir a NUC un envío de prueba'],
+ vsl:['La VSL está en pausa: el avatar de IA no resulta auténtico.','Guion y voz en off aprobados.','NUC decide si la graba Carlos o mejoramos el avatar.','Esperar la decisión de Carlos y Juan tras su reunión'],
  forms:['Formulario de mayor intención con 6 preguntas y conexión a GHL.','Preguntas redactadas según la estrategia.','Necesito acceso de administrador al Business Manager de NUC.','Te toca: dar acceso a Meta Business']
 };
 // c, t, area, st, día (desde hoy), pasos hechos, permiso, nueva, sum, out
 const T=[
- ['nuc','Plantillas de WhatsApp para GHL','CRM','aprobar',0,2,'apr',0,'wa',WA],
- ['nuc','Crear los formularios de Meta y conectarlos a GHL','Ads','toca',0,0,'apr',0,'forms',''],
- ['nuc','Guiones de los 5 ganchos de 15 s','CM','hecha',-1,3,'auto',0,'hooks',HOOKS],
- ['nuc','Resumen de preguntas abiertas para NUC','Estrategia','hecha',-1,3,'auto',0,null,PREG],
- ['nuc','Secuencia de email de 21 días (7 correos)','CRM','curso',3,1,'auto',0,null,''],
- ['nuc','Guion de llamada y plantilla del estudio de viabilidad','Estrategia','curso',3,1,'auto',0,null,''],
- ['nuc','Calendario orgánico: 4 publicaciones y 2 reels','CM','pendiente',4,0,'auto',1,null,''],
- ['nuc','Programar las publicaciones en Metricool','CM','pendiente',4,0,'apr',1,null,''],
- ['nuc','Prueba de 500 €: un lead recorre todo el circuito','Ads','pendiente',3,0,'apr',1,null,''],
- ['nuc','Carrusel "Obra tradicional frente a NUC"','Diseño','pendiente',5,0,'auto',1,null,''],
+ ['nuc','Vídeo promocional de 40 s: cambios de imagen','Diseño','aprobar',0,2,'apr',0,'video','',[['Mrs. Pink','Os dejamos la versión 2 con los 5 cambios de imagen que hablamos. La fábrica la ajustaremos con vuestras fotos de referencia.','hoy, 10:20']],'video'],
+ ['nuc','Contenido de enero: carruseles y reels','CM','aprobar',1,2,'apr',0,'rrss','',[],'rrss'],
+ ['nuc','Arreglar el formulario de la landing que llega a spam','Web','curso',1,1,'auto',0,'web','',[],'web'],
+ ['nuc','Adaptar el contenido de enero a LinkedIn','CM','pendiente',3,0,'apr',1,null,'',[],'linkedin'],
+ ['nuc','Narrativa de la VSL: espera la decisión de NUC','Estrategia','toca',2,1,'apr',0,'vsl',''],
+ ['nuc','Nuevo lenguaje: venta por componentes, no por modelos','Estrategia','curso',3,1,'auto',1,null,''],
+ ['nuc','Mover el plan de campaña de enero a febrero','Ads','hecha',0,3,'auto',0,null,'Lanzamiento en Meta movido a febrero, después del prototipo Modelo 0-1. Los hitos de leads se mueven un mes.'],
+ ['nuc','Minuta de la reunión en el portal de NUC','Estrategia','hecha',0,3,'auto',0,null,'Minuta publicada con acuerdos y próximos pasos.'],
+ ['nuc','Plantillas de WhatsApp para GHL','CRM','aprobar',2,2,'apr',0,'wa',WA],
+ ['nuc','Configurar el CRM: pipeline y formularios de la web','CRM','curso',4,1,'auto',0,null,''],
+ ['nuc','Conectar las cuentas de Metricool de Carlos y Juan','CM','pendiente',3,0,'apr',1,null,''],
+ ['nuc','Formularios de Meta conectados a GHL (para febrero)','Ads','pendiente',22,0,'apr',0,'forms',''],
  ['sonrisa','Mover 15 % del presupuesto a Implantes','Ads','aprobar',-2,2,'apr',0,null,'Cambia el gasto en Meta Ads y Google Ads. Propuesta de Claude: hacerlo hoy y revisar el coste por lead el lunes.'],
  ['sonrisa','Responder 6 reseñas nuevas de Google','Reputación','aprobar',-1,2,'apr',0,null,'6 borradores listos. Revisa la reseña de 2 estrellas antes de publicar.'],
  ['sonrisa','Informe semanal de campañas','Ads','hecha',-4,3,'auto',0,null,'Coste por lead 19,40 € (−6 %). Implantes rinde mejor que ortodoncia.'],
@@ -621,7 +699,7 @@ const T=[
  ['brasa','Email a empresas: cenas de Navidad','CRM','pendiente',3,0,'apr',1,null,''],
  ['lumen','Ideas para 4 casos de portfolio','Diseño','hecha',-3,3,'auto',0,null,'4 casos propuestos con antes y después, plano y presupuesto orientativo.'],
  ['lumen','Nuevas palabras clave negativas en Google Ads','Ads','pendiente',5,0,'apr',1,null,'']
-].map((r,i)=>({i,c:r[0],t:r[1],a:r[2],s:r[3],d:dd(r[4]),p:r[5],k:r[6],nueva:!!r[7],sum:r[8],out:r[9],reg:[[r[7]?'Propuesta por Olivia, agente de Estrategia, desde los objetivos':'Creada por Olivia, agente de Estrategia','hace '+(2+i%3)+' días']]}));
+].map((r,i)=>({i,c:r[0],t:r[1],a:r[2],s:r[3],d:dd(r[4]),p:r[5],k:r[6],nueva:!!r[7],sum:r[8],out:r[9],coms:r[10]||[],vis:r[11]||null,reg:[[r[7]?'Propuesta por Olivia, agente de Estrategia, desde los objetivos':'Creada por Olivia, agente de Estrategia','hace '+(2+i%3)+' días']]}));
 const dayN=t=>Math.round((t.d-TODAY)/864e5);
 const late=t=>dayN(t)<0&&t.s!=='hecha';
 const needs=t=>t.s==='aprobar'||t.s==='toca';
@@ -650,7 +728,7 @@ function banners(list){const L=list.filter(late),N=list.filter(t=>t.nueva);let h
  if(N.length)h+=`<div class="bn new"><span><b>Nuevas tareas · ${N.length} por aprobar</b> · Claude las ha propuesto desde los objetivos; lo que encaja en una tarea abierta lo suma ahí</span><span class="acts"><button class="btn sec sm" data-shownew="1">Ver</button><button class="btn sm" data-newok="1">Aprobar todo</button></span></div>`;
  return h}
 const fdate=d=>['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][d.getDay()]+', '+d.getDate()+' de '+['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][d.getMonth()];
-const F1={nuc:'Montando el circuito antes del lanzamiento en Meta del 7 de enero. Falta conectar GHL y Meta.',sonrisa:'Los leads de implantes van bien; diciembre encarece el lead. Mover presupuesto si baja de 18 €.',brasa:'Campaña de cenas de empresa en marcha; los jueves aún no remontan.',lumen:'Llegan leads de reformas pequeñas: filtrando con palabras negativas.'};
+const F1={nuc:'Lanzamiento movido a febrero para grabar el prototipo Modelo 0-1. Ahora: cambios del vídeo, contenido de enero y formulario de la web.',sonrisa:'Los leads de implantes van bien; diciembre encarece el lead. Mover presupuesto si baja de 18 €.',brasa:'Campaña de cenas de empresa en marcha; los jueves aún no remontan.',lumen:'Llegan leads de reformas pequeñas: filtrando con palabras negativas.'};
 function health(c){const ts=T.filter(t=>t.c===c.id);if(ts.some(late))return['r','Atención'];if(ts.some(needs)||c.integ.some(i=>i[3]!=='ok'))return['a','Te necesita'];return['v','En marcha']}
 function nextHito(c){const o=c.obj.find(o=>days(...o[2])>=0)||c.obj[c.obj.length-1];const d=days(...o[2]);return [o,d,Math.max(4,Math.min(100,100-d/60*100))]}
 function glance(){return `<section style="display:flex;flex-direction:column;gap:10px"><div class="ph"><h2 style="font-size:17px">De un <span class="m">vistazo</span></h2><span class="note">Un cliente por tarjeta · pulsa para entrar</span></div><div class="glance">${C.map(c=>{const ts=T.filter(t=>t.c===c.id),h=health(c),[o,d,pc]=nextHito(c),n=ts.filter(needs).length,ags=[...new Set(ts.filter(t=>t.s==='curso').map(t=>t.a))];
@@ -691,6 +769,7 @@ function openT(i){const t=T[i],c=CBY[t.c],sm=t.sum?SUMS[t.sum]:null;const con=c.
  <div class="sec">ASIGNADA A</div><div class="ppl"><span class="${t.s==='toca'?'on':''}">Alba</span><span class="${t.s!=='toca'?'on':''}" style="display:inline-flex;align-items:center;gap:6px">${agav(t.a)}${ag(t.a)[0]} · agente de ${esc(t.a)}</span><span>+ Añadir</span></div>
  <div class="sec">FECHA</div><div class="tools"><input class="sel" type="date" id="tdate" value="${t.d.getFullYear()}-${String(t.d.getMonth()+1).padStart(2,'0')}-${String(t.d.getDate()).padStart(2,'0')}" aria-label="Fecha"><span class="note">Los fines de semana pasan al lunes</span></div>
  <div class="sec">DÓNDE SE TRABAJA</div><div class="where">${con.map(g=>`<div><b>${esc(g[1])}</b><span class="pill ${{ok:'ok',por:'warn',err:'bad',no:''}[g[3]]}">${{ok:'Conectado',por:'Por conectar',err:'Error',no:'Sin conectar'}[g[3]]}</span><small>${esc(g[2])}</small></div>`).join('')}</div>
+ ${t.vis?`<div class="sec">LO QUE VE EL CLIENTE</div><button class="pvbtn" data-rev="${t.i}">${prev(t.vis,1)}</button><div class="note">${t.coms.filter(c=>c[0]!=='Mrs. Pink').length} comentarios del cliente · <a href="#" data-rev="${t.i}">abrir revisión</a></div>`:''}
  <div class="sum"><div class="sec" style="margin:0">EN QUÉ ESTAMOS</div>${sm?`<div><b>Contexto:</b> ${esc(sm[0])}</div><div><b>Hecho:</b> ${esc(sm[1])}</div><div><b>Queda:</b> ${esc(sm[2])}</div><div><b>Siguiente:</b> ${esc(sm[3])}</div>`:`<div>${t.s==='hecha'?'Terminada.':t.s==='curso'?'Claude está con ello: ya ha leído la memoria del cliente.':'Aún sin empezar. Entra en la ronda de mañana a las 8:00, o ahora si la lanzas.'}</div>`}<small>Resumen de Claude · hoy</small></div>
  <div class="sec">DE DÓNDE SALE</div><div style="font-size:14.5px">${esc(t.reg[0][0])} · objetivo de ${esc(c.obj[0][0].toLowerCase())}</div>
  <div class="sec">PASOS · ${t.p}/3</div><ul class="steps">${steps.map((s,j)=>`<li class="${j<t.p?'ok':''}"><i>${j<t.p?'✓':''}</i><span>${s}</span></li>`).join('')}</ul>
@@ -712,7 +791,7 @@ function openPanel(k,cid){const c=CBY[cid];let b='',ti='';
  if(k==='estado'){ti=esc(c.name)+' · en qué estamos';const ts=T.filter(t=>t.c===c.id),g=s=>ts.filter(t=>s.includes(t.s));const grp=(h,col,list)=>`<section class="est"><h3 style="color:${col}">${h} · ${list.length}</h3>${list.length?list.map(t=>`<div class="r"><b>${esc(t.a)}</b><span>${esc(t.t)}</span></div>`).join(''):'<div class="note">Nada</div>'}</section>`;
   b=`<p style="margin:0;font-size:14.5px">${ts.length} tareas con ${esc(c.name)}: ${g(['curso']).length} en marcha, ${g(['pendiente','aprobar','toca']).length} pendientes (${g(['aprobar','toca']).length} te necesitan) y ${g(['hecha']).length} hechas.${c.meet?' Próxima reunión: '+esc(c.meet)+'.':''}</p>${grp('En qué estamos ahora','light-dark(#B83A78,#EEABC5)',g(['curso']))}${grp('Qué nos queda','var(--warn)',g(['pendiente','aprobar','toca']))}${grp('Hecho','var(--ok)',g(['hecha']))}`}
  if(k==='ctx'){ti='Contexto inicial';b=`<dl>${c.ficha.map(f=>`<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join('')}<dt>Servicios</dt><dd><div class="tags">${c.serv.map(s=>`<span class="pill rosa">${esc(s)}</span>`).join('')}</div></dd></dl><div class="sec">OBJETIVOS</div>${objsList(c.obj)}`}
- if(k==='min'){ti='Minutas';b=c.min.length?c.min.map(m=>`<section class="est"><h3>${esc(m[1])} · ${esc(m[0])}</h3><div style="font-size:14px">${esc(m[2])}</div></section>`).join(''):`<div class="empty" style="padding:30px">Aún no hay reuniones con ${esc(c.name)}. Cuando conectes el calendario, Claude guardará aquí el resumen de cada una y creará las tareas que salgan.</div>`}
+ if(k==='min'){ti='Minutas';b=c.min.length?c.min.map(m=>`<section class="est"><h3>${esc(m[1])} · ${esc(m[0])}</h3>${minFull(m)}</section>`).join(''):`<div class="empty" style="padding:30px">Aún no hay reuniones con ${esc(c.name)}. Cuando conectes el calendario, Claude guardará aquí el resumen de cada una y creará las tareas que salgan.</div>`}
  side(ti,b,'');
  const f=$('memf');if(f)f.addEventListener('submit',e=>{e.preventDefault();const v=$('memi').value.trim();if(!v)return;c.brain[c.brain.length-1][1].unshift([v,'Añadido por ti · hoy']);toast('Guardado en la memoria de '+c.name);openPanel('mem',cid)});
  $('dr').querySelectorAll('[data-aut]').forEach(b2=>b2.addEventListener('click',()=>{const a=c.autom[+b2.dataset.aut];a[3]=a[3]==='auto'?'rev':'auto';toast(a[3]==='auto'?'Pasa a automático: Claude lo hará solo':'Vuelve a pasar por ti');openPanel('mem',cid)}))}
@@ -753,7 +832,7 @@ const MAILS=[[addD(-1),'sonrisa','Informe semanal','Así ha ido la semana','Envi
 const AV=[{t:'pago',c:'brasa',x:'No se ha podido cobrar la cuota de diciembre (650 €).',h:'hace 2 días',r:false},{t:'coment',c:'sonrisa',x:'Comentó en «Mover 15 % a Implantes»: «Perfecto, adelante a partir del lunes».',h:'hace 3 horas',r:false},{t:'aprob',c:'lumen',x:'Aprobó «Casos de portfolio» desde su portal.',h:'ayer',r:true},{t:'acceso',c:'sonrisa',x:'Pide acceso para una persona nueva de recepción a Google Business.',h:'hace 4 días',r:true}];
 const AVT={pago:['bad','Pago'],coment:['rosa','Comentario'],aprob:['ok','Aprobación'],acceso:['warn','Acceso'],retraso:['bad','Retraso']};
 /* Lo que necesitamos de cada cliente (NUC: sale de sus preguntas abiertas) */
-const NEED={nuc:['Acceso de administrador al Business Manager de Meta','Precio por m² y zona de montaje','Quién atiende los leads y en qué horario','Presupuesto total de campañas'],sonrisa:['Consentimiento firmado para las fotos de antes y después'],brasa:['Fotos del nuevo menú de Navidad'],lumen:[]};
+const NEED={nuc:['Decidir la VSL: la graba Carlos o mejoramos el avatar de IA','Imágenes de referencia de la fábrica con estructura metálica o paneles blancos','Crear vuestras cuentas gratuitas de Metricool para conectarlas','Revisar y aprobar el vídeo promocional y el contenido de enero','Acceso de administrador al Business Manager de Meta (para febrero)'],sonrisa:['Consentimiento firmado para las fotos de antes y después'],brasa:['Fotos del nuevo menú de Navidad'],lumen:[]};
 
 function vFact(){const rows=C.map(c=>({c,b:BILL[c.id]})).filter(r=>r.b);const mrr=rows.reduce((a,r)=>a+r.b.cuota,0);
  const cur=rows.map(r=>[r,r.b.hist[0]]),cob=cur.filter(x=>x[1][2]==='pagada').reduce((a,x)=>a+x[0].b.cuota,0),pen=cur.filter(x=>x[1][2]==='pendiente').reduce((a,x)=>a+x[0].b.cuota,0),fal=cur.filter(x=>x[1][2]==='fallida');
@@ -797,20 +876,27 @@ function pInicio(c){const h=health(c),[o,d]=nextHito(c),ts=T.filter(t=>t.c===c.i
  <div class="vk k3"><div class="vc hot"><small>Próximo hito</small><div class="row"><b class="num">${d} días</b>${ring(Math.max(5,100-d/60*100),64,'#EEABC5',o[1].split(' ').slice(0,2).join(' '))}</div><span class="sub">${esc(o[0])}</span></div>
  <div class="vc"><small>Tareas en curso</small><b class="num">${ts.filter(t=>t.s!=='hecha').length}</b>${stack(parts)}${legend(parts.filter(p=>p[1]))}</div>
  <div class="vc"><small>Para que lo reviséis</small><b class="num">${ts.filter(t=>t.s==='aprobar').length}</b><span class="sub">Lo tenéis en Tareas de la semana</span><a class="btn sm" href="#p-tareas" style="align-self:flex-start">Ver tareas</a></div></div>
+ ${(()=>{const vs=ts.filter(t=>t.vis&&t.s!=='hecha');return vs.length?`<section class="panel"><div class="ph"><h2>Para ver y aprobar</h2><span>vídeo, redes y web</span></div><div class="pvgal">${vs.map(t=>`<button class="pvcard" data-rev="${t.i}">${prev(t.vis)}<b>${esc(VIS[t.vis].t)}</b><small>${PST2[t.s]}${t.coms.length?' · '+t.coms.length+' comentario'+(t.coms.length>1?'s':''):''}</small></button>`).join('')}</div></section>`:''})()}
  <section class="panel"><div class="ph"><h2>Lo que necesitamos de vosotros</h2><span>${N.length}</span></div>${N.length?N.map((n,i)=>`<div class="need"><span class="nn">${i+1}</span><span>${esc(n)}</span><button class="mini" data-needok="${i}">Ya está</button></div>`).join(''):'<div class="empty">Nada pendiente por vuestra parte.</div>'}</section>
  ${c.meet?`<section class="panel" style="flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap"><span><b>Próxima reunión</b> · ${esc(c.meet)}</span><a class="btn sm" href="#p-reuniones">Ver reunión</a></section>`:''}`}
 function pTareas(c){const ts=T.filter(t=>t.c===c.id&&(t.s!=='hecha'||dayN(t)>=-7)).sort((a,b)=>STORD.indexOf(a.s)-STORD.indexOf(b.s));
  return `${pHead('Semana del '+fmtD(addD(-((TODAY.getDay()+6)%7)))+' al '+fmtD(addD(6-((TODAY.getDay()+6)%7))),'Tareas de la','semana')}
  <p class="note">Las hace el equipo de Mrs. Pink con sus agentes. Podéis comentar cualquiera y aprobar las que están para revisar.</p>
  <div class="ptk">${ts.map(t=>`<article class="pt"><div class="top"><span class="st ${t.s==='toca'?'curso':t.s}">${PST2[t.s]}</span><span class="dchip">${dlabel(t.d)}</span></div><b>${esc(t.t)}</b>
- <div class="hb" role="img" aria-label="${t.p} de 3 pasos"><i style="width:${Math.max(6,t.p/3*100)}%"></i></div>
- <div class="ft"><span style="display:inline-flex;align-items:center;gap:6px">${agav(t.a)}${ag(t.a)[0]} · ${esc(t.a)}</span><span class="bt"><button class="mini" data-pcom="${t.i}">Comentar</button>${t.s==='aprobar'?`<button class="mini pri" data-pok="${t.i}">Aprobar</button>`:''}</span></div>
+ ${t.vis?`<button class="pvbtn" data-rev="${t.i}" aria-label="Ver ${esc(t.t)}">${prev(t.vis)}</button>`:''}<div class="hb" role="img" aria-label="${t.p} de 3 pasos"><i style="width:${Math.max(6,t.p/3*100)}%"></i></div>
+ <div class="ft"><span style="display:inline-flex;align-items:center;gap:6px">${agav(t.a)}${ag(t.a)[0]} · ${esc(t.a)}</span><span class="bt">${t.vis?`<button class="mini ${t.s==='aprobar'?'pri':''}" data-rev="${t.i}">${t.s==='aprobar'?'Ver y aprobar':'Ver'}${t.coms.length?' · '+t.coms.length+' coment.':''}</button>`:`<button class="mini" data-pcom="${t.i}">Comentar</button>${t.s==='aprobar'?`<button class="mini pri" data-pok="${t.i}">Aprobar</button>`:''}`}</span></div>
  ${S.pcom===t.i?`<form class="addmem" data-pform="${t.i}"><input id="pci" placeholder="Escribe tu comentario" aria-label="Comentario"><button class="btn sm">Enviar</button></form>`:''}</article>`).join('')}</div>`}
 function pEvol(c){S.rcli=c.id;return vInformes().replace(/<select class="sel" id="rcli"[\s\S]*?<\/select>/,'').replace('Informes por cliente','Evolución').replace(/Toda la <span class="m">data<\/span> de [^<]*/,'Cómo vamos con <span class="m">'+esc(c.short)+'</span>')}
 function pEstr(c){const pos=c.brain[0]?c.brain[0][1][0][0]:'';return `${pHead('Estrategia y objetivos','La estrategia de',esc(c.short))}
  <section class="panel"><div class="eb">Concepto</div><div style="font-size:26px;font-weight:600;letter-spacing:-.02em">${esc(c.lema[0])} <span class="m">${esc(c.lema[1])}</span></div><p style="margin:0;font-size:15px">${esc(pos)}</p><div class="tags">${c.serv.map(s=>`<span class="pill rosa">${esc(s)}</span>`).join('')}</div></section>
  <section class="panel"><div class="ph"><h2>Hitos</h2><span>${c.obj.length}</span></div><div class="hitos2">${c.obj.map(o=>{const d=days(...o[2]);return `<div class="hi2 ${d<0?'past':''}"><span class="hd"></span><div><b>${esc(o[0])}</b><small>${esc(o[1])} · ${d<0?'cumplido':'faltan '+d+' días'}</small><p>${esc(o[3])}</p></div>${o[4]!=null?ring(o[4],56,'#EEABC5'):''}</div>`}).join('')}</div></section>`}
-function pMin(c){return `${pHead('Minutas','Lo que hablamos en cada','reunión')}${c.min.length?c.min.map(m=>`<section class="panel"><div class="ph"><h2>${esc(m[1])}</h2><span>${esc(m[0])}</span></div><div><div class="eb">Acuerdos</div><p style="margin:0;font-size:15px">${esc(m[2])}</p></div></section>`).join(''):`<section class="panel"><div class="empty" style="padding:30px">Aún no hay minutas. Después de cada reunión aparecerá aquí el resumen con los acuerdos y lo recibiréis también por email.</div></section>`}`}
+function minFull(m){const x=m[3];if(!x)return `<div><div class="eb">Acuerdos</div><p style="margin:0;font-size:15px">${esc(m[2])}</p></div>`;
+ return `<div class="mprop"><div class="eb">Propósito</div><p>${esc(x.prop)}</p></div>
+ <div class="eb">Puntos clave</div><div class="mkey">${x.clave.map((k,i)=>`<div><span class="nn">${i+1}</span><b>${esc(k[0])}</b><p>${esc(k[1])}</p></div>`).join('')}</div>
+ <div class="eb">Próximos pasos</div><div class="mstep">${x.pasos.map(p=>`<div><b>${esc(p[0])}</b><ul>${p[1].map(z=>`<li>${esc(z)}</li>`).join('')}</ul></div>`).join('')}</div>
+ <details class="mtem"><summary>Ver todos los temas tratados</summary>${x.temas.map(t=>`<div><b>${esc(t[0])}</b><ul>${t[1].map(z=>`<li>${esc(z)}</li>`).join('')}</ul></div>`).join('')}</details>
+ ${x.rec?`<a class="btn sm sec" href="${x.rec}" target="_blank" rel="noopener" style="align-self:flex-start">Ver la grabación</a>`:''}`}
+function pMin(c){return `${pHead('Minutas','Lo que hablamos en cada','reunión')}${c.min.length?c.min.map(m=>`<section class="panel"><div class="ph"><h2>${esc(m[1])}</h2><span>${esc(m[0])}</span></div>${minFull(m)}</section>`).join(''):`<section class="panel"><div class="empty" style="padding:30px">Aún no hay minutas. Después de cada reunión aparecerá aquí el resumen con los acuerdos y lo recibiréis también por email.</div></section>`}`}
 function pReun(c){return `${pHead('Reuniones','Nuestras reuniones','semanales')}
  <section class="panel" style="gap:10px">${c.meet?`<div class="eb">Próxima reunión</div><div style="font-size:22px;font-weight:600">${esc(c.meet)}</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-proto="Se abre el enlace de la videollamada">Entrar a la reunión</button><button class="btn sec" data-proto="Se descarga la cita para vuestro calendario">Añadir a mi calendario</button></div>`:`<div class="eb">Próxima reunión</div><div style="font-size:18px;font-weight:600">Todavía no hay reunión semanal fijada</div><div><button class="btn" data-proto="Alba recibe vuestra propuesta de horario">Proponer un horario</button></div>`}</section>
  <section class="panel"><div class="ph"><h2>Anteriores</h2><span>${c.min.length}</span></div>${c.min.length?c.min.map(m=>`<div class="r2"><span class="dot"></span><span>${esc(m[1])}</span><small>${esc(m[0])} · <a href="#p-minutas">ver minuta</a></small></div>`).join(''):'<div class="empty">Aún no hemos tenido reuniones.</div>'}</section>`}
@@ -843,10 +929,18 @@ function act(b){const d=b.dataset;
  if(d.send){const t=T[+d.send],v=$('cmt').value.trim();if(!v)return true;const ind=$('dr').querySelector('[data-ck=ind]').getAttribute('aria-pressed')==='true';t.reg.push([(ind?'Indicación para Claude: ':'Avance: ')+v,'ahora']);if(ind&&t.s!=='hecha'){t.s='curso'}toast(ind?'Claude lo tendrá en cuenta':'Avance guardado');render();openT(t.i);return true}
  if(d.ck){$('dr').querySelectorAll('[data-ck]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('cmt').placeholder=d.ck==='ind'?'Dile a Claude qué hacer: «sube el presupuesto solo en Meta»':'Cuenta qué has avanzado tú';return true}
  if(d.t){openT(+d.t);return true}
+ if(d.rev){openRev(+d.rev);return true}
+ if(d.rsend||d.rch){const t=T[+(d.rsend||d.rch)],v=$('rcm').value.trim(),P=S.mode==='portal',who=P?'Equipo '+CBY[t.c].short:'Mrs. Pink';
+  if(d.rch&&!v){$('rcm').focus();toast('Cuéntanos qué cambiarías');return true}
+  if(v)t.coms.push([who,v,'ahora']);
+  if(d.rch){t.s='curso';t.p=1;t.reg.push(['El cliente pide cambios: '+v,'ahora']);AV.unshift({t:'coment',c:t.c,x:'Pide cambios en «'+t.t+'»: «'+v+'»',h:'ahora',r:false});toast('Enviado. '+ag(t.a)[0]+' prepara los cambios y Alba recibe un aviso.');close();render();return true}
+  if(v&&P){t.reg.push(['Comentario del cliente: '+v,'ahora']);AV.unshift({t:'coment',c:t.c,x:'Comentó en «'+t.t+'»: «'+v+'»',h:'ahora',r:false})}
+  openRev(t.i);if(v)toast(P?'Comentario enviado. Alba recibe un aviso.':'Respuesta enviada al cliente');return true}
+ if(d.rok){const t=T[+d.rok],P=S.mode==='portal';t.s='hecha';t.p=3;t.reg.push([P?'Aprobada por el cliente desde su portal':'Aprobada por Alba','ahora']);if(P)AV.unshift({t:'aprob',c:t.c,x:'Aprobó «'+t.t+'» desde su portal.',h:'ahora',r:false});toast(P?'Aprobado. Alba recibe un aviso.':'Aprobada');close();render();return true}
  if(d.madres){openMadres(d.madres);return true}
  if(d.pn){openPanel(d.pn,S.cli);return true}
  return false}
-document.getElementById('dr').addEventListener('click',e=>{const b=e.target.closest('[data-x],[data-ok],[data-no],[data-done],[data-run],[data-send],[data-ck],[data-t]');if(b)act(b)});
+document.getElementById('dr').addEventListener('click',e=>{const b=e.target.closest('[data-x],[data-ok],[data-no],[data-done],[data-run],[data-send],[data-ck],[data-t],[data-rev],[data-rsend],[data-rch],[data-rok]');if(b){if(b.tagName==='A')e.preventDefault();act(b)}});
 const V=$('view');
 V.addEventListener('click',e=>{const b=e.target.closest('button,a,.tk2');if(!b)return;const d=b.dataset;
  if(b.tagName==='BUTTON'&&b.closest('.tk2')&&!d.t){e.stopPropagation();act(b);return}
