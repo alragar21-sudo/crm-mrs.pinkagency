@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSessionUser } from "@/lib/auth";
+import { getTeamUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
@@ -9,7 +9,7 @@ export const dynamic = "force-dynamic";
    Plan fase 2: OAuth -> guardar token por subcuenta -> import periódico a "anuncios". */
 
 export async function GET() {
-  const user = await getSessionUser();
+  const user = await getTeamUser();
   if (!user) return NextResponse.json({ error: "No autenticado." }, { status: 401 });
 
   const configured = Boolean(process.env.META_APP_ID && process.env.META_APP_SECRET);
