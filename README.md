@@ -28,3 +28,12 @@ CRM de Mrs. Pink Agency. La interfaz es el prototipo original (vanilla JS en
   (verifica un dominio de envío en Resend).
 - **Captación de leads (activo):** `POST /api/webhooks/lead?token=WEBHOOK_SECRET` crea un contacto.
 - **WhatsApp y Meta Ads (scaffold):** rutas listas, se activan en fase 2 con sus credenciales.
+
+## Panel de agentes
+
+- **`/agentes`** (con login): tablero de tareas por cliente, con una agente por departamento
+  (Olivia, Frida, Lola, Vera, Nora, Ada y Greta). Lee y guarda en las colecciones `agtareas`
+  (tareas) y `memorias` (el cerebro de cada cliente). Si está vacío, el botón "Cargar NUC" crea el primer cliente.
+- **`/agentes/demo`**: la misma interfaz con datos de ejemplo en el navegador; nunca toca la base de datos.
+- **`POST /api/agentes/run`**: la agente de la tarea lee la memoria del cliente y deja el trabajo como
+  borrador para aprobar. Nunca publica, envía ni gasta nada. Requiere `ANTHROPIC_API_KEY`.
