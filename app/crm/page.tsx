@@ -1,11 +1,11 @@
 import { redirect } from "next/navigation";
-import { getSessionUser } from "@/lib/auth";
+import { getTeamUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
 export default async function CrmPage() {
-  const user = await getSessionUser();
-  if (!user) redirect("/login");
+  const user = await getTeamUser();
+  if (!user) redirect("/");
 
   // Carga en orden garantizado: seed -> adaptador de datos -> app del prototipo.
   const bootstrap = `
