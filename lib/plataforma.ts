@@ -1,0 +1,240 @@
+import { sql } from "./db";
+import { uid } from "./account";
+import type { AuthUser } from "./auth";
+import seed from "./plataforma-seed.json";
+
+/*
+ * Datos de la plataforma (lado agencia + portal del cliente).
+ * Se guardan en la misma tabla crm_records que el CRM, en colecciones propias:
+ *   pclientes   ficha, memoria, objetivos, minutas, entregables de cada cliente
+ *   ptareas     tareas del tablero (una por documento)
+ *   pavisos     notificaciones para la agencia
+ *   previsiones comentarios y aprobación de cada entregable (/r/<id>)
+ * El CRM no las ve: su bootstrap solo devuelve sus 21 colecciones.
+ */
+export const PCOLS = ["pclientes", "ptareas", "pavisos", "previsiones"] as const;
+export type PCol = (typeof PCOLS)[number];
+export const isPCol = (x: string): x is PCol => (PCOLS as readonly string[]).includes(x);
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type Doc = Record<string, any>;
+
+export async function listCol(acc: string, col: PCol): Promise<Doc[]> {
+  const rows = (await sql`
+    SELECT data FROM crm_records WHERE account_id = ${acc} AND collection = ${col} ORDER BY id
+  `) as Array<{ data: Doc }>;
+  return rows.map((r) => r.data);
+}
+
+export async function getDoc(acc: string, col: PCol, id: string): Promise<Doc | null> {
+  const rows = (await sql`
+    SELECT data FROM crm_records WHERE account_id = ${acc} AND collection = ${col} AND id = ${id} LIMIT 1
+  `) as Array<{ data: Doc }>;
+  return rows[0]?.data ?? null;
+}
+
+export async function putDoc(acc: string, col: PCol, id: string, body: Doc): Promise<void> {
+  const data = { ...body, id };
+  await sql`
+    INSERT INTO crm_records (account_id, collection, id, data, updated_at)
+    VALUES (${acc}, ${col}, ${id}, ${JSON.stringify(data)}::jsonb, now())
+    ON CONFLICT (account_id, collection, id)
+    DO UPDATE SET data = EXCLUDED.data, updated_at = now()
+  `;
+}
+
+/** La primera vez que la agencia abre la plataforma, carga NUC y los clientes de ejemplo. */
+export async function seedIfEmpty(acc: string): Promise<void> {
+  const has = (await sql`
+    SELECT 1 FROM crm_records WHERE account_id = ${acc} AND collection = 'pclientes' LIMIT 1
+  `) as unknown[];
+  if (has.length) return;
+  const put = (col: PCol, d: Doc) => sql`
+    INSERT INTO crm_records (account_id, collection, id, data, updated_at)
+    VALUES (${acc}, ${col}, ${d.id}, ${JSON.stringify(d)}::jsonb, now())
+    ON CONFLICT (account_id, collection, id) DO NOTHING
+  `;
+  for (const d of seed.tareas) await put("ptareas", d);
+  for (const d of seed.avisos) await put("pavisos", d);
+  for (const d of seed.revisiones) await put("previsiones", d);
+  // Los clientes van los últimos: si algo falla a medias, se vuelve a intentar entero.
+  for (const d of seed.clientes) await put("pclientes", d);
+}
+
+type PortalUser = { email: string; cliente_id: string; created_at: string };
+
+/** Todo lo que ve la agencia. */
+async function estadoEquipo(u: AuthUser) {
+  await seedIfEmpty(u.account_id);
+  const [clientes, tareas, avisos, revisiones, usuarios] = await Promise.all([
+    listCol(u.account_id, "pclientes"),
+    listCol(u.account_id, "ptareas"),
+    listCol(u.account_id, "pavisos"),
+    listCol(u.account_id, "previsiones"),
+    sql`
+      SELECT email, cliente_id, created_at FROM crm_auth_users
+      WHERE account_id = ${u.account_id} AND role = 'cliente' ORDER BY created_at
+    ` as unknown as Promise<PortalUser[]>,
+  ]);
+  return {
+    me: { role: "equipo", email: u.email, cliente: null },
+    clientes,
+    tareas,
+    avisos,
+    revisiones,
+    usuarios,
+  };
+}
+
+// Lo que un cliente puede ver de su propia ficha. Nada interno: ni memoria, ni reglas, ni automatizaciones.
+const CLIENTE_VISIBLE = [
+  "id", "name", "short", "bg", "fg", "sector", "lema", "serv", "obj", "integ", "rep",
+  "ejemplo", "meet", "min", "f1", "need", "vis", "entregables",
+];
+const TAREA_VISIBLE = ["id", "c", "t", "a", "s", "d", "p", "vis", "coms"];
+
+const pick = (o: Doc, keys: string[]) => Object.fromEntries(keys.filter((k) => k in o).map((k) => [k, o[k]]));
+
+export function vistaCliente(c: Doc): Doc {
+  const v = pick(c, CLIENTE_VISIBLE);
+  // De la memoria solo sale el posicionamiento, que es lo que enseña «Estrategia y objetivos».
+  const pos = c.brain?.[0];
+  v.brain = pos ? [[pos[0], [pos[1][0]]]] : [];
+  v.mem = [];
+  v.autom = [];
+  v.madre = [];
+  v.ficha = [];
+  return v;
+}
+
+/** Lo que ve un usuario del portal: solo su cliente, filtrado en el servidor. */
+async function estadoCliente(u: AuthUser) {
+  const acc = u.account_id;
+  const c = u.cliente_id ? await getDoc(acc, "pclientes", u.cliente_id) : null;
+  const me = { role: "cliente", email: u.email, cliente: u.cliente_id };
+  if (!c) return { me, clientes: [], tareas: [], avisos: [], revisiones: [], usuarios: [] };
+  const tareas = (await listCol(acc, "ptareas"))
+    .filter((t) => t.c === c.id && !t.nueva)
+    .map((t) => pick(t, TAREA_VISIBLE));
+  const ids = new Set((c.entregables || []).map((e: Doc) => e.id));
+  const revisiones = (await listCol(acc, "previsiones")).filter((r) => ids.has(r.id));
+  return { me, clientes: [vistaCliente(c)], tareas, avisos: [], revisiones, usuarios: [] };
+}
+
+export function estado(u: AuthUser) {
+  return u.role === "cliente" ? estadoCliente(u) : estadoEquipo(u);
+}
+
+const ahora = () =>
+  new Intl.DateTimeFormat("es-ES", {
+    timeZone: "Europe/Madrid",
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  })
+    .format(new Date())
+    .replace(".", "");
+
+async function aviso(acc: string, t: string, c: string, x: string) {
+  const id = uid("a");
+  await putDoc(acc, "pavisos", id, { id, t, c, x, ts: new Date().toISOString(), r: false });
+}
+
+export class PortalError extends Error {
+  status: number;
+  constructor(msg: string, status = 400) {
+    super(msg);
+    this.status = status;
+  }
+}
+
+const texto = (v: unknown) => {
+  const s = typeof v === "string" ? v.trim() : "";
+  if (!s) throw new PortalError("Escribe un comentario.");
+  if (s.length > 2000) throw new PortalError("El comentario es demasiado largo.");
+  return s;
+};
+
+/** Lo único que puede hacer un cliente: aprobar, comentar, pedir cambios y avisar a la agencia. */
+export async function accionPortal(u: AuthUser, b: Doc) {
+  const acc = u.account_id;
+  const c = u.cliente_id ? await getDoc(acc, "pclientes", u.cliente_id) : null;
+  if (!c) throw new PortalError("Tu usuario no tiene un cliente asignado.", 403);
+  const quien = "Equipo " + c.short;
+
+  const tarea = async () => {
+    const t = typeof b.tarea === "string" ? await getDoc(acc, "ptareas", b.tarea) : null;
+    if (!t || t.c !== c.id || t.nueva) throw new PortalError("Tarea no encontrada.", 404);
+    return t;
+  };
+  const revision = async () => {
+    const id = typeof b.entregable === "string" ? b.entregable : "";
+    if (!(c.entregables || []).some((e: Doc) => e.id === id)) throw new PortalError("Entregable no encontrado.", 404);
+    const r = (await getDoc(acc, "previsiones", id)) || { id, coms: [], estado: null };
+    const it = c.entregables.find((e: Doc) => e.id === id);
+    return { r, it };
+  };
+
+  switch (b.accion) {
+    case "aprobar": {
+      const t = await tarea();
+      if (t.s !== "cliente") throw new PortalError("Esta tarea todavía no está para aprobar.");
+      t.s = "hecha";
+      t.p = 3;
+      (t.reg ||= []).push(["Aprobada por el cliente desde su portal", ahora()]);
+      await putDoc(acc, "ptareas", t.id, t);
+      await aviso(acc, "aprob", c.id, `Aprobó «${t.t}» desde su portal.`);
+      break;
+    }
+    case "comentar":
+    case "cambios": {
+      const t = await tarea();
+      const x = texto(b.texto);
+      (t.coms ||= []).push([quien, x, ahora()]);
+      if (b.accion === "cambios") {
+        t.s = "curso";
+        t.p = 1;
+        (t.reg ||= []).push(["El cliente pide cambios: " + x, ahora()]);
+        await aviso(acc, "coment", c.id, `Pide cambios en «${t.t}»: «${x}»`);
+      } else {
+        (t.reg ||= []).push(["Comentario del cliente: " + x, ahora()]);
+        await aviso(acc, "coment", c.id, `Comentó en «${t.t}»: «${x}»`);
+      }
+      await putDoc(acc, "ptareas", t.id, t);
+      break;
+    }
+    case "necesidad": {
+      const n = (c.need || [])[Number(b.indice)];
+      if (!n) throw new PortalError("No encontrado.", 404);
+      await aviso(acc, "coment", c.id, `Marca como hecho: «${n}»`);
+      break;
+    }
+    case "acceso": {
+      await aviso(acc, "acceso", c.id, "Pide un acceso nuevo desde su portal.");
+      break;
+    }
+    case "rev-comentar": {
+      const { r, it } = await revision();
+      const x = texto(b.texto);
+      const tab = Number.isInteger(b.tab) ? b.tab : 0;
+      const sc = Number.isInteger(b.sc) ? b.sc : null;
+      (r.coms ||= []).push({ w: quien, x, h: ahora(), tab, sc });
+      await putDoc(acc, "previsiones", r.id, r);
+      await aviso(acc, "coment", c.id, `Comentó en «${it.t}»: «${x}»`);
+      break;
+    }
+    case "rev-aprobar": {
+      const { r, it } = await revision();
+      if (r.estado) throw new PortalError("Ya está aprobado.");
+      r.estado = `Aprobado por ${quien} · ${ahora()}`;
+      (r.coms ||= []).push({ w: quien, x: "Aprobado tal cual.", h: ahora(), tab: Number.isInteger(b.tab) ? b.tab : 0 });
+      await putDoc(acc, "previsiones", r.id, r);
+      await aviso(acc, "aprob", c.id, `Aprobó «${it.t}» desde su página de revisión.`);
+      break;
+    }
+    default:
+      throw new PortalError("Acción no válida.");
+  }
+  return estadoCliente(u);
+}

@@ -1,6 +1,6 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse } from "next/server";
-import { getSessionUser } from "@/lib/auth";
+import { getTeamUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { setDoc } from "@/lib/records";
 import { nombreAgente } from "@/lib/agentes";
@@ -49,7 +49,7 @@ function memoriaParaPrompt(c: Record<string, unknown>): string {
 // Ejecuta una tarea con la agente de su área: lee la memoria del cliente, hace el trabajo
 // y lo deja como borrador. Nunca publica, envía ni gasta nada: eso lo aprueba una persona.
 export async function POST(req: Request) {
-  const user = await getSessionUser();
+  const user = await getTeamUser();
   if (!user) return NextResponse.json({ error: "No autenticado." }, { status: 401 });
   if (!process.env.ANTHROPIC_API_KEY) {
     return NextResponse.json({ error: "Falta conectar Claude (ANTHROPIC_API_KEY en Vercel)" }, { status: 503 });

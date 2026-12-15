@@ -83,23 +83,20 @@ textarea{min-height:96px;resize:vertical}
 <header class="top"><div class="brand">mrs. <span>pink</span><small>· Revisión</small></div><div class="cli" id="cli"></div></header>
 <main id="app"></main>
 <div class="toast" id="toast" hidden></div>
-<script src="/plataforma/entregables.js"></script>
 <script>
 (function(){
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const id=decodeURIComponent((location.pathname.split('/r/')[1]||'').replace(/\/$/,'')) || new URLSearchParams(location.search).get('id') || '';
-const hit=window.MP_REV_FIND(id);
-if(!hit){$('app').innerHTML='<div class="miss"><h1>Este enlace no existe</h1><p class="lead">Puede que haya caducado. Pide a Mrs. Pink un enlace nuevo.</p></div>';return;}
-const {c,it}=hit;$('cli').textContent=c.cli;document.title='Revisión · '+it.t+' · Mrs. Pink';
-const KEY='mp-rev:'+id, SKEY='mp-rev-state:'+id;
-const tabs=it.tabs||[{n:it.k,v:it.v||(/Vídeo/.test(it.k)?'rec':'doc')}];
-let tab=0, scene=null;
-const coms=()=>window.MP_REV_COMS(id);
-if(!localStorage.getItem(KEY)&&id==='nuc-video')localStorage.setItem(KEY,JSON.stringify([{w:'Mrs. Pink',x:'Os dejamos la versión 2 con los 5 cambios de imagen que hablamos. La fábrica la ajustaremos con vuestras fotos de referencia.',h:'hoy, 10:20',tab:0}]));
-const SC=[['1','Puerta','moderna, manilla integrada','#192328','#F1EFE9'],['2','Obra','más clara, cielo nublado','#8A969A','#F1EFE9'],['3','Fábrica','estructura metálica y paneles blancos','#E9ECEC','#192328'],['4','Grúa','módulo más ancho que desciende','#224E55','#F1EFE9'],['5','Pareja','entran en casa','#F1EFE9','#192328']];
-const SC1=[['1','Puerta','puerta de madera','#5B4636','#F1EFE9'],['2','Obra','oscura y dramática','#2A2F33','#F1EFE9'],['3','Fábrica','estructura de madera','#9C7A55','#F1EFE9'],['4','Grúa','módulo estrecho','#224E55','#F1EFE9'],['5','Pareja','salen de casa','#F1EFE9','#192328']];
-const POSTS=[['Carrusel','Obra tradicional frente a NUC','#224E55','#F1EFE9'],['Reel','Así se monta un módulo','#192328','#F1EFE9'],['Carrusel','3 baños. Tú eliges.','#F1EFE9','#192328'],['Reel','Cuánto cuesta y cuándo entras','#224E55','#F1EFE9'],['Carrusel','Por qué 3 metros de ancho','#F1EFE9','#224E55'],['Reel','Dentro de la fábrica','#192328','#F1EFE9']];
+let ME,c,it,R,tabs,tab=0,scene=null,SC=[],SC1=[],POSTS=[];
+const login=()=>{location.href='/login?next='+encodeURIComponent(location.pathname)};
+const miss=t=>{$('app').innerHTML='<div class="miss"><h1>'+t+'</h1><p class="lead">Si crees que es un error, escribe a Mrs. Pink.</p></div>'};
+function apply(j){ME=j.me;c=null;it=null;for(const x of j.clientes||[]){const f=(x.entregables||[]).find(e=>e.id===id);if(f){c=x;it=f;break}}
+ if(!it)return false;R=(j.revisiones||[]).find(r=>r.id===id)||{id,coms:[],estado:null};
+ const v=c.vis||{};SC=(v.video||{}).sc||[];SC1=(v.video1||{}).sc||[];POSTS=(v.rrss||{}).posts||[];
+ tabs=it.tabs||[{n:it.k,v:it.v||(/Vídeo/.test(it.k)?'rec':'doc')}];$('cli').textContent=c.name;document.title='Revisión · '+it.t+' · Mrs. Pink';return true}
+const coms=()=>R.coms||[];
+const isCli=()=>ME&&ME.role==='cliente';
 function view(v){
  if(v==='video'||v==='video1'){const S=v==='video'?SC:SC1;return `<div class="vid"><div class="board">${S.map((x,i)=>`<button class="sc" data-sc="${i}" aria-pressed="${scene===i}" style="background:${x[3]};color:${x[4]}" aria-label="Escena ${x[0]}: ${esc(x[1])}"><span class="n">Escena ${x[0]}</span><b>${esc(x[1])}</b><small>${esc(x[2])}</small></button>`).join('')}</div><div class="bar"><span>▶</span><span class="tr"><i style="width:${scene==null?2:(scene+1)*20}%"></i></span><span>0:${String(scene==null?0:scene*8).padStart(2,'0')} / 0:40</span></div></div>`}
  if(v==='rrss')return `<div class="rr">${POSTS.map(x=>`<div class="po" style="background:${x[2]};color:${x[3]}"><span class="ty">${x[0]==='Reel'?'▶ Reel':'▭ Carrusel'}</span><b>${esc(x[1])}</b></div>`).join('')}</div>`;
@@ -107,10 +104,9 @@ function view(v){
  if(v==='web')return `<div class="web"><div class="wb"><i></i><i></i><i></i><span>${esc(it.t)}</span></div><div class="wh"><div><small>NUC components</small><b>Tu casa, pieza a pieza</b><span class="pill">Estudio de viabilidad gratis</span></div><div class="wf"><span></span><span></span><span></span><em>Enviar</em></div></div><div class="ws"><div></div><div></div><div></div></div></div>`;
  if(v==='rec')return `<div class="vid" style="min-height:420px;display:grid;place-items:center;color:#F1EFE9"><div style="text-align:center"><div style="font-size:40px">▶</div><p style="margin:6px 0 14px;opacity:.8">${esc(it.t)}</p>${it.url?`<a class="btn" href="${it.url}" target="_blank" rel="noopener">Ver la grabación</a>`:''}</div></div>`;
  return `<div class="doc"><span class="ic" aria-hidden="true"></span><b>${esc(it.t)}</b><p>${esc(it.k)} · ${esc(it.f)}. Ábrelo, léelo con calma y déjanos aquí al lado lo que quieras cambiar.</p>${it.url?`<a class="btn" href="${it.url}" target="_blank" rel="noopener">Abrir ${it.k==='Documento'?'el documento':'la página'}</a>`:''}</div>`}
-function render(){const v=tabs[tab].v,isV=v==='video'||v==='video1',st=localStorage.getItem(SKEY),L=coms().filter(x=>x.tab==null||x.tab===tab).slice().reverse();
- const name=localStorage.getItem('mp-rev-name')||'';
+function render(){const v=tabs[tab].v,isV=v==='video'||v==='video1',st=R.estado,L=coms().filter(x=>x.tab==null||x.tab===tab).slice().reverse();
  $('app').innerHTML=`<div class="wrap"><section>
-  <div class="eb">${esc(c.cli)} · ${esc(it.k)}</div><h1>${esc(it.t)}</h1>
+  <div class="eb">${esc(c.name)} · ${esc(it.k)}</div><h1>${esc(it.t)}</h1>
   <p class="lead">${isV?'Míralo con calma y déjanos tus comentarios en el panel de Comentarios. Si quieres señalar una escena concreta, tócala antes de escribir.':'Míralo con calma y déjanos tus comentarios en el panel de Comentarios. Los recibimos al momento.'}</p>
   ${tabs.length>1?`<div class="tabs" role="group" aria-label="Versiones">${tabs.map((t,i)=>`<button data-tab="${i}" aria-pressed="${i===tab}">${esc(t.n)}</button>`).join('')}</div>`:''}
   <div class="stage">${view(v)}</div>
@@ -119,22 +115,28 @@ function render(){const v=tabs[tab].v,isV=v==='video'||v==='video1',st=localStor
  <aside class="side" aria-label="Comentarios">
   <h2>Comentarios</h2><p class="note">Los recibe el equipo de Mrs. Pink al momento.</p>
   <div class="state ${st?'ok':''}"><i></i>${st?esc(st):'Pendiente de vuestra aprobación'}</div>
-  <form id="f"><label for="nm">Tu nombre</label><input type="text" id="nm" value="${esc(name)}" autocomplete="name" required>
+  <form id="f"><p class="note">Comentas como <b>${isCli()?'Equipo '+esc(c.short):'Mrs. Pink'}</b> · ${esc(ME.email)}</p>
   <label for="tx" style="display:block;margin-top:10px">Comentario</label><textarea id="tx" placeholder="${isV?'Por ejemplo: en esta escena prefiero los paneles blancos':'Por ejemplo: cambiaría el titular, la foto sale oscura…'}" required></textarea>
   ${isV?`<label class="chk" style="margin-top:8px"><input type="checkbox" id="atsc" ${scene!=null?'checked':''} ${scene==null?'disabled':''}> ${scene==null?'Toca una escena para señalarla':'Sobre la escena '+(scene+1)+' · '+esc((v==='video'?SC:SC1)[scene][1])}</label>`:''}
   <div class="apr" style="margin-top:12px"><button class="btn" type="submit">Enviar comentario</button></div></form>
-  ${st?'':`<div class="apr"><button class="btn sec" id="ok">Aprobar tal cual</button></div>`}
+  ${st||!isCli()?'':`<div class="apr"><button class="btn sec" id="ok">Aprobar tal cual</button></div>`}
   <div class="coms">${L.length?L.map(x=>`<div class="com ${x.w==='Mrs. Pink'?'mp':''}"><b>${esc(x.w)}</b>${x.sc!=null?`<span class="at">Escena ${x.sc+1}</span>`:''}<p>${esc(x.x)}</p><small>${esc(x.h)}</small></div>`).join(''):'<div class="empty">Todavía no hay comentarios.</div>'}</div>
  </aside></div>`;}
 function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.k);toast.k=setTimeout(()=>t.hidden=true,2600)}
 function now(){const d=new Date();return 'hoy, '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+function send(body){return fetch('/api/plataforma/portal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(async r=>{const j=await r.json().catch(()=>({}));if(r.status===401){login();return false}if(!r.ok){toast(j.error||'No se ha podido enviar');return false}apply(j);return true}).catch(()=>{toast('No se ha podido enviar. Revisa la conexión.');return false})}
+function saveTeam(){return fetch('/api/plataforma/previsiones/'+encodeURIComponent(id),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(R)}).then(r=>{if(r.status===401){login();return false}if(!r.ok)throw 0;return true}).catch(()=>{toast('No se ha podido guardar.');return false})}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-tab],[data-sc],#ok');if(!b)return;
  if(b.dataset.tab){tab=+b.dataset.tab;scene=null;render();return}
- if(b.dataset.sc!=null){const i=+b.dataset.sc;scene=scene===i?null:i;const tx=$('tx').value,nm=$('nm').value;render();$('tx').value=tx;$('nm').value=nm;$('tx').focus();return}
- if(b.id==='ok'){const nm=$('nm').value.trim();if(!nm){$('nm').focus();toast('Pon tu nombre para aprobarlo');return}localStorage.setItem('mp-rev-name',nm);localStorage.setItem(SKEY,'Aprobado por '+nm+' · '+now());const L=coms();L.push({w:nm,x:'Aprobado tal cual.',h:now(),tab});localStorage.setItem(KEY,JSON.stringify(L));render();toast('¡Gracias! Alba recibe el aviso.')}});
-document.addEventListener('submit',e=>{if(e.target.id!=='f')return;e.preventDefault();const nm=$('nm').value.trim(),tx=$('tx').value.trim();if(!nm||!tx)return;
- localStorage.setItem('mp-rev-name',nm);const at=$('atsc');const L=coms();L.push({w:nm,x:tx,h:now(),tab,sc:at&&at.checked?scene:null});localStorage.setItem(KEY,JSON.stringify(L));scene=null;render();toast('Comentario enviado. Alba lo recibe al momento.')});
-render();
+ if(b.dataset.sc!=null){const i=+b.dataset.sc;scene=scene===i?null:i;const tx=$('tx').value;render();$('tx').value=tx;$('tx').focus();return}
+ if(b.id==='ok'){b.disabled=true;send({accion:'rev-aprobar',entregable:id,tab}).then(ok=>{render();if(ok)toast('¡Gracias! Alba recibe el aviso.')})}});
+document.addEventListener('submit',e=>{if(e.target.id!=='f')return;e.preventDefault();const tx=$('tx').value.trim();if(!tx)return;const at=$('atsc');const sc=at&&at.checked?scene:null;
+ if(isCli()){send({accion:'rev-comentar',entregable:id,texto:tx,tab,sc}).then(ok=>{if(ok){scene=null;render();toast('Comentario enviado. Alba lo recibe al momento.')}});return}
+ const n=new Date();(R.coms||(R.coms=[])).push({w:'Mrs. Pink',x:tx,h:n.getDate()+' '+['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][n.getMonth()]+', '+String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0'),tab,sc});
+ saveTeam().then(ok=>{if(ok){scene=null;render();toast('Respuesta guardada. El cliente la ve en esta página.')}})});
+if(!id){miss('Este enlace no existe');return}
+$('app').innerHTML='<div class="miss"><p class="lead">Cargando…</p></div>';
+fetch('/api/plataforma',{cache:'no-store'}).then(r=>{if(r.status===401){login();throw 'login'}if(!r.ok)throw 0;return r.json()}).then(j=>{if(!apply(j)){miss('Este enlace no existe o no es de tu cuenta');return}render()}).catch(e=>{if(e!=='login')miss('No se ha podido cargar. Recarga la página.')});
 })();
 </script>
 </body>
