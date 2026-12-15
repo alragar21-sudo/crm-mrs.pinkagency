@@ -414,6 +414,11 @@ body.portal .side{background:linear-gradient(180deg,#30150E,#1E0E0A)}
 .pv.sm.pvv .play{display:none}
 .pv.sm.pvr{grid-template-columns:repeat(3,1fr)}.pv.sm.pvr .po{aspect-ratio:16/10;padding:6px}.pv.sm.pvr .po b{font-size:10px}.pv.sm.pvr .po .ty{font-size:8.5px}
 .pv.sm.pvv .sc{aspect-ratio:3/5}
+
+.dgrp{display:flex;flex-direction:column;gap:8px}.dgrp+.dgrp{margin-top:14px}
+.dlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.dl{display:flex;flex-direction:column;gap:3px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);text-decoration:none;color:inherit}
+.dl:hover{box-shadow:0 6px 18px rgba(48,21,14,.1)}.dl .dk{font-size:11.5px;font-weight:600;color:var(--mano)}.dl{min-width:0}.dl b{font-size:14.5px;font-weight:600;white-space:normal;overflow-wrap:break-word}.dl small{font-size:12px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -625,6 +630,27 @@ function openRev(i){const t=T[i],v=VIS[t.vis],P=S.mode==='portal';
  <textarea id="rcm" placeholder="${P?'Déjanos tu comentario: «en la escena 3 prefiero los paneles blancos»':'Responde al cliente'}" aria-label="Comentario"></textarea><button class="btn sm sec" data-rsend="${t.i}" style="align-self:flex-start">Enviar comentario</button>`;
  const foot=t.s==='aprobar'?`<button class="btn" data-rok="${t.i}">Aprobar</button><button class="btn sec" data-rch="${t.i}">Pedir cambios</button>`:t.s==='hecha'?'<span class="note">Aprobado</span>':'<span class="note">Todavía en preparación: podéis comentarlo igualmente</span>';
  side(esc(v.t),body,foot)}
+/* Entregables reales de cada cliente (artefactos de Claude de la cuenta de Alba) */
+const DOCS={nuc:[
+ ['Estrategia','NUC · Estrategia de marketing 360 (2026-2027)','Documento','https://claude.ai/artifact/S9i17eWv5r6LChELJJyEWL','29 sep'],
+ ['Marca','Manual de identidad corporativa','Documento','https://claude.ai/artifact/TxJRqCGfgYsCrUUo5jMMXC','20 oct'],
+ ['Marca','NUC Brandbook','Página','https://claude.ai/artifact/Rudh4zP29KNKMfbdQPZoQc','14 nov'],
+ ['Marca','Logo NUC components','Página','https://claude.ai/artifact/2M9YK1KezSZazhT8q4NFaa','6 nov'],
+ ['Marca','Sistema de diseño NUC','Design system','https://claude.ai/artifact/CV7rPt14Hr2yLJ8K8tcr8t','6 oct'],
+ ['Web','Landing VSL con vídeo de 1:53','Landing','https://claude.ai/artifact/1CHomEGNcovxYq3Lk1aSam','9 dic'],
+ ['Web','Landing Noche V2','Landing','https://claude.ai/artifact/ReyuVSbbwvZ99xKa3ikJ3n','1 dic'],
+ ['Web','Landing Noche','Landing','https://claude.ai/artifact/1sXFqZxKA5jCUVmqePgNGS','23 nov'],
+ ['Web','Landing editorial (manual V3/V4)','Landing','https://claude.ai/artifact/S5SckUwLMSnSKq6GQHQ7Uo','23 nov'],
+ ['Web','Landing opción B · Sensorial','Landing','https://claude.ai/artifact/KLj95a2RnWA8LG9dh2yWHo','23 nov'],
+ ['Web','Landing opción C · fondos oscuros','Landing','https://claude.ai/artifact/QjgfvdwTmco7D4hig1t4VE','23 nov'],
+ ['Web','NUC Landing B','Landing','https://claude.ai/artifact/6mNigRTwwWj6XD67U2oh8V','21 oct'],
+ ['Web','NUC Landing','Landing','https://claude.ai/artifact/W9BdzWR2wWDDyFB8oTVG51','20 oct'],
+ ['Reunión','Grabación de la última reunión','Vídeo','https://fathom.video/calls/925163120','dic']
+]};
+function docsHTML(c){const D=DOCS[c.id]||[];if(!D.length)return '<div class="empty">Aún no hay entregables.</div>';
+ const g=[...new Set(D.map(d=>d[0]))];
+ return g.map(k=>`<div class="dgrp"><div class="eb">${esc(k)}</div><div class="dlist">${D.filter(d=>d[0]===k).map(d=>`<a class="dl" href="${d[3]}" target="_blank" rel="noopener"><span class="dk">${esc(d[2])}</span><b>${esc(d[1])}</b><small>${esc(d[4])}</small></a>`).join('')}</div></div>`).join('')}
+function pDocs(c){return `${pHead('Entregables','Todo lo que hemos','hecho')}<p class="note">Estrategia, marca, webs y grabaciones de ${esc(c.short)}, en un solo sitio.</p><section class="panel">${docsHTML(c)}</section>`}
 const EXTRA={
  nuc:{meet:null,mem:[['Contacto','Carlos y Juan. En LinkedIn, Alba y Juan ya son administradores.'],['Riesgo','Vender humo con renders: por eso la campaña espera al prototipo Modelo 0-1 de febrero.'],['Evitar','Decir "prefabricada". Renders sin etiquetar. Imágenes que sugieran casas de madera. Más de un WhatsApp sin respuesta seguido.']],
   autom:[['Informe semanal de Meta y GHL','Ads','Cada lunes desde el lanzamiento de febrero','rev'],['Calendario orgánico de la semana','CM','Cada viernes','rev'],['Responder dudas frecuentes en WhatsApp','CRM','Cuando entra un lead','rev']],
@@ -752,7 +778,7 @@ function vCliente(){const c=CBY[S.cli],ts=T.filter(t=>t.c===c.id),ok=c.integ.fil
  return `<div><div class="upd">Actualizado a las 8:00 · se reordena solo cada día</div>
  <div class="ctop" style="margin-top:8px"><span class="av lg" style="background:${c.bg};color:${c.fg}">${esc(c.short)}</span><div><h1>${esc(c.name)}</h1><div class="note" style="font-size:14px">Manager: Alba · ${esc(c.sector)}${c.ejemplo?' · cliente de ejemplo':''}</div></div></div>
  <div class="oneline"><span class="sem ${health(c)[0]}" style="margin:0"><i></i>${health(c)[1]}</span><span>${esc(F1[c.id]||'')}</span></div><div style="margin-top:12px"><span class="meet ${c.meet?'':'none'}">${c.meet?'Próxima reunión · '+esc(c.meet):'Sin reunión programada'}</span></div></div>
- <div class="btnrow"><button class="btn" data-madres="${c.id}">Tareas madre</button><button class="btn sec" id="plan">+ Claude</button><button class="btn sec" data-pn="ctx">Contexto inicial</button><button class="btn sec" data-pn="min">Minutas</button><button class="btn sec" data-pn="mem">Memoria</button><button class="btn sec" data-pn="conex">Conexiones</button><button class="btn sec" data-pn="estado">Estado del cliente</button><a class="btn sec" href="#informes" data-r="${c.id}">Informe ↗</a></div>
+ <div class="btnrow"><button class="btn" data-madres="${c.id}">Tareas madre</button><button class="btn sec" id="plan">+ Claude</button><button class="btn sec" data-pn="ctx">Contexto inicial</button><button class="btn sec" data-pn="min">Minutas</button><button class="btn sec" data-pn="docs">Entregables</button><button class="btn sec" data-pn="mem">Memoria</button><button class="btn sec" data-pn="conex">Conexiones</button><button class="btn sec" data-pn="estado">Estado del cliente</button><a class="btn sec" href="#informes" data-r="${c.id}">Informe ↗</a></div>
  <div class="vk"><div class="vc hot"><small>${avg!=null?'Avance medio de objetivos':'Próximo hito'}</small><div class="row"><b class="num">${avg!=null?Math.round(avg)+' %':days(...nx[2])+' días'}</b>${avg!=null?ring(avg,64,'#EEABC5'):ring(Math.max(5,100-days(...nx[2])/30*100),64,'#EEABC5',nx[1].split(' ').slice(0,2).join(' '))}</div><span class="sub">${avg!=null?pr.length+' objetivos medidos':esc(nx[0])}</span></div>
  <div class="vc"><small>Tareas</small><div class="row"><b class="num">${ts.length}</b><span class="dl ${ts.some(needs)?'down':'up'}">${ts.filter(needs).length} te necesitan</span></div>${stack(tp)}${legend(tp.filter(p=>p[1]))}</div>
  <div class="vc"><small>Conexiones</small><div class="row"><b class="num">${ok}/${c.integ.length}</b>${ring(ok/c.integ.length*100,64,'var(--ok)')}</div><span class="sub">${c.integ.some(i=>i[3]==='err')?'Hay una con error':ok===c.integ.length?'Todo sincronizado':'Faltan '+(c.integ.length-ok)+' por conectar'}</span></div>
@@ -783,6 +809,7 @@ function openT(i){const t=T[i],c=CBY[t.c],sm=t.sum?SUMS[t.sum]:null;const con=c.
  side(esc(t.t),body,foot);
  $('tdate').addEventListener('change',e=>{const [y,m,d]=e.target.value.split('-').map(Number);if(!y)return;t.d=new Date(y,m-1,d);t.reg.push(['Fecha cambiada a '+d+' '+MN[m-1],'ahora']);render();toast('Fecha cambiada')})}
 function openPanel(k,cid){const c=CBY[cid];let b='',ti='';
+ if(k==='docs'){side('Entregables · '+esc(c.name),docsHTML(c),'');return}
  if(k==='mem'){ti='Memoria';b=`<div>${c.mem.map(m=>`<div class="kv2"><span>${esc(m[0].toUpperCase())}</span><div>${esc(m[1])}</div></div>`).join('')}</div>
   <div class="sec">CEREBRO</div>${c.brain.map(g=>`<div><div class="note" style="font-weight:600">${esc(g[0])}</div><ul class="mem" style="margin-top:6px">${g[1].map(m=>`<li>${esc(m[0])}<small>${esc(m[1])}</small></li>`).join('')}</ul></div>`).join('')}
   <form class="addmem" id="memf"><input id="memi" placeholder="Añade algo que Claude deba recordar" aria-label="Nuevo recuerdo"><button class="btn sm">Guardar</button></form>
@@ -807,7 +834,7 @@ function render(){const v=$('view');const P=S.mode==='portal';document.body.clas
  $('nav').innerHTML=P?PNAV.map(p=>`<a href="#p-${p[0]}" aria-current="${S.view===p[0]?'page':'false'}">${ico(p[2])}${p[1]}</a>`).join(''):AN.map(p=>`<a href="#${p[0]}" aria-current="${S.view===p[0]?'page':'false'}">${ico(p[2])}${p[1]}${p[3]?`<span class="bd">${p[3]}</span>`:''}</a>`).join('')+`<a href="#crm" aria-current="${S.view==='crm'?'page':'false'}">${ico('crm')}CRM</a>`;
  $('pcli').innerHTML=C.map(c=>`<option value="${c.id}" ${c.id===S.pcli?'selected':''}>${esc(c.name)}</option>`).join('');
  $('whome').innerHTML=P?`<span class="pulse"></span>Así ve el portal ${esc(CBY[S.pcli].name)}.<br>Solo ve lo suyo y nada interno.`:'<span class="pulse"></span>Alba · Manager<br>Repasan cada cliente a las 8:00. Funcionan con Claude.';
- if(P){const c=CBY[S.pcli];v.innerHTML={inicio:pInicio,tareas:pTareas,evolucion:pEvol,estrategia:pEstr,minutas:pMin,reuniones:pReun,pagos:pPagos,accesos:pAcc,crm:pCrm}[S.view](c);if(S.view==='evolucion')drawChart();return}
+ if(P){const c=CBY[S.pcli];v.innerHTML={inicio:pInicio,tareas:pTareas,evolucion:pEvol,estrategia:pEstr,minutas:pMin,entregables:pDocs,reuniones:pReun,pagos:pPagos,accesos:pAcc,crm:pCrm}[S.view](c);if(S.view==='evolucion')drawChart();return}
  $('team').innerHTML=AREAS.map(a=>{const n=T.filter(t=>t.a===a&&t.s==='curso').length;return `<div class="tm">${agav(a,'md')}<span><b>${ag(a)[0]}</b> · ${esc(a)}</span>${n?'<i>trabajando</i>':''}</div>`}).join('');
  $('clist').innerHTML=C.map(c=>{const n=T.filter(t=>t.c===c.id&&needs(t)).length;return `<a href="#c-${c.id}" aria-current="${S.view==='cliente'&&S.cli===c.id?'page':'false'}"><span class="av sm" style="background:${c.bg};color:${c.fg}">${esc(c.short)}</span>${esc(c.name)}${n?`<span class="n">${n}</span>`:''}</a>`}).join('');
  v.innerHTML=S.view==='tablero'?vTablero():S.view==='cliente'?vCliente():S.view==='facturacion'?vFact():S.view==='accesos'?vAccAg():S.view==='mails'?vMails():S.view==='avisos'?vAvisos():S.view==='crm'?crmFrame('CRM de la agencia · demo'):vInformes();
@@ -867,7 +894,7 @@ function vAvisos(){const list=AV.filter(a=>!S.unread||!a.r),late2=T.filter(late)
 
 /* ---------- Portal del cliente ---------- */
 const PST2={toca:'En preparación',aprobar:'Para que lo revises',curso:'En marcha',pendiente:'Programada',hecha:'Hecha'};
-const PNAV=[['inicio','Inicio','home'],['tareas','Tareas de la semana','task'],['evolucion','Evolución','evo'],['estrategia','Estrategia y objetivos','star'],['minutas','Minutas','doc'],['reuniones','Reuniones','cal'],['pagos','Pagos','fact'],['accesos','Accesos','acc'],['crm','Su CRM','crm']];
+const PNAV=[['inicio','Inicio','home'],['tareas','Tareas de la semana','task'],['evolucion','Evolución','evo'],['estrategia','Estrategia y objetivos','star'],['minutas','Minutas','doc'],['entregables','Entregables','star'],['reuniones','Reuniones','cal'],['pagos','Pagos','fact'],['accesos','Accesos','acc'],['crm','Su CRM','crm']];
 function pHead(eb,h1,m){return `<div class="head"><div><div class="eb">${eb}</div><h1>${h1} <span class="m">${m}</span></h1></div></div>`}
 function pInicio(c){const h=health(c),[o,d]=nextHito(c),ts=T.filter(t=>t.c===c.id),wk=ts.filter(t=>t.s!=='hecha'||dayN(t)>=-7),N=NEED[c.id]||[];
  const parts=['curso','aprobar','pendiente','hecha'].map(s=>[PST2[s],ts.filter(t=>t.s===s||(s==='curso'&&t.s==='toca')).length,SC[s]]);
