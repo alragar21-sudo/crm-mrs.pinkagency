@@ -270,7 +270,7 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .tk2 .top{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .st{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600}
 .st::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
-.st.pendiente{color:var(--muted)}.st.curso{color:light-dark(#B83A78,#EEABC5)}.st.aprobar{color:var(--warn)}.st.toca{color:var(--bad)}.st.hecha{color:var(--ok)}
+.st.pendiente{color:var(--muted)}.st.curso{color:light-dark(#B83A78,#EEABC5)}.st.aprobar{color:var(--warn)}.st.cliente{color:light-dark(#2E6E7A,#8CC7D1)}.st.toca{color:var(--bad)}.st.hecha{color:var(--ok)}
 .dchip{font-size:12px;border:1px solid var(--line2);border-radius:8px;padding:2px 8px;white-space:nowrap;color:var(--muted)}
 .dchip.late{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 40%,transparent)}
 .tk2 b{font-weight:600;font-size:14.5px;line-height:1.3}
@@ -420,6 +420,31 @@ body.portal .side{background:linear-gradient(180deg,#30150E,#1E0E0A)}
 .dlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
 .dl{display:flex;flex-direction:column;gap:3px;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface);text-decoration:none;color:inherit}
 .dl:hover{box-shadow:0 6px 18px rgba(48,21,14,.1)}.dl .dk{font-size:11.5px;font-weight:600;color:var(--mano)}.dl{min-width:0}.dl b{font-size:14.5px;font-weight:600;white-space:normal;overflow-wrap:break-word}.dl small{font-size:12px;color:var(--muted)}
+
+/* Por aprobar */
+.apz{gap:10px}.aplist{display:flex;flex-direction:column}
+.apr2{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 2px;border-top:1px solid var(--line)}
+.apr2:first-child{border-top:0}.apdot{width:10px;height:10px;border-radius:50%;background:var(--warn)}.apdot.nw{background:var(--rosa)}
+.apt{all:unset;cursor:pointer;min-width:0}.apt b{display:block;font-size:14.5px;font-weight:600}.apt small{display:inline-flex;align-items:center;gap:5px;color:var(--muted);font-size:12.5px;flex-wrap:wrap}
+.apt:focus-visible{outline:2px solid var(--mano);outline-offset:3px;border-radius:6px}
+.apr2 .bt{display:flex;gap:6px}.av.xs{width:18px;height:18px}
+/* Ficha de tarea */
+.tacts{display:flex;gap:6px;flex-wrap:wrap;padding-bottom:12px;border-bottom:1px solid var(--line)}.tacts .btn{padding:6px 11px;font-size:13px;min-height:34px}
+.drawer .out{max-height:240px;overflow:auto;flex:none}
+.tacts{align-items:center}.drawer .db>*{flex-shrink:0}
+.tacts .btn[aria-pressed=true]{background:light-dark(#DCEBED,#20393D);color:light-dark(#2E6E7A,#8CC7D1);border-color:transparent}
+.tmeta{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13.5px}
+.orig{display:flex;gap:12px;align-items:flex-start;border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--surface)}
+.orig .oi{flex:none;font-size:11.5px;font-weight:700;color:var(--mano);background:var(--rosasoft);border-radius:999px;padding:3px 9px}
+.orig b{display:block;font-size:14.5px}.orig small{color:var(--muted);font-size:12.5px}.orig a{color:var(--mano)}
+.chat{display:flex;flex-direction:column;gap:8px}
+.msg{display:flex;flex-direction:column;gap:2px;max-width:88%;padding:9px 12px;border-radius:14px;font-size:14px;background:var(--surface);border:1px solid var(--line)}
+.msg b{font-size:12px}.msg small{font-size:11px;color:var(--muted)}
+.msg.me{align-self:flex-end;background:var(--rosasoft);border-color:transparent}
+.msg.cl{align-self:flex-start}.msg.cli{align-self:flex-start;background:light-dark(#DCEBED,#20393D);border-color:transparent}
+.msg.sys{align-self:center;background:transparent;border:0;padding:2px 6px;color:var(--muted);font-size:12.5px;text-align:center;max-width:100%}
+.cinfo{border:1px solid var(--line);border-radius:14px;padding:10px 14px;background:var(--surface)}
+.cinfo summary{cursor:pointer;font-weight:600;font-size:14px}.cinfo[open] summary{margin-bottom:4px}
 </style>
 </head>
 <body>
@@ -448,7 +473,7 @@ const fmt=n=>n.toLocaleString('es-ES',{maximumFractionDigits:n<10?1:0});
 const $=id=>document.getElementById(id);
 const toast=t=>{const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.h);toast.h=setTimeout(()=>e.hidden=true,2200)};
 let seed=7;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
-const SC={pendiente:'light-dark(#C9BFB0,#5A4339)',curso:'#E492B4',aprobar:'light-dark(#C98A1E,#E2B566)',hecha:'light-dark(#530F0E,#F6DCE6)'};
+const SC={pendiente:'light-dark(#C9BFB0,#5A4339)',curso:'#E492B4',aprobar:'light-dark(#C98A1E,#E2B566)',cliente:'light-dark(#2E6E7A,#8CC7D1)',hecha:'light-dark(#530F0E,#F6DCE6)'};
 function spark(a,col){const mx=Math.max(...a),mn=Math.min(...a),n=a.length,W=120,H=40;const p=a.map((v,i)=>[i*W/(n-1),H-3-(v-mn)/((mx-mn)||1)*(H-8)]);
  return `<svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,${H} ${p.map(q=>q.join(',')).join(' ')} ${W},${H}" fill="${col||'var(--serie)'}" opacity=".1"/><polyline points="${p.map(q=>q.join(',')).join(' ')}" fill="none" stroke="${col||'var(--serie)'}" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>`}
 function ring(pct,size,col,txt){const r=size/2-6,c=2*Math.PI*r,v=Math.max(0,Math.min(100,pct));
@@ -624,13 +649,13 @@ function prev(k,big){const v=VIS[k];if(!v)return'';const cls='pv '+(big?'big':'s
  if(k==='web')return `<div class="${cls} pvw" role="img" aria-label="${esc(v.t)}"><div class="wb"><i></i><i></i><i></i><span>nuc · landing</span></div><div class="wh"><div><small>NUC components</small><b>Tu casa, pieza a pieza</b><span class="wbt">Estudio de viabilidad gratis</span></div><div class="wf"><span></span><span></span><span></span><em>Enviar</em></div></div></div>`;
  return''}
 function openRev(i){const t=T[i],v=VIS[t.vis],P=S.mode==='portal';
- const body=`<div class="tools"><span class="st ${t.s==='toca'?'curso':t.s}">${P?PST2[t.s]:ST[t.s]}</span><span class="pill">${esc(v.k)}</span><span class="dchip">${dlabel(t.d)}</span></div>
+ const body=`<div class="tools"><span class="st ${P&&(t.s==='toca'||t.s==='aprobar')?'curso':t.s}">${P?PST2[t.s]:ST[t.s]}</span><span class="pill">${esc(v.k)}</span><span class="dchip">${dlabel(t.d)}</span></div>
  ${prev(t.vis,1)}
  ${{video:'nuc-video',rrss:'nuc-enero',linkedin:'nuc-enero',web:'nuc-landing-vsl'}[t.vis]?`<a class="btn sm sec" href="/r/${{video:'nuc-video',rrss:'nuc-enero',linkedin:'nuc-enero',web:'nuc-landing-vsl'}[t.vis]}" target="_blank" rel="noopener" style="align-self:flex-start">Abrir página de revisión</a>`:''}
  <div class="sec">QUÉ HEMOS CAMBIADO</div><ul class="chg">${v.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>
  <div class="sec">COMENTARIOS · ${t.coms.length}</div><div class="coms">${t.coms.length?t.coms.map(c=>`<div class="com ${c[0]==='Mrs. Pink'?'mp':''}"><b>${esc(c[0])}</b><span>${esc(c[1])}</span><small>${esc(c[2])}</small></div>`).join(''):'<div class="empty">Aún no hay comentarios.</div>'}</div>
  <textarea id="rcm" placeholder="${P?'Déjanos tu comentario: «en la escena 3 prefiero los paneles blancos»':'Responde al cliente'}" aria-label="Comentario"></textarea><button class="btn sm sec" data-rsend="${t.i}" style="align-self:flex-start">Enviar comentario</button>`;
- const foot=t.s==='aprobar'?`<button class="btn" data-rok="${t.i}">Aprobar</button><button class="btn sec" data-rch="${t.i}">Pedir cambios</button>`:t.s==='hecha'?'<span class="note">Aprobado</span>':'<span class="note">Todavía en preparación: podéis comentarlo igualmente</span>';
+ const foot=(P?t.s==='cliente':(t.s==='cliente'||t.s==='aprobar'))?`<button class="btn" data-rok="${t.i}">Aprobar</button><button class="btn sec" data-rch="${t.i}">Pedir cambios</button>`:t.s==='hecha'?'<span class="note">Aprobado</span>':'<span class="note">Todavía en preparación: podéis comentarlo igualmente</span>';
  side(esc(v.t),body,foot)}
 /* Entregables reales de cada cliente (artefactos de Claude de la cuenta de Alba) */
 function docsHTML(c){const R=(window.MP_REV||{})[c.id],D=R?R.items:[];if(!D.length)return '<div class="empty">Aún no hay entregables.</div>';
@@ -669,8 +694,8 @@ const avsvg=(n,bg)=>{const L=LOOK[n]||LOOK.Claude,h=L.h,sk=L.sk;let back='',fron
  const ear=L.ear?`<circle cx="11.6" cy="25.5" r="1.1" fill="#E3B55A"/><circle cx="28.4" cy="25.5" r="1.1" fill="#E3B55A"/>`:'';
  return `<svg viewBox="0 0 40 40" aria-hidden="true" style="width:100%;height:100%;display:block"><rect width="40" height="40" fill="${bg}"/>${back}<path d="M7 40Q8 31 20 31Q32 31 33 40Z" fill="${L.top}"/><rect x="17.5" y="27" width="5" height="5" fill="${sk}"/><ellipse cx="20" cy="21" rx="8.6" ry="9.6" fill="${sk}"/>${front}<circle cx="16.4" cy="22" r="1.05" fill="#30150E"/><circle cx="23.6" cy="22" r="1.05" fill="#30150E"/><circle cx="14.6" cy="25" r="1.5" fill="#E492B4" opacity=".55"/><circle cx="25.4" cy="25" r="1.5" fill="#E492B4" opacity=".55"/><path d="M17.8 26.3Q20 28.2 22.2 26.3" fill="none" stroke="#530F0E" stroke-width=".9" stroke-linecap="round"/>${gl}${ear}</svg>`};
 const agav=(a,cls)=>{const g=ag(a);return `<span class="av ${cls||'sm'}" title="${g[0]}" style="background:${g[1]};border-radius:50%;overflow:hidden;padding:0">${avsvg(g[0],g[1])}</span>`};
-const ST={toca:'Te toca',aprobar:'Para aprobar',curso:'Agente trabajando',pendiente:'Pendiente',hecha:'Hecha'};
-const STORD=['toca','aprobar','curso','pendiente','hecha'];
+const ST={toca:'Te toca',aprobar:'Para aprobar',cliente:'Espera del cliente',curso:'Agente trabajando',pendiente:'Pendiente',hecha:'Hecha'};
+const STORD=['toca','aprobar','cliente','curso','pendiente','hecha'];
 const dd=(n)=>{const d=new Date(TODAY);d.setDate(d.getDate()+n);return d};
 const PREG=`Preguntas que solo puede responder NUC, sacadas de la estrategia 360:
 
@@ -692,8 +717,8 @@ const SUMS={
 };
 // c, t, area, st, día (desde hoy), pasos hechos, permiso, nueva, sum, out
 const T=[
- ['nuc','Vídeo promocional de 40 s: cambios de imagen','Diseño','aprobar',0,2,'apr',0,'video','',[['Mrs. Pink','Os dejamos la versión 2 con los 5 cambios de imagen que hablamos. La fábrica la ajustaremos con vuestras fotos de referencia.','hoy, 10:20']],'video'],
- ['nuc','Contenido de enero: carruseles y reels','CM','aprobar',1,2,'apr',0,'rrss','',[],'rrss'],
+ ['nuc','Vídeo promocional de 40 s: cambios de imagen','Diseño','cliente',0,2,'apr',0,'video','',[['Mrs. Pink','Os dejamos la versión 2 con los 5 cambios de imagen que hablamos. La fábrica la ajustaremos con vuestras fotos de referencia.','hoy, 10:20']],'video'],
+ ['nuc','Contenido de enero: carruseles y reels','CM','cliente',1,2,'apr',0,'rrss','',[],'rrss'],
  ['nuc','Arreglar el formulario de la landing que llega a spam','Web','curso',1,1,'auto',0,'web','',[],'web'],
  ['nuc','Adaptar el contenido de enero a LinkedIn','CM','pendiente',3,0,'apr',1,null,'',[],'linkedin'],
  ['nuc','Narrativa de la VSL: espera la decisión de NUC','Estrategia','toca',2,1,'apr',0,'vsl',''],
@@ -712,6 +737,9 @@ const T=[
  ['lumen','Ideas para 4 casos de portfolio','Diseño','hecha',-3,3,'auto',0,null,'4 casos propuestos con antes y después, plano y presupuesto orientativo.'],
  ['lumen','Nuevas palabras clave negativas en Google Ads','Ads','pendiente',5,0,'apr',1,null,'']
 ].map((r,i)=>({i,c:r[0],t:r[1],a:r[2],s:r[3],d:dd(r[4]),p:r[5],k:r[6],nueva:!!r[7],sum:r[8],out:r[9],coms:r[10]||[],vis:r[11]||null,reg:[[r[7]?'Propuesta por Olivia, agente de Estrategia, desde los objetivos':'Creada por Olivia, agente de Estrategia','hace '+(2+i%3)+' días']]}));
+/* De dónde sale cada tarea: de una reunión (minuta) o de una tarea padre */
+const ORIG=[['r'],['r'],['r'],['p','Lanzamiento en LinkedIn'],['r'],['r'],['r'],['r'],['p','Configurar el CRM y WhatsApp'],['r'],['r'],['p','Lanzamiento en Meta de febrero'],['p','Seguimiento de campañas'],['p','Gestión de reseñas'],['p','Seguimiento de campañas'],['p','Parrilla mensual de redes'],['r'],['p','Casos de portfolio'],['p','Seguimiento de campañas']];
+T.forEach(t=>{t.o=ORIG[t.i]||['p','Tareas del mes'];t.chat=t.chat||[]});
 const dayN=t=>Math.round((t.d-TODAY)/864e5);
 const late=t=>dayN(t)<0&&t.s!=='hecha';
 const needs=t=>t.s==='aprobar'||t.s==='toca';
@@ -734,8 +762,11 @@ function boardHTML(list,showC){const vis=list.filter(t=>inDay(t)&&(!S.only||need
  return `<div class="bw ${S.cmp?'compact':''}"><div class="board area" style="--n:${cols.length}">${cols.map(([h,ts])=>`<div class="col"><div class="colh"><b style="display:flex;align-items:center;gap:8px">${S.grp==='area'?agav(h)+esc(h)+' · '+ag(h)[0]:esc(h)}</b><span>${ts.length}</span></div>${ts.length?ts.sort((a,b)=>STORD.indexOf(a.s)-STORD.indexOf(b.s)).map(t=>tcard(t,showC)).join(''):'<div class="empty">Nada este día</div>'}</div>`).join('')}</div></div>`}
 function controls(list){const n=list.length,m=list.filter(needs).length;
  return `<div class="topr"><div class="tools"><span class="note">Agrupar por</span><div class="seg" role="group" aria-label="Agrupar"><button data-grp="area" aria-pressed="${S.grp==='area'}">Área</button><button data-grp="estado" aria-pressed="${S.grp==='estado'}">Estado</button></div><div class="seg" role="group" aria-label="Detalle de las tarjetas"><button data-cmp="1" aria-pressed="${S.cmp}">Resumida</button><button data-cmp="0" aria-pressed="${!S.cmp}">Detallada</button></div></div>
- <div class="seg" role="group" aria-label="Qué ver"><button data-only="0" aria-pressed="${!S.only}">Todo · ${n}</button><button data-only="1" aria-pressed="${S.only}">Solo lo que me necesita · ${m}</button></div></div>`}
-function banners(list){const L=list.filter(late),N=list.filter(t=>t.nueva);let h='';
+ </div>`}
+const isApr=t=>t.s==='aprobar'||t.nueva;
+function porAprobar(list,showC){const L=list.filter(isApr).sort((a,b)=>(a.nueva?1:0)-(b.nueva?1:0));
+ return `<section class="panel apz"><div class="ph"><h2>Por aprobar</h2><span>${L.length?L.length+' esperan tu OK':'nada pendiente'}</span></div>${L.length?`<div class="aplist">${L.map(t=>{const c=CBY[t.c];return `<div class="apr2"><span class="apdot ${t.nueva?'nw':''}"></span><button class="apt" data-t="${t.i}"><b>${esc(t.t)}</b><small>${t.nueva?'Nueva · propuesta por Claude':'Claude ha terminado · revísalo'} · ${agav(t.a,'xs')}${ag(t.a)[0]}${showC?' · '+esc(c.name):''}</small></button><span class="bt">${t.nueva?`<button class="mini pri" data-new1="${t.i}">Aprobar</button>`:`<button class="mini" data-no="${t.i}">No aprobar</button><button class="mini pri" data-ok="${t.i}">Aprobar</button>`}</span></div>`}).join('')}</div>`:'<div class="empty">Todo aprobado. Cuando Claude termine algo o proponga una tarea, aparecerá aquí.</div>'}</section>`}
+function banners(list){const L=list.filter(late),N=[];let h='';
  if(L.length)h+=`<div class="bn late"><span><b>${L.length} retrasada${L.length>1?'s':''}</b> · Claude tiene una propuesta para cada una</span><span class="acts"><button class="btn sec sm" data-day="ret">Ver</button><button class="btn sm" data-latefix="1">Aprobar todo</button></span></div>`;
  if(N.length)h+=`<div class="bn new"><span><b>Nuevas tareas · ${N.length} por aprobar</b> · Claude las ha propuesto desde los objetivos; lo que encaja en una tarea abierta lo suma ahí</span><span class="acts"><button class="btn sec sm" data-shownew="1">Ver</button><button class="btn sm" data-newok="1">Aprobar todo</button></span></div>`;
  return h}
@@ -749,18 +780,20 @@ function glance(){return `<section style="display:flex;flex-direction:column;gap
  <div><div class="hm"><span>Próximo hito · <b style="color:var(--fg)">${esc(o[0])}</b></span><span>${d>=0?d+' días':'pasado'}</span></div><div class="hb" role="img" aria-label="${d} días para ${esc(o[0])}"><i style="width:${pc}%"></i></div></div>
  <div class="gf"><span class="nd ${n?'':'z'}">${n}</span>te necesita${n===1?'':'n'}<span class="ags" title="Agentes trabajando">${ags.map(a=>agav(a)).join('')||'<span class="note">nadie trabajando</span>'}</span></div></a>`}).join('')}</div></section>`}
 function vTablero(){
- const parts=STORD.map(s=>[ST[s],T.filter(t=>t.s===s).length,{toca:'light-dark(#A3271F,#F29386)',aprobar:SC.aprobar,curso:SC.curso,pendiente:SC.pendiente,hecha:SC.hecha}[s]]);
+ const parts=STORD.map(s=>[ST[s],T.filter(t=>t.s===s).length,{toca:'light-dark(#A3271F,#F29386)',aprobar:SC.aprobar,cliente:SC.cliente,curso:SC.curso,pendiente:SC.pendiente,hecha:SC.hecha}[s]]);
  return `<div><div class="upd">Actualizado a las 8:00 · se reordena solo cada día</div><div class="head" style="margin-top:6px"><h1>Hoy · <span class="m">${fdate(TODAY)}</span></h1></div></div>
  ${glance()}
  ${controls(T)}
  <div class="tools"><button class="btn" data-madres="all">Tareas madre</button><button class="btn sec" id="plan">+ Claude</button><span class="live">Conectada con Claude</span><input class="srch" id="q" type="search" placeholder="Buscar tareas" value="${esc(S.q)}" aria-label="Buscar tareas"></div>
  ${banners(T)}
  <section class="panel" style="gap:10px;padding:14px 18px"><div class="ph"><h2 style="font-size:15px">Estado de hoy</h2><span>${T.length} tareas · ${T.filter(needs).length} te necesitan</span></div>${stack(parts,1)}${legend(parts)}</section>
- ${dayChips(T)}<p class="note">Para cambiar la fecha de una tarea, ábrela y elige otro día.</p>
- ${boardHTML(T,true)}`}
+ ${porAprobar(T,true)}
+ <div class="ph" style="margin-top:4px"><h2 style="font-size:17px">Kanban</h2><span class="note">Para cambiar la fecha de una tarea, ábrela y elige otro día</span></div>
+ ${dayChips(T.filter(t=>!isApr(t)))}
+ ${boardHTML(T.filter(t=>!isApr(t)),true)}`}
 function vCliente(){const c=CBY[S.cli],ts=T.filter(t=>t.c===c.id),ok=c.integ.filter(i=>i[3]==='ok').length;
  const pr=c.obj.filter(o=>o[4]!=null),avg=pr.length?pr.reduce((a,o)=>a+o[4],0)/pr.length:null,nx=c.obj[0];
- const tp=STORD.map(s=>[ST[s],ts.filter(t=>t.s===s).length,{toca:'light-dark(#A3271F,#F29386)',aprobar:SC.aprobar,curso:SC.curso,pendiente:SC.pendiente,hecha:SC.hecha}[s]]);
+ const tp=STORD.map(s=>[ST[s],ts.filter(t=>t.s===s).length,{toca:'light-dark(#A3271F,#F29386)',aprobar:SC.aprobar,cliente:SC.cliente,curso:SC.curso,pendiente:SC.pendiente,hecha:SC.hecha}[s]]);
  return `<div><div class="upd">Actualizado a las 8:00 · se reordena solo cada día</div>
  <div class="ctop" style="margin-top:8px"><span class="av lg" style="background:${c.bg};color:${c.fg}">${esc(c.short)}</span><div><h1>${esc(c.name)}</h1><div class="note" style="font-size:14px">Manager: Alba · ${esc(c.sector)}${c.ejemplo?' · cliente de ejemplo':''}</div></div></div>
  <div class="oneline"><span class="sem ${health(c)[0]}" style="margin:0"><i></i>${health(c)[1]}</span><span>${esc(F1[c.id]||'')}</span></div><div style="margin-top:12px"><span class="meet ${c.meet?'':'none'}">${c.meet?'Próxima reunión · '+esc(c.meet):'Sin reunión programada'}</span></div></div>
@@ -769,30 +802,35 @@ function vCliente(){const c=CBY[S.cli],ts=T.filter(t=>t.c===c.id),ok=c.integ.fil
  <div class="vc"><small>Tareas</small><div class="row"><b class="num">${ts.length}</b><span class="dl ${ts.some(needs)?'down':'up'}">${ts.filter(needs).length} te necesitan</span></div>${stack(tp)}${legend(tp.filter(p=>p[1]))}</div>
  <div class="vc"><small>Conexiones</small><div class="row"><b class="num">${ok}/${c.integ.length}</b>${ring(ok/c.integ.length*100,64,'var(--ok)')}</div><span class="sub">${c.integ.some(i=>i[3]==='err')?'Hay una con error':ok===c.integ.length?'Todo sincronizado':'Faltan '+(c.integ.length-ok)+' por conectar'}</span></div>
  <div class="vc"><small>Memoria</small><div class="row"><b class="num">${c.mem.length+c.brain.reduce((a,g)=>a+g[1].length,0)}</b><span class="dl up">${c.autom.length} automatizables</span></div><span class="sub">Lo que Claude lee antes de cada tarea de ${esc(c.name)}</span></div></div>
- ${controls(ts)}${banners(ts)}${dayChips(ts)}${boardHTML(ts,false)}`}
+ ${porAprobar(ts,false)}${controls(ts)}${banners(ts)}${dayChips(ts.filter(t=>!isApr(t)))}${boardHTML(ts.filter(t=>!isApr(t)),false)}`}
 
 /* ---------- Paneles laterales ---------- */
 function side(title,body,foot){$('dr').innerHTML=`<div class="scrim" data-x="1"></div><div class="drawer" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="dh"><div><h2>${title}</h2></div><button class="x" data-x="1" aria-label="Cerrar">×</button></div><div class="db">${body}</div>${foot?`<div class="df">${foot}</div>`:''}</div>`}
 function close(){$('dr').innerHTML=''}
-function openT(i){const t=T[i],c=CBY[t.c],sm=t.sum?SUMS[t.sum]:null;const con=c.integ.slice(0,3);
- const steps=['Leer la memoria del cliente','Hacer el trabajo',t.k==='apr'?'Enseñártelo antes de aplicar nada':'Guardarlo y avisarte'];
- const body=`<div class="note">Tarea madre: ${esc(c.name)} · ${esc(t.a)} ›</div>
- <div class="tools"><span class="st ${t.s}">${ST[t.s]}</span><span class="dchip ${late(t)?'late':''}">${dlabel(t.d)} · ${t.d.getDate()} ${MN[t.d.getMonth()]}</span>${t.nueva?'<span class="tg">Nueva · propuesta por Claude</span>':''}</div>
- <div class="sec">ASIGNADA A</div><div class="ppl"><span class="${t.s==='toca'?'on':''}">Alba</span><span class="${t.s!=='toca'?'on':''}" style="display:inline-flex;align-items:center;gap:6px">${agav(t.a)}${ag(t.a)[0]} · agente de ${esc(t.a)}</span><span>+ Añadir</span></div>
- <div class="sec">FECHA</div><div class="tools"><input class="sel" type="date" id="tdate" value="${t.d.getFullYear()}-${String(t.d.getMonth()+1).padStart(2,'0')}-${String(t.d.getDate()).padStart(2,'0')}" aria-label="Fecha"><span class="note">Los fines de semana pasan al lunes</span></div>
- <div class="sec">DÓNDE SE TRABAJA</div><div class="where">${con.map(g=>`<div><b>${esc(g[1])}</b><span class="pill ${{ok:'ok',por:'warn',err:'bad',no:''}[g[3]]}">${{ok:'Conectado',por:'Por conectar',err:'Error',no:'Sin conectar'}[g[3]]}</span><small>${esc(g[2])}</small></div>`).join('')}</div>
- ${t.vis?`<div class="sec">LO QUE VE EL CLIENTE</div><button class="pvbtn" data-rev="${t.i}">${prev(t.vis,1)}</button><div class="note">${t.coms.filter(c=>c[0]!=='Mrs. Pink').length} comentarios del cliente · <a href="#" data-rev="${t.i}">abrir revisión</a></div>`:''}
- <div class="sum"><div class="sec" style="margin:0">EN QUÉ ESTAMOS</div>${sm?`<div><b>Contexto:</b> ${esc(sm[0])}</div><div><b>Hecho:</b> ${esc(sm[1])}</div><div><b>Queda:</b> ${esc(sm[2])}</div><div><b>Siguiente:</b> ${esc(sm[3])}</div>`:`<div>${t.s==='hecha'?'Terminada.':t.s==='curso'?'Claude está con ello: ya ha leído la memoria del cliente.':'Aún sin empezar. Entra en la ronda de mañana a las 8:00, o ahora si la lanzas.'}</div>`}<small>Resumen de Claude · hoy</small></div>
- <div class="sec">DE DÓNDE SALE</div><div style="font-size:14.5px">${esc(t.reg[0][0])} · objetivo de ${esc(c.obj[0][0].toLowerCase())}</div>
- <div class="sec">PASOS · ${t.p}/3</div><ul class="steps">${steps.map((s,j)=>`<li class="${j<t.p?'ok':''}"><i>${j<t.p?'✓':''}</i><span>${s}</span></li>`).join('')}</ul>
- <div class="sec">PERMISO</div><div style="font-size:14.5px">${t.k==='apr'?'Pide tu aprobación antes de aplicar':'Se hace sola: es trabajo interno'}</div>
- ${t.out?`<div class="sec">RESULTADO</div><div class="out">${esc(t.out)}</div>`:''}
- <div class="sec">REGISTRO</div><div class="reg">${t.reg.map(r=>`<div>${esc(r[0])}<small>${esc(r[1])}</small></div>`).join('')}</div>
- <div class="sec">COMENTARIOS Y AVANCES</div><div class="cmt"><div class="seg" role="group" aria-label="Tipo de comentario" style="align-self:flex-start"><button data-ck="ind" aria-pressed="true">Indicación para Claude</button><button data-ck="av" aria-pressed="false">Comentar avance</button></div><textarea id="cmt" placeholder="Dile a Claude qué hacer: «sube el presupuesto solo en Meta»" aria-label="Comentario"></textarea><button class="btn sm" data-send="${t.i}" style="align-self:flex-start">Enviar</button></div>`;
- let foot='';if(t.s==='aprobar')foot=`<button class="btn" data-ok="${t.i}">Aprobar</button><button class="btn sec" data-no="${t.i}">No aprobar</button>`;
- if(t.s==='pendiente')foot=`<button class="btn" data-run="${t.i}">Lanzar ahora</button>`;
- if(t.s!=='hecha')foot+=`<button class="btn sec" data-done="${t.i}">✓ Finalizar · pasa a archivadas</button>`;
- side(esc(t.t),body,foot);
+function openT(i){const t=T[i],c=CBY[t.c],sm=t.sum?SUMS[t.sum]:null,con=c.integ;
+ const sib=t.o[0]==='p'?T.filter(x=>x.c===t.c&&x.i!==t.i&&x.o[0]==='p'&&x.o[1]===t.o[1]):[];
+ const mn=c.min&&c.min[0];
+ const orig=t.o[0]==='r'&&mn?`<div class="orig"><span class="oi">Reunión</span><div><b>Salió de la reunión «${esc(mn[1])}»</b><small>${esc(mn[0])} · <a href="#" data-pn="min" data-cid="${c.id}">ver minuta</a></small></div></div>`
+  :`<div class="orig"><span class="oi">Tarea padre</span><div><b>${esc(t.o[1])}</b><small>Esta es una tarea hija${sib.length?' · hermanas: '+sib.map(x=>`<a href="#" data-t="${x.i}">${esc(x.t)}</a>`).join(', '):''}</small></div></div>`;
+ const hist=t.reg.map(r=>({w:/^Indicación para Claude: /.test(r[0])?'Alba':/^Comentario del cliente/.test(r[0])?'Cliente':'Sistema',x:r[0].replace(/^Indicación para Claude: /,''),h:r[1]})).concat(t.chat);
+ const acts=t.s==='hecha'?'<span class="note">Tarea finalizada · el cliente la ve como hecha en su portal</span>'
+  :`${t.s==='aprobar'?`<button class="btn" data-ok="${t.i}">Aprobar</button>`:''}<button class="btn ${t.s==='aprobar'?'sec':''}" data-run="${t.i}">✦ Hacer tarea</button><button class="btn sec" data-wait="${t.i}" ${t.s==='cliente'?'aria-pressed="true"':''}>${t.s==='cliente'?'Esperando al cliente':'A espera del cliente'}</button><button class="btn sec" data-done="${t.i}">✓ Finalizar</button>`;
+ const body=`<div class="tacts">${acts}</div>
+ <div class="tmeta"><span class="st ${t.s}">${ST[t.s]}</span><input class="sel" type="date" id="tdate" value="${t.d.getFullYear()}-${String(t.d.getMonth()+1).padStart(2,'0')}-${String(t.d.getDate()).padStart(2,'0')}" aria-label="Fecha"><span style="display:inline-flex;align-items:center;gap:6px">${agav(t.a)}${ag(t.a)[0]} · ${esc(t.a)}</span>${t.nueva?'<span class="tg">Nueva · propuesta por Claude</span>':''}</div>
+ <div class="sec">DE DÓNDE SALE</div>${orig}
+ ${sm?`<div class="sum"><div><b>En qué estamos:</b> ${esc(sm[0])} ${esc(sm[1])}</div><div><b>Siguiente:</b> ${esc(sm[3])}</div></div>`:''}
+ ${t.vis?`<div class="sec">LO QUE VE EL CLIENTE</div><button class="pvbtn" data-rev="${t.i}">${prev(t.vis,1)}</button><div class="note">${t.coms.filter(x=>x[0]!=='Mrs. Pink').length} comentarios del cliente · <a href="#" data-rev="${t.i}">abrir revisión</a></div>`:''}
+ ${t.out?`<div class="sec">RESULTADO DE CLAUDE</div><div class="out">${esc(t.out)}</div>`:''}
+ <div class="sec">CHAT CON CLAUDE</div>
+ <div class="chat">${hist.map(m=>`<div class="msg ${m.w==='Alba'?'me':m.w==='Claude'?'cl':m.w==='Cliente'?'cli':'sys'}">${m.w==='Sistema'?'':`<b>${esc(m.w)}</b>`}<span>${esc(m.x)}</span><small>${esc(m.h)}</small></div>`).join('')}</div>
+ <div class="cmt"><textarea id="cmt" placeholder="Pídele algo a Claude: «escala la campaña de leads un 20 %»" aria-label="Mensaje para Claude"></textarea><button class="btn sm" data-send="${t.i}" style="align-self:flex-end">Enviar a Claude</button></div>
+ <details class="cinfo"><summary>Información del cliente · ${esc(c.name)}</summary>
+  <div class="sec">DÓNDE SE TRABAJA</div><div class="where">${con.map(g=>`<div><b>${esc(g[1])}</b><span class="pill ${{ok:'ok',por:'warn',err:'bad',no:''}[g[3]]}">${{ok:'Conectado',por:'Por conectar',err:'Error',no:'Sin conectar'}[g[3]]}</span><small>${esc(g[2])}</small></div>`).join('')}</div>
+  <div class="sec">OBJETIVO ACTUAL</div><div style="font-size:14px">${esc(nextHito(c)[0][0])} · ${esc(nextHito(c)[0][1])}</div>
+  <div class="sec">MEMORIA</div>${c.mem.map(m=>`<div class="kv2"><span>${esc(m[0].toUpperCase())}</span><div>${esc(m[1])}</div></div>`).join('')}
+  <div class="sec">PERMISO</div><div style="font-size:14px">${t.k==='apr'?'Pide tu aprobación antes de aplicar nada fuera':'Trabajo interno: se hace sola'}</div>
+ </details>`;
+ side(esc(t.t),body,'');
  $('tdate').addEventListener('change',e=>{const [y,m,d]=e.target.value.split('-').map(Number);if(!y)return;t.d=new Date(y,m-1,d);t.reg.push(['Fecha cambiada a '+d+' '+MN[m-1],'ahora']);render();toast('Fecha cambiada')})}
 function openPanel(k,cid){const c=CBY[cid];let b='',ti='';
  if(k==='docs'){side('Entregables · '+esc(c.name),docsHTML(c),'');return}
@@ -879,25 +917,25 @@ function vAvisos(){const list=AV.filter(a=>!S.unread||!a.r),late2=T.filter(late)
  ${late2.length?`<section class="panel"><div class="ph"><h2>Tareas retrasadas</h2><span>${late2.length}</span></div>${late2.map(t=>`<div class="r2"><span class="dot bad"></span><span>${esc(t.t)}</span><small>${esc(CBY[t.c].name)} · ${ag(t.a)[0]}</small></div>`).join('')}</section>`:''}`}
 
 /* ---------- Portal del cliente ---------- */
-const PST2={toca:'En preparación',aprobar:'Para que lo revises',curso:'En marcha',pendiente:'Programada',hecha:'Hecha'};
+const PST2={toca:'En preparación',aprobar:'En marcha',cliente:'Para que lo reviséis',curso:'En marcha',pendiente:'Programada',hecha:'Hecha'};
 const PNAV=[['inicio','Inicio','home'],['tareas','Tareas de la semana','task'],['evolucion','Evolución','evo'],['estrategia','Estrategia y objetivos','star'],['minutas','Minutas','doc'],['entregables','Entregables','star'],['reuniones','Reuniones','cal'],['pagos','Pagos','fact'],['accesos','Accesos','acc'],['crm','Su CRM','crm']];
 function pHead(eb,h1,m){return `<div class="head"><div><div class="eb">${eb}</div><h1>${h1} <span class="m">${m}</span></h1></div></div>`}
 function pInicio(c){const h=health(c),[o,d]=nextHito(c),ts=T.filter(t=>t.c===c.id),wk=ts.filter(t=>t.s!=='hecha'||dayN(t)>=-7),N=NEED[c.id]||[];
- const parts=['curso','aprobar','pendiente','hecha'].map(s=>[PST2[s],ts.filter(t=>t.s===s||(s==='curso'&&t.s==='toca')).length,SC[s]]);
+ const parts=['curso','cliente','pendiente','hecha'].map(s=>[PST2[s],ts.filter(t=>t.s===s||(s==='curso'&&(t.s==='toca'||t.s==='aprobar'))).length,SC[s]]);
  return `${pHead('Portal de '+esc(c.name),'Hola, equipo de',esc(c.short))}
  <section class="panel" style="flex-direction:row;align-items:center;gap:14px;flex-wrap:wrap"><span class="sem ${h[0]}" style="margin:0"><i></i>${h[0]==='v'?'Todo en marcha':h[0]==='a'?'Necesitamos algo de vosotros':'Hay algo que revisar'}</span><span style="font-size:15px">${esc(F1[c.id]||'')}</span></section>
  <div class="vk k3"><div class="vc hot"><small>Próximo hito</small><div class="row"><b class="num">${d} días</b>${ring(Math.max(5,100-d/60*100),64,'#EEABC5',o[1].split(' ').slice(0,2).join(' '))}</div><span class="sub">${esc(o[0])}</span></div>
  <div class="vc"><small>Tareas en curso</small><b class="num">${ts.filter(t=>t.s!=='hecha').length}</b>${stack(parts)}${legend(parts.filter(p=>p[1]))}</div>
- <div class="vc"><small>Para que lo reviséis</small><b class="num">${ts.filter(t=>t.s==='aprobar').length}</b><span class="sub">Lo tenéis en Tareas de la semana</span><a class="btn sm" href="#p-tareas" style="align-self:flex-start">Ver tareas</a></div></div>
+ <div class="vc"><small>Para que lo reviséis</small><b class="num">${ts.filter(t=>t.s==='cliente').length}</b><span class="sub">Lo tenéis en Tareas de la semana</span><a class="btn sm" href="#p-tareas" style="align-self:flex-start">Ver tareas</a></div></div>
  ${(()=>{const vs=ts.filter(t=>t.vis&&t.s!=='hecha');return vs.length?`<section class="panel"><div class="ph"><h2>Para ver y aprobar</h2><span>vídeo, redes y web</span></div><div class="pvgal">${vs.map(t=>`<button class="pvcard" data-rev="${t.i}">${prev(t.vis)}<b>${esc(VIS[t.vis].t)}</b><small>${PST2[t.s]}${t.coms.length?' · '+t.coms.length+' comentario'+(t.coms.length>1?'s':''):''}</small></button>`).join('')}</div></section>`:''})()}
  <section class="panel"><div class="ph"><h2>Lo que necesitamos de vosotros</h2><span>${N.length}</span></div>${N.length?N.map((n,i)=>`<div class="need"><span class="nn">${i+1}</span><span>${esc(n)}</span><button class="mini" data-needok="${i}">Ya está</button></div>`).join(''):'<div class="empty">Nada pendiente por vuestra parte.</div>'}</section>
  ${c.meet?`<section class="panel" style="flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap"><span><b>Próxima reunión</b> · ${esc(c.meet)}</span><a class="btn sm" href="#p-reuniones">Ver reunión</a></section>`:''}`}
 function pTareas(c){const ts=T.filter(t=>t.c===c.id&&(t.s!=='hecha'||dayN(t)>=-7)).sort((a,b)=>STORD.indexOf(a.s)-STORD.indexOf(b.s));
  return `${pHead('Semana del '+fmtD(addD(-((TODAY.getDay()+6)%7)))+' al '+fmtD(addD(6-((TODAY.getDay()+6)%7))),'Tareas de la','semana')}
  <p class="note">Las hace el equipo de Mrs. Pink con sus agentes. Podéis comentar cualquiera y aprobar las que están para revisar.</p>
- <div class="ptk">${ts.map(t=>`<article class="pt"><div class="top"><span class="st ${t.s==='toca'?'curso':t.s}">${PST2[t.s]}</span><span class="dchip">${dlabel(t.d)}</span></div><b>${esc(t.t)}</b>
+ <div class="ptk">${ts.map(t=>`<article class="pt"><div class="top"><span class="st ${t.s==='toca'||t.s==='aprobar'?'curso':t.s}">${PST2[t.s]}</span><span class="dchip">${dlabel(t.d)}</span></div><b>${esc(t.t)}</b>
  ${t.vis?`<button class="pvbtn" data-rev="${t.i}" aria-label="Ver ${esc(t.t)}">${prev(t.vis)}</button>`:''}<div class="hb" role="img" aria-label="${t.p} de 3 pasos"><i style="width:${Math.max(6,t.p/3*100)}%"></i></div>
- <div class="ft"><span style="display:inline-flex;align-items:center;gap:6px">${agav(t.a)}${ag(t.a)[0]} · ${esc(t.a)}</span><span class="bt">${t.vis?`<button class="mini ${t.s==='aprobar'?'pri':''}" data-rev="${t.i}">${t.s==='aprobar'?'Ver y aprobar':'Ver'}${t.coms.length?' · '+t.coms.length+' coment.':''}</button>`:`<button class="mini" data-pcom="${t.i}">Comentar</button>${t.s==='aprobar'?`<button class="mini pri" data-pok="${t.i}">Aprobar</button>`:''}`}</span></div>
+ <div class="ft"><span style="display:inline-flex;align-items:center;gap:6px">${agav(t.a)}${ag(t.a)[0]} · ${esc(t.a)}</span><span class="bt">${t.vis?`<button class="mini ${t.s==='cliente'?'pri':''}" data-rev="${t.i}">${t.s==='cliente'?'Ver y aprobar':'Ver'}${t.coms.length?' · '+t.coms.length+' coment.':''}</button>`:`<button class="mini" data-pcom="${t.i}">Comentar</button>${t.s==='cliente'?`<button class="mini pri" data-pok="${t.i}">Aprobar</button>`:''}`}</span></div>
  ${S.pcom===t.i?`<form class="addmem" data-pform="${t.i}"><input id="pci" placeholder="Escribe tu comentario" aria-label="Comentario"><button class="btn sm">Enviar</button></form>`:''}</article>`).join('')}</div>`}
 function pEvol(c){S.rcli=c.id;return vInformes().replace(/<select class="sel" id="rcli"[\s\S]*?<\/select>/,'').replace('Informes por cliente','Evolución').replace(/Toda la <span class="m">data<\/span> de [^<]*/,'Cómo vamos con <span class="m">'+esc(c.short)+'</span>')}
 function pEstr(c){const pos=c.brain[0]?c.brain[0][1][0][0]:'';return `${pHead('Estrategia y objetivos','La estrategia de',esc(c.short))}
@@ -939,9 +977,12 @@ function act(b){const d=b.dataset;
  if(d.no){const t=T[+d.no];t.s='curso';t.p=1;t.reg.push(['No aprobada: '+ag(t.a)[0]+' la rehace','ahora']);toast(ag(t.a)[0]+' la rehace con tus cambios');close();render();return true}
  if(d.done){const t=T[+d.done];t.s='hecha';t.p=3;t.reg.push(['Finalizada','ahora']);toast('Hecha: '+t.t);close();render();return true}
  if(d.run){const t=T[+d.run];t.s='curso';t.p=1;t.nueva=false;t.reg.push(['Lanzada a mano','ahora']);toast(ag(t.a)[0]+' ha empezado');close();render();setTimeout(()=>{t.s=t.k==='auto'?'hecha':'aprobar';t.p=t.k==='auto'?3:2;t.out=t.out||'Borrador simulado en este prototipo. En la app real aquí aparece lo que escribe '+ag(t.a)[0]+' con la memoria de '+CBY[t.c].name+'.';t.reg.push([ag(t.a)[0]+' terminó el borrador','ahora']);render()},1800);return true}
- if(d.send){const t=T[+d.send],v=$('cmt').value.trim();if(!v)return true;const ind=$('dr').querySelector('[data-ck=ind]').getAttribute('aria-pressed')==='true';t.reg.push([(ind?'Indicación para Claude: ':'Avance: ')+v,'ahora']);if(ind&&t.s!=='hecha'){t.s='curso'}toast(ind?'Claude lo tendrá en cuenta':'Avance guardado');render();openT(t.i);return true}
+ if(d.send){const t=T[+d.send],v=$('cmt').value.trim();if(!v)return true;t.chat.push({w:'Alba',x:v,h:'ahora'});if(t.s!=='hecha'&&t.s!=='cliente')t.s='curso';render();openT(t.i);
+  setTimeout(()=>{t.chat.push({w:'Claude',x:'Entendido. Lo aplico en esta tarea con la memoria de '+CBY[t.c].name+' y te aviso cuando esté para revisar.',h:'ahora'});if($('dr').innerHTML)openT(t.i)},900);return true}
  if(d.ck){$('dr').querySelectorAll('[data-ck]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('cmt').placeholder=d.ck==='ind'?'Dile a Claude qué hacer: «sube el presupuesto solo en Meta»':'Cuenta qué has avanzado tú';return true}
  if(d.t){openT(+d.t);return true}
+ if(d.wait){const t=T[+d.wait];t.s='cliente';t.nueva=false;t.reg.push(['Enviada al cliente para que la apruebe','ahora']);toast(CBY[t.c].short+' la verá en su portal para aprobarla');close();render();return true}
+ if(d.new1){const t=T[+d.new1];t.nueva=false;t.reg.push(['Aprobada para el tablero','ahora']);toast('Aprobada: pasa al kanban');close();render();return true}
  if(d.rev){openRev(+d.rev);return true}
  if(d.rsend||d.rch){const t=T[+(d.rsend||d.rch)],v=$('rcm').value.trim(),P=S.mode==='portal',who=P?'Equipo '+CBY[t.c].short:'Mrs. Pink';
   if(d.rch&&!v){$('rcm').focus();toast('Cuéntanos qué cambiarías');return true}
@@ -951,9 +992,9 @@ function act(b){const d=b.dataset;
   openRev(t.i);if(v)toast(P?'Comentario enviado. Alba recibe un aviso.':'Respuesta enviada al cliente');return true}
  if(d.rok){const t=T[+d.rok],P=S.mode==='portal';t.s='hecha';t.p=3;t.reg.push([P?'Aprobada por el cliente desde su portal':'Aprobada por Alba','ahora']);if(P)AV.unshift({t:'aprob',c:t.c,x:'Aprobó «'+t.t+'» desde su portal.',h:'ahora',r:false});toast(P?'Aprobado. Alba recibe un aviso.':'Aprobada');close();render();return true}
  if(d.madres){openMadres(d.madres);return true}
- if(d.pn){openPanel(d.pn,S.cli);return true}
+ if(d.pn){openPanel(d.pn,d.cid||S.cli);return true}
  return false}
-document.getElementById('dr').addEventListener('click',e=>{const b=e.target.closest('[data-x],[data-ok],[data-no],[data-done],[data-run],[data-send],[data-ck],[data-t],[data-rev],[data-rsend],[data-rch],[data-rok]');if(b){if(b.tagName==='A')e.preventDefault();act(b)}});
+document.getElementById('dr').addEventListener('click',e=>{const b=e.target.closest('[data-x],[data-ok],[data-no],[data-done],[data-run],[data-send],[data-ck],[data-t],[data-rev],[data-rsend],[data-rch],[data-rok],[data-wait],[data-new1],[data-pn]');if(b){if(b.tagName==='A')e.preventDefault();act(b)}});
 const V=$('view');
 V.addEventListener('click',e=>{const b=e.target.closest('button,a,.tk2');if(!b)return;const d=b.dataset;
  if(b.tagName==='BUTTON'&&b.closest('.tk2')&&!d.t){e.stopPropagation();act(b);return}
@@ -968,7 +1009,7 @@ V.addEventListener('click',e=>{const b=e.target.closest('button,a,.tk2');if(!b)r
  if(d.inv){toast('Se abren sus facturas en Stripe (prototipo)');return}
  if(d.askacc){const [cid,n]=d.askacc.split('|');toast('Pedido a '+CBY[cid].name+': acceso a '+n);return}
  if(d.pcom){S.pcom=S.pcom===+d.pcom?null:+d.pcom;render();const i=$('pci');if(i)i.focus();return}
- if(d.pok){const t=T[+d.pok];t.reg.push(['Aprobada por el cliente desde su portal','ahora']);AV.unshift({t:'aprob',c:t.c,x:'Aprobó «'+t.t+'» desde su portal.',h:'ahora',r:false});toast('Aprobada. Alba recibe un aviso.');render();return}
+ if(d.pok){const t=T[+d.pok];t.s='hecha';t.p=3;t.reg.push(['Aprobada por el cliente desde su portal','ahora']);AV.unshift({t:'aprob',c:t.c,x:'Aprobó «'+t.t+'» desde su portal.',h:'ahora',r:false});toast('Aprobada. Alba recibe un aviso.');render();return}
  if(d.pacc){AV.unshift({t:'acceso',c:d.pacc,x:'Pide un acceso nuevo desde su portal.',h:'ahora',r:false});toast('Petición enviada a Mrs. Pink');render();return}
  if(d.needok){toast('Gracias. Alba recibe un aviso para revisarlo.');return}
  if(d.day){S.day=d.day;render()}
