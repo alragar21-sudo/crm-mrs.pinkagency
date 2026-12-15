@@ -1,13 +1,13 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse } from "next/server";
-import { getSessionUser } from "@/lib/auth";
+import { getTeamUser } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
 
 // Prueba del agente de IA (setter de WhatsApp) desde el CRM.
 // Recibe un prompt que pide responder solo con JSON y devuelve ese JSON.
 export async function POST(req: Request) {
-  const user = await getSessionUser();
+  const user = await getTeamUser();
   if (!user) return NextResponse.json({ code: "session_expired" }, { status: 401 });
   if (!process.env.ANTHROPIC_API_KEY) {
     return NextResponse.json({ code: "not_configured" }, { status: 503 });
