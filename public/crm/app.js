@@ -183,7 +183,7 @@ function renderSide(){
     </div>` : "";
   let nav;
   if(S.view==="agencia"){
-    const items=[["subcuentas","Subcuentas",I.grid],["informes","Informes",I.chart],["integraciones","Integraciones",I.plug],["equipo","Equipo",I.key]];
+    const items=[["subcuentas","Subcuentas",I.grid],["informes","Informes",I.chart],["seo","SEO",I.search],["integraciones","Integraciones",I.plug],["equipo","Equipo",I.key]];
     nav=`<div class="nav-label">Agencia</div>`+items.map(([k,l,ic])=>`<button data-atab="${k}" ${S.atab===k?'aria-current="page"':""}>${ic}${l}</button>`).join("");
   } else {
     nav=navSubHTML(vu);
@@ -220,7 +220,7 @@ function renderMain(){
   let html="";
   const vu=VC();
   if(vu && vu.rol!=="admin" && !subsDe(vu).length) html=headHTML(esc(vu.nombre),"Sin <span class=\"m\">acceso.</span>","Esta persona aún no tiene ninguna subcuenta asignada, así que al entrar no vería nada. Asígnale una desde Equipo.","");
-  else if(S.view==="agencia") html = ({subcuentas:viewAgencia,informes:()=>viewInformes(null),integraciones:viewIntegAgencia,equipo:viewEquipo}[S.atab]||viewAgencia)();
+  else if(S.view==="agencia") html = ({subcuentas:viewAgencia,informes:()=>viewInformes(null),seo:viewSeo,integraciones:viewIntegAgencia,equipo:viewEquipo}[S.atab]||viewAgencia)();
   else if(S.view==="sub") html = ({contactos:viewContactos,oportunidades:viewOpps,conversaciones:viewConvs,marketing:viewMarketing,informes:()=>viewInformes(S.subId),integraciones:viewIntegSub,campanas:viewCampanas,automatizaciones:viewAutomatizaciones,configuracion:viewConfig,inicio:viewInicio,calendario:viewCalendario,pagos:viewPagos,reputacion:viewReputacion,agente:viewAgente}[S.tab]||viewInicio)();
   el.innerHTML = vcBanner()+bannerHTML()+html;
   if(aid){ const n=document.getElementById(aid); if(n){ n.focus(); try{ if(sel!=null) n.setSelectionRange(sel,sel); }catch(e){} } }
@@ -926,6 +926,49 @@ function viewIntegSub(){
     + `<h2 class="sec-h" style="margin:0">Anuncios</h2><div class="integ">${rows}</div>
     <h2 class="sec-h" style="margin:8px 0 0">Mensajería</h2><div class="integ">${waRow(s)}</div>
     <p class="muted" style="margin:0;font-size:14px;max-width:70ch">La conexión automática llegará con tu sistema de integración. Mientras tanto, vincula la cuenta y sube el informe semanal en CSV desde el administrador de anuncios.</p>`;
+}
+/* ---------- SEO (Search Console + GA4 de mrspinkagency.com) ---------- */
+const SEO={state:"idle",data:null,error:null};
+function loadSeo(){
+  if(SEO.state==="loading"||SEO.state==="ok") return;
+  SEO.state="loading"; SEO.error=null;
+  fetch("/api/seo",{credentials:"same-origin"}).then(async r=>{
+    const d=await r.json().catch(()=>null);
+    if(!r.ok||!d||d.error){ SEO.state="error"; SEO.error=(d&&d.error)||"No se pudo conectar con Google."; }
+    else { SEO.state="ok"; SEO.data=d; }
+  }).catch(()=>{ SEO.state="error"; SEO.error="No se pudo conectar con Google."; }).finally(()=>renderMain());
+}
+function seoRetry(){ SEO.state="idle"; SEO.error=null; renderMain(); }
+function seoRow(cols){ return `<tr>${cols.map((c,i)=>`<td${i?' class="r num"':""}>${c}</td>`).join("")}</tr>`; }
+function viewSeo(){
+  if(SEO.state==="idle") loadSeo();
+  const head=headHTML("Vista de agencia","Tu <span class=\"m\">SEO.</span>","Cómo aparece mrspinkagency.com en Google: búsquedas, clics y el tráfico real que llega a la web.","");
+  if(SEO.state==="loading") return head+`<div class="empty"><h2>Cargando datos de Google…</h2><p>Un segundo, estamos trayendo Search Console y Analytics.</p></div>`;
+  if(SEO.state==="error") return head+`<div class="empty"><h2>No se pudo cargar.</h2><p>${esc(SEO.error||"Inténtalo de nuevo en unos segundos.")}</p><button class="btn sec" data-seo-retry>Reintentar</button></div>`;
+  const d=SEO.data, g=d.gsc, a=d.ga4;
+  const kpis=`<div class="kpis">
+      <div class="kpi"><small>Clics desde Google</small><b class="num">${nf.format(g.clicks)}</b><span>últimos 28 días</span>${delta(g.clicks,g.clicksPrev,true)}</div>
+      <div class="kpi"><small>Impresiones</small><b class="num">${nf.format(g.impressions)}</b><span>veces que apareciste en resultados</span>${delta(g.impressions,g.impressionsPrev,true)}</div>
+      <div class="kpi"><small>CTR medio</small><b class="num">${pct(g.ctr,1)}</b><span>clics ÷ impresiones</span>${delta(g.ctr,g.ctrPrev,true)}</div>
+      <div class="kpi"><small>Posición media</small><b class="num">${g.position?g.position.toFixed(1):"—"}</b><span>más bajo es mejor</span>${delta(g.positionPrev,g.position,true)}</div>
+    </div><div class="kpis k2">
+      <div class="kpi"><small>Sesiones orgánicas</small><b class="num">${nf.format(a.organicSessions)}</b><span>llegadas desde Google (GA4)</span></div>
+      <div class="kpi"><small>Sesiones totales</small><b class="num">${nf.format(a.sessions)}</b><span>todas las fuentes</span>${delta(a.sessions,a.sessionsPrev,true)}</div>
+      <div class="kpi"><small>Usuarios</small><b class="num">${nf.format(a.users)}</b><span>últimos 28 días</span>${delta(a.users,a.usersPrev,true)}</div>
+      <div class="kpi"><small>Conversiones</small><b class="num">${nf.format(a.conversions)}</b><span>según GA4</span>${delta(a.conversions,a.conversionsPrev,true)}</div>
+    </div>`;
+  const qRows=g.topQueries.map(x=>seoRow([esc(x.query),nf.format(x.clicks),nf.format(x.impressions),pct(x.ctr,1),x.position.toFixed(1)])).join("");
+  const pRows=g.topPages.map(x=>seoRow([`<span style="word-break:break-all">${esc(x.page)}</span>`,nf.format(x.clicks),nf.format(x.impressions),pct(x.ctr,1),x.position.toFixed(1)])).join("");
+  const lRows=a.topLandingPages.map(x=>seoRow([`<span style="word-break:break-all">${esc(x.page)}</span>`,nf.format(x.sessions)])).join("");
+  const chRows=a.channels.map(x=>seoRow([esc(x.channel),nf.format(x.sessions)])).join("");
+  const tables=`<div class="grid2">
+      <section class="panel"><div class="ph"><h2>Qué busca la gente</h2><span>consultas con más clics</span></div><div class="table-wrap flat"><table><thead><tr><th>Búsqueda</th><th class="r">Clics</th><th class="r">Impr.</th><th class="r">CTR</th><th class="r">Posición</th></tr></thead><tbody>${qRows||`<tr><td colspan="5" class="muted">Sin datos en este periodo.</td></tr>`}</tbody></table></div></section>
+      <section class="panel"><div class="ph"><h2>Páginas que más aparecen</h2><span>por clics en Google</span></div><div class="table-wrap flat"><table><thead><tr><th>Página</th><th class="r">Clics</th><th class="r">Impr.</th><th class="r">CTR</th><th class="r">Posición</th></tr></thead><tbody>${pRows||`<tr><td colspan="5" class="muted">Sin datos en este periodo.</td></tr>`}</tbody></table></div></section>
+    </div><div class="grid2">
+      <section class="panel"><div class="ph"><h2>De dónde viene el tráfico</h2><span>sesiones por canal (GA4)</span></div><div class="table-wrap flat"><table><thead><tr><th>Canal</th><th class="r">Sesiones</th></tr></thead><tbody>${chRows||`<tr><td colspan="2" class="muted">Sin datos en este periodo.</td></tr>`}</tbody></table></div></section>
+      <section class="panel"><div class="ph"><h2>Páginas de entrada orgánicas</h2><span>dónde aterriza quien llega desde Google</span></div><div class="table-wrap flat"><table><thead><tr><th>Página</th><th class="r">Sesiones</th></tr></thead><tbody>${lRows||`<tr><td colspan="2" class="muted">Sin datos en este periodo.</td></tr>`}</tbody></table></div></section>
+    </div>`;
+  return head+kpis+tables;
 }
 function viewIntegAgencia(){
   const subs=[...S.data.subcuentas].sort((a,b)=>(b.interna?1:0)-(a.interna?1:0)||String(a.nombre).localeCompare(b.nombre,"es"));
@@ -2984,6 +3027,7 @@ document.addEventListener("click",async e=>{
     if(t.hasAttribute("data-new-resena")){ drawerResena(); return; }
     if(D.goflow){ leaveEditors(); S.tab="automatizaciones"; rememberNav(); renderSide(); openFlow(D.goflow); return; }
     if(D.recetaGo){ leaveEditors(); S.tab="automatizaciones"; rememberNav(); renderSide(); useReceta(D.recetaGo); return; }
+    if(t.hasAttribute("data-seo-retry")){ seoRetry(); return; }
   }
   if(!t){ if(S.menu){ S.menu=false; renderSide(); } return; }
   if(t.id==="switch-btn"){ S.menu=!S.menu; renderSide(); return; }
