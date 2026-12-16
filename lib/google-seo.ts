@@ -69,27 +69,40 @@ export async function fetchSeoData() {
   const range = { startDate: ymd(start), endDate: ymd(end) };
   const prevRange = { startDate: ymd(prevStart), endDate: ymd(prevEnd) };
 
+  // GA4 es prácticamente en tiempo real (a diferencia de Search Console, que
+  // tarda ~2-3 días en consolidar), así que su ventana no lleva ese retraso.
+  const ga4End = new Date();
+  const ga4Start = new Date(ga4End);
+  ga4Start.setDate(ga4Start.getDate() - 27);
+  const ga4PrevEnd = new Date(ga4Start);
+  ga4PrevEnd.setDate(ga4PrevEnd.getDate() - 1);
+  const ga4PrevStart = new Date(ga4PrevEnd);
+  ga4PrevStart.setDate(ga4PrevStart.getDate() - 27);
+
+  const ga4Range = { startDate: ymd(ga4Start), endDate: ymd(ga4End) };
+  const ga4PrevRange = { startDate: ymd(ga4PrevStart), endDate: ymd(ga4PrevEnd) };
+
   const [totals, totalsPrev, byQuery, byPage, ga4Cur, ga4Prev, ga4Channels, ga4Landing] = await Promise.all([
     gscQuery(token, siteUrl, range),
     gscQuery(token, siteUrl, prevRange),
     gscQuery(token, siteUrl, { ...range, dimensions: ["query"], rowLimit: 10 }),
     gscQuery(token, siteUrl, { ...range, dimensions: ["page"], rowLimit: 10 }),
     ga4Query(token, propertyId, {
-      dateRanges: [range],
+      dateRanges: [ga4Range],
       metrics: [{ name: "sessions" }, { name: "activeUsers" }, { name: "conversions" }],
     }),
     ga4Query(token, propertyId, {
-      dateRanges: [prevRange],
+      dateRanges: [ga4PrevRange],
       metrics: [{ name: "sessions" }, { name: "activeUsers" }, { name: "conversions" }],
     }),
     ga4Query(token, propertyId, {
-      dateRanges: [range],
+      dateRanges: [ga4Range],
       dimensions: [{ name: "sessionDefaultChannelGroup" }],
       metrics: [{ name: "sessions" }],
       orderBys: [{ metric: { metricName: "sessions" }, desc: true }],
     }),
     ga4Query(token, propertyId, {
-      dateRanges: [range],
+      dateRanges: [ga4Range],
       dimensions: [{ name: "landingPagePlusQueryString" }],
       metrics: [{ name: "sessions" }],
       dimensionFilter: {
