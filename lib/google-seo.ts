@@ -82,41 +82,57 @@ export async function fetchSeoData() {
   const ga4Range = { startDate: ymd(ga4Start), endDate: ymd(ga4End) };
   const ga4PrevRange = { startDate: ymd(ga4PrevStart), endDate: ymd(ga4PrevEnd) };
 
-  const [totals, totalsPrev, byQuery, byPage, ga4Cur, ga4Prev, ga4Channels, ga4Landing] = await Promise.all([
-    gscQuery(token, siteUrl, range),
-    gscQuery(token, siteUrl, prevRange),
-    gscQuery(token, siteUrl, { ...range, dimensions: ["query"], rowLimit: 10 }),
-    gscQuery(token, siteUrl, { ...range, dimensions: ["page"], rowLimit: 10 }),
-    ga4Query(token, propertyId, {
-      dateRanges: [ga4Range],
-      metrics: [{ name: "sessions" }, { name: "activeUsers" }, { name: "conversions" }],
-    }),
-    ga4Query(token, propertyId, {
-      dateRanges: [ga4PrevRange],
-      metrics: [{ name: "sessions" }, { name: "activeUsers" }, { name: "conversions" }],
-    }),
-    ga4Query(token, propertyId, {
-      dateRanges: [ga4Range],
-      dimensions: [{ name: "sessionDefaultChannelGroup" }],
-      metrics: [{ name: "sessions" }],
-      orderBys: [{ metric: { metricName: "sessions" }, desc: true }],
-    }),
-    ga4Query(token, propertyId, {
-      dateRanges: [ga4Range],
-      dimensions: [{ name: "landingPagePlusQueryString" }],
-      metrics: [{ name: "sessions" }],
-      dimensionFilter: {
-        filter: { fieldName: "sessionDefaultChannelGroup", stringFilter: { value: "Organic Search" } },
-      },
-      orderBys: [{ metric: { metricName: "sessions" }, desc: true }],
-      limit: 10,
-    }),
-  ]);
+  const [totals, totalsPrev, byQuery, byPage, byDate, ga4Cur, ga4Prev, ga4Channels, ga4Landing, ga4ByDate] =
+    await Promise.all([
+      gscQuery(token, siteUrl, range),
+      gscQuery(token, siteUrl, prevRange),
+      gscQuery(token, siteUrl, { ...range, dimensions: ["query"], rowLimit: 10 }),
+      gscQuery(token, siteUrl, { ...range, dimensions: ["page"], rowLimit: 10 }),
+      gscQuery(token, siteUrl, { ...range, dimensions: ["date"], rowLimit: 100 }),
+      ga4Query(token, propertyId, {
+        dateRanges: [ga4Range],
+        metrics: [{ name: "sessions" }, { name: "activeUsers" }, { name: "conversions" }],
+      }),
+      ga4Query(token, propertyId, {
+        dateRanges: [ga4PrevRange],
+        metrics: [{ name: "sessions" }, { name: "activeUsers" }, { name: "conversions" }],
+      }),
+      ga4Query(token, propertyId, {
+        dateRanges: [ga4Range],
+        dimensions: [{ name: "sessionDefaultChannelGroup" }],
+        metrics: [{ name: "sessions" }],
+        orderBys: [{ metric: { metricName: "sessions" }, desc: true }],
+      }),
+      ga4Query(token, propertyId, {
+        dateRanges: [ga4Range],
+        dimensions: [{ name: "landingPagePlusQueryString" }],
+        metrics: [{ name: "sessions" }],
+        dimensionFilter: {
+          filter: { fieldName: "sessionDefaultChannelGroup", stringFilter: { value: "Organic Search" } },
+        },
+        orderBys: [{ metric: { metricName: "sessions" }, desc: true }],
+        limit: 10,
+      }),
+      ga4Query(token, propertyId, {
+        dateRanges: [ga4Range],
+        dimensions: [{ name: "date" }],
+        metrics: [{ name: "sessions" }],
+        orderBys: [{ dimension: { dimensionName: "date" } }],
+      }),
+    ]);
 
   const row0 = (j: { rows?: GscRow[] }): GscRow =>
     (j.rows && j.rows[0]) || { clicks: 0, impressions: 0, ctr: 0, position: 0 };
   const cur = row0(totals);
   const prev = row0(totalsPrev);
+
+  const dateRows = (byDate.rows || []).slice().sort((a, b) => (a.keys?.[0] || "").localeCompare(b.keys?.[0] || ""));
+  const dailyClicks = dateRows.map((r) => r.clicks);
+  const dailyImpressions = dateRows.map((r) => r.impressions);
+  const ga4DateRows = (ga4ByDate.rows || [])
+    .slice()
+    .sort((a, b) => (a.dimensionValues?.[0]?.value || "").localeCompare(b.dimensionValues?.[0]?.value || ""));
+  const dailySessions = ga4DateRows.map((r) => +(r.metricValues[0]?.value || 0));
 
   const ga4Metrics = (r: Ga4Report) => {
     const v = r.rows && r.rows[0] ? r.rows[0].metricValues : [];
@@ -145,6 +161,8 @@ export async function fetchSeoData() {
       ctrPrev: prev.ctr,
       position: cur.position,
       positionPrev: prev.position,
+      dailyClicks,
+      dailyImpressions,
       topQueries: (byQuery.rows || []).map((r) => ({
         query: r.keys?.[0] || "",
         clicks: r.clicks,
@@ -168,6 +186,7 @@ export async function fetchSeoData() {
       conversions: curGa4.conversions,
       conversionsPrev: prevGa4.conversions,
       organicSessions,
+      dailySessions,
       channels,
       topLandingPages: (ga4Landing.rows || []).map((r) => ({
         page: r.dimensionValues?.[0]?.value || "",

@@ -947,25 +947,26 @@ function viewSeo(){
   if(SEO.state==="error") return head+`<div class="empty"><h2>No se pudo cargar.</h2><p>${esc(SEO.error||"Inténtalo de nuevo en unos segundos.")}</p><button class="btn sec" data-seo-retry>Reintentar</button></div>`;
   const d=SEO.data, g=d.gsc, a=d.ga4;
   const kpis=`<div class="kpis">
-      <div class="kpi"><small>Clics desde Google</small><b class="num">${nf.format(g.clicks)}</b><span>últimos 28 días</span>${delta(g.clicks,g.clicksPrev,true)}</div>
-      <div class="kpi"><small>Impresiones</small><b class="num">${nf.format(g.impressions)}</b><span>veces que apareciste en resultados</span>${delta(g.impressions,g.impressionsPrev,true)}</div>
+      <div class="kpi"><small>Clics desde Google</small><b class="num">${nf.format(g.clicks)}</b><span>últimos 28 días</span>${delta(g.clicks,g.clicksPrev,true)}${spark(g.dailyClicks,"#A42A3B",{fmt:v=>nf.format(v)})}</div>
+      <div class="kpi"><small>Impresiones</small><b class="num">${nf.format(g.impressions)}</b><span>veces que apareciste en resultados</span>${delta(g.impressions,g.impressionsPrev,true)}${spark(g.dailyImpressions,"#C27A2C",{fmt:v=>nf.format(v)})}</div>
       <div class="kpi"><small>CTR medio</small><b class="num">${pct(g.ctr,1)}</b><span>clics ÷ impresiones</span>${delta(g.ctr,g.ctrPrev,true)}</div>
       <div class="kpi"><small>Posición media</small><b class="num">${g.position?g.position.toFixed(1):"—"}</b><span>más bajo es mejor</span>${delta(g.positionPrev,g.position,true)}</div>
     </div><div class="kpis k2">
       <div class="kpi"><small>Sesiones orgánicas</small><b class="num">${nf.format(a.organicSessions)}</b><span>llegadas desde Google (GA4)</span></div>
-      <div class="kpi"><small>Sesiones totales</small><b class="num">${nf.format(a.sessions)}</b><span>todas las fuentes</span>${delta(a.sessions,a.sessionsPrev,true)}</div>
+      <div class="kpi"><small>Sesiones totales</small><b class="num">${nf.format(a.sessions)}</b><span>todas las fuentes</span>${delta(a.sessions,a.sessionsPrev,true)}${spark(a.dailySessions,"#D4689A",{fmt:v=>nf.format(v)})}</div>
       <div class="kpi"><small>Usuarios</small><b class="num">${nf.format(a.users)}</b><span>últimos 28 días</span>${delta(a.users,a.usersPrev,true)}</div>
       <div class="kpi"><small>Conversiones</small><b class="num">${nf.format(a.conversions)}</b><span>según GA4</span>${delta(a.conversions,a.conversionsPrev,true)}</div>
     </div>`;
   const qRows=g.topQueries.map(x=>seoRow([esc(x.query),nf.format(x.clicks),nf.format(x.impressions),pct(x.ctr,1),x.position.toFixed(1)])).join("");
   const pRows=g.topPages.map(x=>seoRow([`<span style="word-break:break-all">${esc(x.page)}</span>`,nf.format(x.clicks),nf.format(x.impressions),pct(x.ctr,1),x.position.toFixed(1)])).join("");
   const lRows=a.topLandingPages.map(x=>seoRow([`<span style="word-break:break-all">${esc(x.page)}</span>`,nf.format(x.sessions)])).join("");
-  const chRows=a.channels.map(x=>seoRow([esc(x.channel),nf.format(x.sessions)])).join("");
+  const SEO_COL=["#A42A3B","#D4689A","#C27A2C","#6B3F6B","#4E6FB0","#A87A1E"];
+  const channelDonut=donut(a.channels.map((x,i)=>({l:x.channel,v:x.sessions,c:SEO_COL[i%SEO_COL.length]})),nf.format(a.sessions),"sesiones",v=>nf.format(v));
   const tables=`<div class="grid2">
       <section class="panel"><div class="ph"><h2>Qué busca la gente</h2><span>consultas con más clics</span></div><div class="table-wrap flat"><table><thead><tr><th>Búsqueda</th><th class="r">Clics</th><th class="r">Impr.</th><th class="r">CTR</th><th class="r">Posición</th></tr></thead><tbody>${qRows||`<tr><td colspan="5" class="muted">Sin datos en este periodo.</td></tr>`}</tbody></table></div></section>
       <section class="panel"><div class="ph"><h2>Páginas que más aparecen</h2><span>por clics en Google</span></div><div class="table-wrap flat"><table><thead><tr><th>Página</th><th class="r">Clics</th><th class="r">Impr.</th><th class="r">CTR</th><th class="r">Posición</th></tr></thead><tbody>${pRows||`<tr><td colspan="5" class="muted">Sin datos en este periodo.</td></tr>`}</tbody></table></div></section>
     </div><div class="grid2">
-      <section class="panel"><div class="ph"><h2>De dónde viene el tráfico</h2><span>sesiones por canal (GA4)</span></div><div class="table-wrap flat"><table><thead><tr><th>Canal</th><th class="r">Sesiones</th></tr></thead><tbody>${chRows||`<tr><td colspan="2" class="muted">Sin datos en este periodo.</td></tr>`}</tbody></table></div></section>
+      <section class="panel"><div class="ph"><h2>De dónde viene el tráfico</h2><span>sesiones por canal (GA4)</span></div>${channelDonut}</section>
       <section class="panel"><div class="ph"><h2>Páginas de entrada orgánicas</h2><span>dónde aterriza quien llega desde Google</span></div><div class="table-wrap flat"><table><thead><tr><th>Página</th><th class="r">Sesiones</th></tr></thead><tbody>${lRows||`<tr><td colspan="2" class="muted">Sin datos en este periodo.</td></tr>`}</tbody></table></div></section>
     </div>`;
   return head+kpis+tables;
