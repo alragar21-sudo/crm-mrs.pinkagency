@@ -1,6 +1,7 @@
 import { sql } from "./db";
 
-// Las 19 colecciones del CRM (deben coincidir con COLS en public/crm/app.js).
+// Las 19 colecciones del CRM (deben coincidir con COLS en public/crm/app.js),
+// más las del panel de agentes: agtareas (tareas de las agentes) y memorias (cerebro de cada cliente).
 export const COLS = [
   "subcuentas",
   "contactos",
@@ -21,6 +22,8 @@ export const COLS = [
   "suscripciones",
   "resenas",
   "agentes",
+  "agtareas",
+  "memorias",
 ] as const;
 
 export type Col = (typeof COLS)[number];

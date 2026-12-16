@@ -2,8 +2,9 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { sql } from "@/lib/db";
 import { createSession, sessionCookieOptions, verifyPassword } from "@/lib/auth";
+import { ensureSchema } from "@/lib/schema";
 
-type Row = { id: string; password_hash: string };
+type Row = { id: string; password_hash: string; role: string };
 
 export async function POST(req: Request) {
   let email = "";
@@ -20,8 +21,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Email y contraseña son obligatorios." }, { status: 400 });
   }
 
+  await ensureSchema();
   const rows = (await sql`
-    SELECT id, password_hash FROM crm_auth_users WHERE email = ${email} LIMIT 1
+    SELECT id, password_hash, role FROM crm_auth_users WHERE email = ${email} LIMIT 1
   `) as Row[];
 
   const user = rows[0];
@@ -38,5 +40,6 @@ export async function POST(req: Request) {
   const store = await cookies();
   store.set({ ...sessionCookieOptions(), value: token });
 
-  return NextResponse.json({ ok: true });
+  // Los clientes van a su portal; el equipo, al CRM (o a la página de la que venía).
+  return NextResponse.json({ ok: true, role: user.role });
 }

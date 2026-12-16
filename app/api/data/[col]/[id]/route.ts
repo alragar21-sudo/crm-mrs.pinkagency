@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getSessionUser } from "@/lib/auth";
+import { getTeamUser } from "@/lib/auth";
 import { delDoc, isCol, setDoc } from "@/lib/records";
 
 export const dynamic = "force-dynamic";
@@ -8,7 +8,7 @@ type Params = { params: Promise<{ col: string; id: string }> };
 
 // PUT: upsert de un documento (collection(col).doc(id).set(body)).
 export async function PUT(req: Request, { params }: Params) {
-  const user = await getSessionUser();
+  const user = await getTeamUser();
   if (!user) return NextResponse.json({ error: "No autenticado." }, { status: 401 });
 
   const { col, id } = await params;
@@ -30,7 +30,7 @@ export async function PUT(req: Request, { params }: Params) {
 
 // DELETE: borra un documento (collection(col).doc(id).delete()).
 export async function DELETE(_req: Request, { params }: Params) {
-  const user = await getSessionUser();
+  const user = await getTeamUser();
   if (!user) return NextResponse.json({ error: "No autenticado." }, { status: 401 });
 
   const { col, id } = await params;

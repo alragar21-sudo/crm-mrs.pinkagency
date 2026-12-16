@@ -21,7 +21,10 @@ export default function LoginPage() {
         body: JSON.stringify({ email, password }),
       });
       if (res.ok) {
-        router.push("/crm");
+        const data = await res.json().catch(() => ({}));
+        const next = new URLSearchParams(window.location.search).get("next") || "";
+        const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "";
+        router.push(data.role === "cliente" ? "/plataforma" : safeNext || "/crm");
         router.refresh();
       } else {
         const data = await res.json().catch(() => ({}));

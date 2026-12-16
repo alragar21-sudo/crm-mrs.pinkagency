@@ -1,7 +1,10 @@
 import { redirect } from "next/navigation";
-import { getSessionUser } from "@/lib/auth";
+import { getSessionUser, isClienteUser } from "@/lib/auth";
+
+export const dynamic = "force-dynamic";
 
 export default async function Home() {
   const user = await getSessionUser();
-  redirect(user ? "/crm" : "/login");
+  if (!user) redirect("/login");
+  redirect(isClienteUser(user) ? "/plataforma" : "/crm");
 }

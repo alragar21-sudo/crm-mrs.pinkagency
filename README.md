@@ -28,3 +28,29 @@ CRM de Mrs. Pink Agency. La interfaz es el prototipo original (vanilla JS en
   (verifica un dominio de envío en Resend).
 - **Captación de leads (activo):** `POST /api/webhooks/lead?token=WEBHOOK_SECRET` crea un contacto.
 - **WhatsApp y Meta Ads (scaffold):** rutas listas, se activan en fase 2 con sus credenciales.
+
+## Panel de agentes
+
+- **`/agentes`** (con login): tablero de tareas por cliente, con una agente por departamento
+  (Olivia, Frida, Lola, Vera, Nora, Ada y Greta). Lee y guarda en las colecciones `agtareas`
+  (tareas) y `memorias` (el cerebro de cada cliente). Si está vacío, el botón "Cargar NUC" crea el primer cliente.
+- **`/agentes/demo`**: la misma interfaz con datos de ejemplo en el navegador; nunca toca la base de datos.
+- **`POST /api/agentes/run`**: la agente de la tarea lee la memoria del cliente y deja el trabajo como
+  borrador para aprobar. Nunca publica, envía ni gasta nada. Requiere `ANTHROPIC_API_KEY`.
+
+## Plataforma (agencia + portal del cliente)
+
+- **`/plataforma`** (con login): la misma interfaz del prototipo, ahora con datos reales.
+  - **Equipo de la agencia:** ve todos los clientes. Cada acción se guarda en Neon (aprobar, finalizar,
+    cambiar fecha, chat de la tarea, memoria, automatizaciones, avisos leídos, respuestas en revisiones).
+    La primera vez que se abre carga NUC y los clientes de ejemplo (`lib/plataforma-seed.json`).
+  - **Usuarios de cliente** (`role = 'cliente'`, columna `cliente_id`): entran por `/login` y caen en su portal.
+    El servidor solo les entrega su cliente, sin memoria, reglas ni tareas sin aprobar
+    (`lib/plataforma.ts → vistaCliente`). Solo pueden aprobar, comentar, pedir cambios y avisar
+    (`POST /api/plataforma/portal`). No pueden entrar en `/crm`, `/agentes` ni en ninguna API interna.
+  - **Dar acceso a un cliente:** Plataforma → Accesos → «Dar acceso al portal». La contraseña se enseña una vez.
+- **`/r/<entregable>`**: página de revisión de cada entregable; comentarios y aprobación guardados en la base de datos.
+- **Datos:** colecciones `pclientes`, `ptareas`, `pavisos` y `previsiones` en `crm_records`.
+  La columna `crm_auth_users.cliente_id` se crea sola al arrancar (`lib/schema.ts`).
+- **Sigue siendo de ejemplo:** facturación y pagos (Stripe), mails enviados, informes de los clientes de ejemplo,
+  y «Hacer tarea» / chat con Claude (las agentes aún no ejecutan desde aquí).
