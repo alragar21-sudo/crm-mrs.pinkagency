@@ -178,7 +178,7 @@ C.forEach(c=>Object.assign(c,EXTRA[c.id]));
 const AREAS=['Estrategia','Diseño','CM','Copywriting','Ads','CRM','Web','Reputación'];
 const AG={Estrategia:['Olivia','#530F0E','#F6DCE6'],'Diseño':['Frida','#EEABC5','#30150E'],CM:['Lola','#E492B4','#30150E'],Copywriting:['Clara','#224E55','#F6F5EC'],Ads:['Vera','#C98A1E','#30150E'],CRM:['Nora','#7A5A52','#F6F5EC'],Web:['Ada','#30150E','#F6F5EC'],'Reputación':['Greta','#F6DCE6','#530F0E'],Contenidos:['Clara','#224E55','#F6F5EC']};
 const ag=a=>AG[a]||['Claude','#EEABC5','#30150E'];
-const LOOK={Clara:{sk:'#F0C7A0',h:'#6B3F2A',st:'bun',top:'#C98A1E'},Olivia:{sk:'#F2C9A8',h:'#9A5530',st:'bun',top:'#EEABC5'},Frida:{sk:'#D9A47E',h:'#1E0F0B',st:'curly',top:'#530F0E'},Lola:{sk:'#F5D2B8',h:'#B5562E',st:'long',top:'#F6F5EC'},Vera:{sk:'#E8B48F',h:'#E3B55A',st:'pony',top:'#530F0E'},Nora:{sk:'#B97A55',h:'#2A1510',st:'bob',top:'#EEABC5'},Ada:{sk:'#F3CDB2',h:'#E492B4',st:'pixie',top:'#EEABC5',gl:1},Greta:{sk:'#8E5A3C',h:'#150A08',st:'wavy',top:'#530F0E',ear:1},Claude:{sk:'#F2C9A8',h:'#530F0E',st:'bob',top:'#EEABC5'}};
+const LOOK={Clara:{sk:'#F0C7A0',h:'#6B3F2A',st:'long',top:'#C98A1E',gl:1},Olivia:{sk:'#F2C9A8',h:'#9A5530',st:'bun',top:'#EEABC5'},Frida:{sk:'#D9A47E',h:'#1E0F0B',st:'curly',top:'#530F0E'},Lola:{sk:'#F5D2B8',h:'#B5562E',st:'long',top:'#F6F5EC'},Vera:{sk:'#E8B48F',h:'#E3B55A',st:'pony',top:'#530F0E'},Nora:{sk:'#B97A55',h:'#2A1510',st:'bob',top:'#EEABC5'},Ada:{sk:'#F3CDB2',h:'#E492B4',st:'pixie',top:'#EEABC5',gl:1},Greta:{sk:'#8E5A3C',h:'#150A08',st:'wavy',top:'#530F0E',ear:1},Claude:{sk:'#F2C9A8',h:'#530F0E',st:'bob',top:'#EEABC5'}};
 const avsvg=(n,bg)=>{const L=LOOK[n]||LOOK.Claude,h=L.h,sk=L.sk;let back='',front='';
  if(L.st==='long'){back=`<path d="M9 23Q8.5 8 20 8Q31.5 8 31 23L32.5 40H7.5Z" fill="${h}"/>`;front=`<path d="M11.3 20Q11.5 10 20 10Q28.5 10 28.7 20Q25 13.5 17 14Q13.5 15 11.3 20Z" fill="${h}"/>`}
  if(L.st==='wavy'){back=`<path d="M9 22Q8 8 20 8Q32 8 31 22Q33 26 31 30Q33 34 31 40H9Q7 34 9 30Q7 26 9 22Z" fill="${h}"/>`;front=`<path d="M11.3 20Q11 10 20 10Q29 10 28.7 20Q27 14.5 23 13.5Q19 17 11.3 20Z" fill="${h}"/>`}
@@ -403,7 +403,8 @@ const MPAG={saved:{},csaved:{},
  async run(t){try{if(!t.id)t.id=MPAG.newId();if(!t.creado)t.creado=new Date().toISOString();const s=MPAG.ser(t);MPAG.saved[t.id]=s;
    await MPAG.api('PUT','/api/data/agtareas/'+encodeURIComponent(t.id),JSON.parse(s));
    const r=await MPAG.api('POST','/api/agentes/run',{id:t.id});const i=t.i;Object.assign(t,r.tarea,{d:new Date(r.tarea.d),i});MPAG.saved[t.id]=MPAG.ser(t);
-   toast(ag(t.a)[0]+' ha terminado: '+t.t);render()}
+   const n=r.tareaDerivada;if(n&&!T.some(x=>x.id===n.id)){n.d=new Date(n.d);n.reg=n.reg||[];n.i=T.length;T.push(n);MPAG.saved[n.id]=MPAG.ser(n)}
+   toast(ag(t.a)[0]+' ha terminado: '+t.t+(n?' · ha pedido trabajo a '+ag(n.a)[0]:''));render()}
   catch(e){t.s='toca';t.p=0;t.reg.push(['No se pudo ejecutar: '+e.message,'ahora']);render();toast('No se ha podido ejecutar la tarea')}}
 };
 MPAG.boot();
