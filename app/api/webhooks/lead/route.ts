@@ -5,59 +5,87 @@ import { DEFAULT_ACCOUNT_ID, uid } from "@/lib/account";
 
 export const dynamic = "force-dynamic";
 
-/* Webhook público para captar leads de formularios/landings externas.
-   Seguridad: requiere ?token=... que coincida con WEBHOOK_SECRET.
-   Crea un contacto en la subcuenta indicada (campo "sub").
-   Ejemplo:
-   POST /api/webhooks/lead?token=XXXX
-   { "sub": "s-mrspink", "nombre": "Ana", "email": "ana@x.com", "tel": "600...",
-     "empresa": "ACME", "etiquetas": ["landing"], "notas": "..." } */
+/* Webhook para captar leads de formularios y landings.
+   Dos formas de llamarlo:
+   1. Desde un servidor o una herramienta (Zapier, Make, WordPress): POST con ?token=WEBHOOK_SECRET
+      o cabecera x-webhook-token, y el campo "sub" con la subcuenta destino.
+   2. Desde el navegador en las webs de LEAD_ORIGINS (por ejemplo https://mrspinkagency.com):
+      sin token, y el lead entra siempre en la subcuenta de la agencia (LEAD_SUB, por defecto s-mrspink).
+      Nunca pongas WEBHOOK_SECRET en el código de una web: lo vería cualquiera.
+   Campos: nombre, email, tel, empresa, web, landing, respuestas {pregunta: respuesta}, cita (fecha y hora),
+   etiquetas, notas. "website" es un campo trampa para bots: si viene relleno, se ignora el envío. */
+
+const ORIGINS = () => (process.env.LEAD_ORIGINS || "https://mrspinkagency.com,https://www.mrspinkagency.com").split(",").map((s) => s.trim()).filter(Boolean);
+const cors = (origin: string | null): Record<string, string> =>
+  origin && ORIGINS().includes(origin)
+    ? { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Methods": "POST, OPTIONS", "Access-Control-Allow-Headers": "Content-Type", Vary: "Origin" }
+    : {};
+const str = (v: unknown, n = 300) => String(v ?? "").trim().slice(0, n);
+
+export async function OPTIONS(req: Request) {
+  return new NextResponse(null, { status: 204, headers: cors(req.headers.get("origin")) });
+}
+
 export async function POST(req: Request) {
   const url = new URL(req.url);
+  const origin = req.headers.get("origin");
+  const headers = cors(origin);
   const token = url.searchParams.get("token") || req.headers.get("x-webhook-token") || "";
   const secret = process.env.WEBHOOK_SECRET;
+  const conToken = !!secret && token === secret;
+  const desdeWeb = !!origin && ORIGINS().includes(origin);
 
-  if (!secret) {
-    return NextResponse.json({ error: "Webhook no configurado (falta WEBHOOK_SECRET)." }, { status: 503 });
-  }
-  if (token !== secret) {
-    return NextResponse.json({ error: "Token no válido." }, { status: 401 });
+  if (!conToken && !desdeWeb) {
+    return NextResponse.json({ error: secret ? "Token no válido." : "Webhook no configurado (falta WEBHOOK_SECRET)." }, { status: secret ? 401 : 503, headers });
   }
 
   let payload: Record<string, unknown>;
   try {
-    payload = await req.json();
+    const ct = req.headers.get("content-type") || "";
+    payload = ct.includes("application/json") ? await req.json() : Object.fromEntries((await req.formData()).entries());
   } catch {
-    return NextResponse.json({ error: "JSON no válido." }, { status: 400 });
+    return NextResponse.json({ error: "Datos no válidos." }, { status: 400, headers });
   }
+  if (str(payload.website)) return NextResponse.json({ ok: true }, { headers }); // trampa para bots
 
-  const sub = String(payload.sub || "").trim();
-  const nombre = String(payload.nombre || payload.name || "").trim();
-  if (!sub) return NextResponse.json({ error: 'Falta "sub" (subcuenta destino).' }, { status: 400 });
-  if (!nombre) return NextResponse.json({ error: 'Falta "nombre".' }, { status: 400 });
+  const sub = desdeWeb && !conToken ? process.env.LEAD_SUB || "s-mrspink" : str(payload.sub, 60);
+  const nombre = str(payload.nombre || payload.name, 120);
+  if (!sub) return NextResponse.json({ error: 'Falta "sub" (subcuenta destino).' }, { status: 400, headers });
+  if (!nombre) return NextResponse.json({ error: 'Falta "nombre".' }, { status: 400, headers });
+
+  let respuestas: Record<string, string> = {};
+  const r = payload.respuestas;
+  if (r && typeof r === "object" && !Array.isArray(r)) {
+    respuestas = Object.fromEntries(Object.entries(r as Record<string, unknown>).slice(0, 20).map(([k, v]) => [str(k, 200), str(v, 500)]));
+  } else if (typeof r === "string") {
+    try { const o = JSON.parse(r); if (o && typeof o === "object") respuestas = Object.fromEntries(Object.entries(o).slice(0, 20).map(([k, v]) => [str(k, 200), str(v, 500)])); } catch { /* texto libre */ respuestas = { Respuestas: str(r, 1000) }; }
+  }
 
   const accountId = DEFAULT_ACCOUNT_ID;
   const id = uid("c");
+  const landing = str(payload.landing || payload.pagina || "", 120).replace(/^https?:\/\/[^/]+\//, "").replace(/\/$/, "");
+  const cita = str(payload.cita, 40);
   const contacto = {
-    id,
-    sub,
-    nombre,
-    email: String(payload.email || ""),
-    tel: String(payload.tel || payload.telefono || payload.phone || ""),
-    empresa: String(payload.empresa || payload.company || ""),
-    etiquetas: Array.isArray(payload.etiquetas) ? payload.etiquetas : [],
-    fuente: String(payload.fuente || "Formulario web"),
-    notas: String(payload.notas || ""),
+    id, sub, nombre,
+    email: str(payload.email, 160), tel: str(payload.tel || payload.telefono || payload.phone, 40),
+    empresa: str(payload.empresa || payload.company, 160), web: str(payload.web, 200),
+    landing, respuestas, cita,
+    etiquetas: Array.isArray(payload.etiquetas) ? (payload.etiquetas as unknown[]).map((e) => str(e, 40)).slice(0, 10) : landing ? [landing] : [],
+    fuente: str(payload.fuente || (landing ? "Formulario web · " + landing : "Formulario web"), 80),
+    notas: str(payload.notas, 2000),
     creado: new Date().toISOString(),
   };
 
-  // Auditoría del evento entrante.
   await sql`
     INSERT INTO crm_inbound_events (id, account_id, source, payload)
     VALUES (${uid("ev")}, ${accountId}, ${"form"}, ${JSON.stringify(payload)}::jsonb)
   `;
-
   await setDoc(accountId, "contactos", id, contacto);
-
-  return NextResponse.json({ ok: true, id });
+  if (cita) {
+    await setDoc(accountId, "oportunidades", uid("o"), {
+      sub, contactoId: id, titulo: "El Desayuno · " + (contacto.empresa || nombre), etapa: "El Desayuno reservado",
+      valor: 0, notas: "", creado: contacto.creado, actualizado: contacto.creado,
+    });
+  }
+  return NextResponse.json({ ok: true, id }, { headers });
 }
