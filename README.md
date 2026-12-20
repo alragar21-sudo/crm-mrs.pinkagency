@@ -29,14 +29,13 @@ CRM de Mrs. Pink Agency. La interfaz es el prototipo original (vanilla JS en
 - **Captación de leads (activo):** `POST /api/webhooks/lead?token=WEBHOOK_SECRET` crea un contacto.
 - **WhatsApp y Meta Ads (scaffold):** rutas listas, se activan en fase 2 con sus credenciales.
 
-## Panel de agentes
+## Agentes
 
-- **`/agentes`** (con login): tablero de tareas por cliente, con una agente por departamento
-  (Olivia, Frida, Lola, Vera, Nora, Ada y Greta). Lee y guarda en las colecciones `agtareas`
-  (tareas) y `memorias` (el cerebro de cada cliente). Si está vacío, el botón "Cargar NUC" crea el primer cliente.
-- **`/agentes/demo`**: la misma interfaz con datos de ejemplo en el navegador; nunca toca la base de datos.
-- **`POST /api/agentes/run`**: la agente de la tarea lee la memoria del cliente y deja el trabajo como
-  borrador para aprobar. Nunca publica, envía ni gasta nada. Requiere `ANTHROPIC_API_KEY`.
+Las 9 agentes de Mrs. Pink (Olivia, Frida, Lola, Vera, Nora, Ada, Greta, Iris y Datos) viven en
+la Oficina, el artefacto de claude.ai: ahí corre toda la IA, con la suscripción de Claude de Alba.
+El CRM no llama a ningún modelo ni usa `ANTHROPIC_API_KEY`; `/agentes` solo enlaza a la Oficina.
+La Oficina lee y guarda sus datos en el CRM a través del servidor MCP (`/api/mcp/[token]`,
+ver `docs/oficina-produccion.md`).
 
 ## Plataforma (agencia + portal del cliente)
 

@@ -2,8 +2,13 @@ import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { setDoc } from "@/lib/records";
 import { DEFAULT_ACCOUNT_ID, uid } from "@/lib/account";
+import { ensureSchema } from "@/lib/schema";
 
 export const dynamic = "force-dynamic";
+
+const LIMITE_POR_HORA = 10;
+const clientIp = (req: Request) =>
+  (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || req.headers.get("x-real-ip") || "";
 
 /* Webhook para captar leads de formularios y landings.
    Dos formas de llamarlo:
@@ -37,6 +42,18 @@ export async function POST(req: Request) {
 
   if (!conToken && !desdeWeb) {
     return NextResponse.json({ error: secret ? "Token no válido." : "Webhook no configurado (falta WEBHOOK_SECRET)." }, { status: secret ? 401 : 503, headers });
+  }
+
+  const ip = clientIp(req);
+  if (ip) {
+    await ensureSchema();
+    const [{ count }] = (await sql`
+      SELECT count(*)::int AS count FROM crm_inbound_events
+      WHERE source = 'form' AND ip = ${ip} AND created_at > now() - interval '1 hour'
+    `) as Array<{ count: number }>;
+    if (count >= LIMITE_POR_HORA) {
+      return NextResponse.json({ error: "Demasiadas peticiones. Inténtalo más tarde." }, { status: 429, headers: { ...headers, "Retry-After": "3600" } });
+    }
   }
 
   let payload: Record<string, unknown>;
@@ -77,8 +94,8 @@ export async function POST(req: Request) {
   };
 
   await sql`
-    INSERT INTO crm_inbound_events (id, account_id, source, payload)
-    VALUES (${uid("ev")}, ${accountId}, ${"form"}, ${JSON.stringify(payload)}::jsonb)
+    INSERT INTO crm_inbound_events (id, account_id, source, payload, ip)
+    VALUES (${uid("ev")}, ${accountId}, ${"form"}, ${JSON.stringify(payload)}::jsonb, ${ip || null})
   `;
   await setDoc(accountId, "contactos", id, contacto);
   if (cita) {

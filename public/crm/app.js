@@ -1681,13 +1681,13 @@ function viewAgente(){
     </section>
     ${canEdit()?`<div class="actions" style="justify-content:space-between;align-items:center"><span class="save-ind">${A.dirty?"Cambios sin guardar":d.actualizado?"Guardado "+rel(d.actualizado):"Sin guardar todavía"}</span><button class="btn" data-ag-save>Guardar agente</button></div>`:""}
   </div>`;
-  const sim=`<aside class="ag-side"><section class="panel ag-sim"><div class="ph"><h2>Pruébalo</h2><span>con Claude, como si fueras un lead</span></div>
+  const sim=`<aside class="ag-side"><section class="panel ag-sim"><div class="ph"><h2>Pruébalo</h2><span>desde la Oficina</span></div>
       <div class="ag-phone"><div class="ag-top">${I.wa.replace('<svg','<svg width="16" height="16"')}<b>${esc(s.nombre)}</b><small>WhatsApp · prueba</small></div>
         <div class="msgs ag-msgs" id="ag-msgs">${agSimHTML(A)}</div>
         <form class="ag-comp" id="ag-comp"><input id="ag-in" placeholder="Escribe como si fueras un cliente…" autocomplete="off" aria-label="Mensaje de prueba"><button type="button" class="x" data-ag-audio title="Mandarlo como si fuera un audio" aria-label="Mandarlo como audio">${I.mic}</button><button class="btn" type="submit" style="padding:8px 14px">Enviar</button></form>
       </div>
-      <div class="actions"><button class="btn ghost" data-ag-reset type="button">Empezar de nuevo</button></div>
-      <p class="muted" id="ag-note" style="margin:0;font-size:12.5px">La prueba usa tu cuenta de Claude y no envía nada a WhatsApp. Se usa la configuración que ves, aunque no la hayas guardado.</p>
+      <div class="actions"><button class="btn ghost" data-ag-reset type="button">Empezar de nuevo</button><a class="btn sec" href="${OFICINA_URL}" target="_blank" rel="noopener">Abrir la Oficina</a></div>
+      <p class="muted" id="ag-note" style="margin:0;font-size:12.5px">Esta ventana solo escribe el guion de prueba. Para que Claude conteste de verdad como ${esc(d.nombre||"la asistente")}, pégalo en la Oficina: ahí corre la IA, con tu cuenta de Claude.</p>
     </section>
     <section class="panel"><div class="ph"><h2>Cómo funciona</h2></div>
       <div class="sim">
@@ -1711,57 +1711,13 @@ function agSimHTML(A){
 const durAudio = t => { const s=Math.max(3,Math.round(String(t||"").split(/\s+/).length/2.5)); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); };
 function agRedrawSim(){ const el=$("#ag-msgs"); if(el){ el.innerHTML=agSimHTML(S.ag); el.scrollTop=el.scrollHeight; } }
 
-function agPrompt(A,s){
-  const d=A.d, k=(briefDoc(s.id)||{}).campos||{};
-  const hist=A.sim.filter(m=>m.de!=="sys").map(m=>(m.de==="in"?"CLIENTE"+(m.audio?" (nota de voz, transcrita)":""):"ASISTENTE"+(m.audio?" (nota de voz)":""))+": "+m.texto).join("\n");
-  const first=!A.sim.some(m=>m.de==="ia");
-  return `Eres ${d.nombre||"la asistente"}, la asistente virtual (una IA) de ${s.nombre}${s.sector?", "+s.sector:""}, y atiendes por WhatsApp a leads que llegan de anuncios. Haces de setter: tu trabajo es ${(OBJETIVOS.find(o=>o[0]===d.objetivo)||OBJETIVOS[0])[1].toLowerCase()}${d.servicio?" ("+d.servicio+")":""}.
-REGLAS FIJAS
-- Escribe como en WhatsApp: mensajes cortos (1-3 frases), naturales, en español de España, tono ${(TONOS.find(t=>t[0]===d.tono)||TONOS[0])[1].toLowerCase()}${d.emojis?", algún emoji suelto si encaja":", sin emojis"}. Puedes partir la respuesta en 1-3 mensajes.
-- ${first?`Es tu primer mensaje: empieza presentándote así o muy parecido: «${d.presentacion}»`:"Ya te has presentado; no lo repitas."}
-- Eres una IA y nunca lo niegas. Si te preguntan si eres una persona o un bot, di con naturalidad que eres la asistente virtual y ofrece pasar con el equipo.
-- Haz una pregunta de cualificación cada vez, no un interrogatorio. Preguntas: ${d.preguntas.split("\n").filter(Boolean).join(" / ")}.
-- Lead cualificado: ${d.cualificado}
-- Si está cualificado, propón ${d.objetivo==="venta"?"el enlace de pago":"dos huecos concretos"}${d.enlace?" o el enlace "+d.enlace:""}${d.calendario?" del calendario «"+d.calendario+"»":""}. Hoy es ${new Date().toLocaleDateString("es-ES",{weekday:"long",day:"numeric",month:"long"})}.
-- Objeciones (objeción | respuesta): ${d.objeciones.replace(/\n/g," ; ")}
-- Precios que puedes decir: ${d.precios||"ninguno; ofrece la cita para dar presupuesto"}. Nunca inventes precios ni promesas.
-- Nunca: ${d.limites.replace(/\n/g," ; ")}
-- Pasa a una persona (accion "pasar_a_persona") si: ${[d.relevo.pide&&"pide hablar con alguien",d.relevo.queja&&"hay una queja o enfado",d.relevo.precio&&"pregunta un precio que no está en la lista",d.relevo.palabras&&"dice alguna de estas palabras: "+d.relevo.palabras,"la conversación lleva más de "+(d.relevo.mensajes||10)+" mensajes sin avanzar"].filter(Boolean).join("; ")}.
-- Audio: modo «${d.voz.modo}». ${d.voz.modo==="nunca"?"Responde siempre en texto.":d.voz.modo==="si_audio"?"Responde con nota de voz solo si el último mensaje del cliente es una nota de voz.":d.voz.modo==="largos"?"Usa nota de voz cuando la respuesta sea larga o explicativa.":"Usa nota de voz cuando una persona lo haría (explicar, tranquilizar, cerrar la cita)."} Un audio se escribe como se habla, sin emojis ni listas.
-LO QUE SABES DEL NEGOCIO
-${(d.conocimiento||"").slice(0,4000)||"(sin datos)"}
-${k.objeciones?"Objeciones típicas según el brief: "+k.objeciones:""}
-CONVERSACIÓN HASTA AHORA
-${hist}
-
-Responde SOLO con un JSON así:
-{"mensajes":["texto del primer mensaje","opcional segundo"],"audio":false,"accion":"ninguna","cualificado":"aun_no","nota":"por qué, en una frase"}
-- "audio": true si la respuesta va como nota de voz (entonces "mensajes" lleva un único texto, el guion del audio).
-- "accion": "ninguna" | "proponer_cita" | "cita_agendada" | "pasar_a_persona".
-- "cualificado": "si" | "no" | "aun_no".`;
-}
-async function agSend(texto,audio){
-  const A=S.ag, s=sub(); if(!A||A.busy||!texto.trim()) return;
-  // Prueba con IA vía /api/ai/json (Claude en el servidor, requiere ANTHROPIC_API_KEY).
-  const sample={ json: async (prompt)=>{
-    const res=await fetch("/api/ai/json",{method:"POST",headers:{"Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({prompt})});
-    const j=await res.json().catch(()=>({}));
-    if(!res.ok){ const e=new Error(j.code||"error"); e.code=j.code==="not_configured"?"not_configured":j.code; throw e; }
-    return j;
-  }};
-  A.sim.push({de:"in",texto:texto.trim(),audio:!!audio}); A.busy=true; agRedrawSim();
-  try{
-    const r=await sample.json(agPrompt(A,s),{cache:false});
-    const ms=(Array.isArray(r&&r.mensajes)?r.mensajes:[String((r&&r.mensajes)||"")]).map(String).filter(x=>x.trim());
-    if(r&&r.audio) A.sim.push({de:"ia",texto:ms.join(" "),audio:true}); else ms.forEach(t=>A.sim.push({de:"ia",texto:t}));
-    const ac={proponer_cita:"Propone cita",cita_agendada:"Cita agendada en el calendario",pasar_a_persona:"Pasa la conversación a una persona del equipo"}[r&&r.accion];
-    const cu={si:"lead cualificado",no:"lead no cualificado"}[r&&r.cualificado];
-    if(ac||cu) A.sim.push({de:"sys",texto:[ac,cu].filter(Boolean).join(" · ")+(r.nota?" — "+r.nota:"")});
-  }catch(e){
-    A.sim.pop(); A.sim.push({de:"in",texto:texto.trim(),audio:!!audio});
-    const msg={not_configured:"Falta configurar la clave de Claude (ANTHROPIC_API_KEY) en Vercel.",not_granted:"No has dado permiso para usar Claude en esta página.",rate_limited:"Demasiadas pruebas seguidas. Espera un poco.",invalid_json:"La respuesta no ha salido bien. Prueba otra vez.",refused:"Claude no ha querido responder a ese mensaje.",session_expired:"Tu sesión ha caducado. Vuelve a entrar."}[e&&e.code]||"No se ha podido generar la respuesta.";
-    A.sim.push({de:"sys",texto:msg});
-  }finally{ A.busy=false; agRedrawSim(); }
+const OFICINA_URL="https://claude.ai/artifact/7UsbPG8y6PVkVipTNmbjSw";
+function agSend(texto,audio){
+  const A=S.ag, s=sub(); if(!A||!texto.trim()) return;
+  // El CRM ya no llama a Claude (no hay ANTHROPIC_API_KEY): la prueba de verdad se hace en la Oficina.
+  A.sim.push({de:"in",texto:texto.trim(),audio:!!audio});
+  A.sim.push({de:"sys",texto:"Pega esto en la Oficina para ver cómo respondería "+(A.d.nombre||"la asistente")+": "+OFICINA_URL});
+  agRedrawSim();
 }
 function agSet(path,val){ const A=agState(); const ks=path.split("."); let o=A.d; ks.slice(0,-1).forEach(k=>{ o[k]=Object.assign({},o[k]||{}); o=o[k]; }); o[ks[ks.length-1]]=val; A.dirty=true; const i=document.querySelector(".ag-form .save-ind"); if(i) i.textContent="Cambios sin guardar"; }
 async function agSave(activar){

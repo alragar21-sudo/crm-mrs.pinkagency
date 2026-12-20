@@ -7,8 +7,17 @@ export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [challenge, setChallenge] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  function goAfterLogin(role: string) {
+    const next = new URLSearchParams(window.location.search).get("next") || "";
+    const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "";
+    router.push(role === "cliente" ? "/plataforma" : safeNext || "/crm");
+    router.refresh();
+  }
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -20,14 +29,12 @@ export default function LoginPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email, password }),
       });
-      if (res.ok) {
-        const data = await res.json().catch(() => ({}));
-        const next = new URLSearchParams(window.location.search).get("next") || "";
-        const safeNext = next.startsWith("/") && !next.startsWith("//") ? next : "";
-        router.push(data.role === "cliente" ? "/plataforma" : safeNext || "/crm");
-        router.refresh();
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.need2fa) {
+        setChallenge(data.challenge);
+      } else if (res.ok) {
+        goAfterLogin(data.role);
       } else {
-        const data = await res.json().catch(() => ({}));
         setError(data.error || "No se ha podido iniciar sesión.");
       }
     } catch {
@@ -35,6 +42,56 @@ export default function LoginPage() {
     } finally {
       setLoading(false);
     }
+  }
+
+  async function onVerify(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+    setLoading(true);
+    try {
+      const res = await fetch("/api/auth/2fa/verify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ challenge, code }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) goAfterLogin(data.role);
+      else setError(data.error || "Código no válido.");
+    } catch {
+      setError("Error de conexión. Prueba otra vez.");
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  if (challenge) {
+    return (
+      <main style={styles.page}>
+        <form onSubmit={onVerify} style={styles.card}>
+          <div style={styles.wordmark}>Mrs. Pink</div>
+          <h1 style={styles.title}>Verificación en dos pasos</h1>
+          <label style={styles.label}>
+            Código de tu app de autenticación
+            <input
+              type="text"
+              inputMode="numeric"
+              pattern="[0-9]{6}"
+              autoComplete="one-time-code"
+              placeholder="000000"
+              required
+              autoFocus
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              style={styles.input}
+            />
+          </label>
+          {error ? <p style={styles.error}>{error}</p> : null}
+          <button type="submit" disabled={loading} style={styles.button}>
+            {loading ? "Comprobando…" : "Entrar"}
+          </button>
+        </form>
+      </main>
+    );
   }
 
   return (
