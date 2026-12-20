@@ -243,7 +243,7 @@ async function estadoEquipo(u: AuthUser) {
 
 // Lo que un cliente puede ver de su propia ficha. Nada interno: ni memoria, ni reglas, ni automatizaciones.
 const CLIENTE_VISIBLE = [
-  "id", "name", "short", "bg", "fg", "sector", "lema", "serv", "obj", "integ", "rep",
+  "id", "name", "short", "bg", "fg", "logo", "sector", "lema", "serv", "obj", "integ", "rep",
   "ejemplo", "meet", "min", "f1", "need", "vis", "entregables", "avisos",
 ];
 const TAREA_VISIBLE = ["id", "c", "t", "a", "s", "d", "p", "vis", "coms"];

@@ -850,7 +850,7 @@ const PNAV=[['inicio','Inicio','home'],['tareas','Tareas de la semana','task'],[
 function pHead(eb,h1,m){return `<div class="head"><div><div class="eb">${eb}</div><h1>${h1} <span class="m">${m}</span></h1></div></div>`}
 function pInicio(c){const h=health(c),[o,d]=nextHito(c),ts=T.filter(t=>t.c===c.id),wk=ts.filter(t=>t.s!=='hecha'||dayN(t)>=-7),N=c.need||[];
  const parts=['curso','cliente','pendiente','hecha'].map(s=>[PST2[s],ts.filter(t=>t.s===s||(s==='curso'&&(t.s==='toca'||t.s==='aprobar'))).length,SC[s]]);
- return `${pHead('Portal de '+esc(c.name),'Hola, equipo de',esc(c.short))}
+ return `${c.logo?`<div style="display:flex;align-items:center;gap:10px"><img src="${esc(c.logo)}" alt="${esc(c.name)}" style="height:36px;max-width:160px;object-fit:contain;border-radius:8px"><div style="height:28px;width:4px;border-radius:4px;background:${esc(c.bg||'#EEABC5')}"></div></div>`:''}${pHead('Portal de '+esc(c.name),'Hola, equipo de',esc(c.short))}
  <section class="panel" style="flex-direction:row;align-items:center;gap:14px;flex-wrap:wrap"><span class="sem ${h[0]}" style="margin:0"><i></i>${h[0]==='v'?'Todo en marcha':h[0]==='a'?'Necesitamos algo de vosotros':'Hay algo que revisar'}</span><span style="font-size:15px">${esc(c.f1||'')}</span></section>
  <div class="vk k3"><div class="vc hot"><small>Próximo hito</small><div class="row"><b class="num">${d} días</b>${ring(Math.max(5,100-d/60*100),64,'#EEABC5',o[1].split(' ').slice(0,2).join(' '))}</div><span class="sub">${esc(o[0])}</span></div>
  <div class="vc"><small>Tareas en curso</small><b class="num">${ts.filter(t=>t.s!=='hecha').length}</b>${stack(parts)}${legend(parts.filter(p=>p[1]))}</div>
