@@ -301,7 +301,7 @@ export const ahora = () =>
     .format(new Date())
     .replace(".", "");
 
-async function aviso(acc: string, t: string, c: string, x: string) {
+export async function aviso(acc: string, t: string, c: string, x: string) {
   const id = uid("a");
   await putDoc(acc, "pavisos", id, { id, t, c, x, ts: new Date().toISOString(), r: false });
 }
