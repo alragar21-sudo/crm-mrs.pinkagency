@@ -14,8 +14,9 @@ export async function POST(req: Request) {
   } catch {
     return NextResponse.json({ error: "JSON no válido." }, { status: 400 });
   }
+  const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || req.headers.get("x-real-ip") || "";
   try {
-    return NextResponse.json(await accionPortal(user, body || {}));
+    return NextResponse.json(await accionPortal(user, body || {}, ip));
   } catch (e) {
     if (e instanceof PortalError) return NextResponse.json({ error: e.message }, { status: e.status });
     throw e;

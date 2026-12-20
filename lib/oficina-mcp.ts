@@ -1,7 +1,7 @@
 import { sql } from "./db";
 import { DEFAULT_ACCOUNT_ID, uid } from "./account";
 import { findSub, metricasSubcuenta } from "./crm-metrics";
-import { ahora } from "./plataforma";
+import { ahora, getDoc, notificarCliente } from "./plataforma";
 
 /* Herramientas MCP que usa la Oficina (artefacto de claude.ai) y las tareas
    programadas de Claude. Todo corre con la suscripción de Claude de Alba:
@@ -13,11 +13,11 @@ type Doc = Record<string, unknown>;
 // Colecciones que se pueden leer y las que se pueden escribir desde Claude.
 const READ = new Set([
   "subcuentas", "contactos", "oportunidades", "citas", "tareas", "facturas", "productos",
-  "suscripciones", "resenas", "campanasAds", "memorias", "agtareas",
+  "suscripciones", "resenas", "campanasAds", "memorias", "agtareas", "pendientes", "presupuestos", "entregables", "estrategias", "mensajes",
   "pclientes", "ptareas", "pavisos", "previsiones", "oficina",
 ]);
-const WRITE = new Set(["contactos", "oportunidades", "citas", "tareas", "memorias", "agtareas", "pclientes", "ptareas", "pavisos", "oficina"]);
-const DELETE = new Set(["contactos", "oportunidades", "oficina", "ptareas", "pavisos"]);
+const WRITE = new Set(["contactos", "oportunidades", "citas", "tareas", "memorias", "agtareas", "pendientes", "presupuestos", "entregables", "estrategias", "mensajes", "pclientes", "ptareas", "pavisos", "oficina"]);
+const DELETE = new Set(["contactos", "oportunidades", "oficina", "ptareas", "pavisos", "pendientes", "presupuestos", "entregables", "estrategias"]);
 
 async function all(col: string): Promise<Doc[]> {
   const rows = (await sql`
@@ -74,6 +74,32 @@ export const TOOLS = [
     },
   },
   {
+    name: "get_presupuestos",
+    description:
+      "Presupuestos y propuestas de un cliente: estado (enviado, cambios, aceptado, rechazado), versión y comentarios. Para ver si hay que preparar cambios o si ya han aceptado.",
+    inputSchema: {
+      type: "object",
+      properties: { cliente: { type: "string" }, cliente_id: { type: "string" } },
+    },
+  },
+  {
+    name: "save_presupuesto",
+    description:
+      "Publica un presupuesto o propuesta en el portal del cliente, con el documento completo en el campo D (mismo formato que DSCHEMA: tipo, ref, cliente, para, titulo, intro, cifras, fecha, valido, precios, secciones). Sin id, crea uno nuevo; con id de uno existente, sube la versión y vuelve a ponerlo en «enviado».",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", description: "Id del presupuesto, para publicar una versión nueva de uno que ya existe." },
+        cliente: { type: "string" },
+        cliente_id: { type: "string" },
+        tipo: { type: "string", description: "«Presupuesto» o «Propuesta»." },
+        ref: { type: "string" },
+        D: { type: "object", description: "El documento completo, formato DSCHEMA." },
+      },
+      required: ["cliente_id", "D"],
+    },
+  },
+  {
     name: "get_revisiones",
     description:
       "Comentarios de clientes en sus entregables (previsiones) que todavía no se han respondido: el último comentario es del cliente. Para dar seguimiento a lo que hay que contestar en el portal.",
@@ -82,7 +108,7 @@ export const TOOLS = [
   {
     name: "save_revision",
     description:
-      "Responde a un entregable del portal (previsiones): añade un comentario de la agente y, si procede, marca que hay una nueva versión (vuelve a pedir aprobación).",
+      "Prepara la respuesta de la agente a un comentario de un entregable del portal (previsiones). NO la publica: queda como borrador sin aprobar hasta que Alba la revise y uses aprobar_revision. El cliente no ve nada todavía.",
     inputSchema: {
       type: "object",
       properties: {
@@ -92,6 +118,43 @@ export const TOOLS = [
         nueva_version: { type: "boolean", description: "Si hay una nueva versión que el cliente debe volver a revisar." },
       },
       required: ["id", "texto"],
+    },
+  },
+  {
+    name: "aprobar_revision",
+    description:
+      "Publica el borrador de save_revision para que el cliente lo vea de verdad. Úsala solo después de que Alba haya dicho que sí: nunca publiques sola, sin que ella lo apruebe.",
+    inputSchema: {
+      type: "object",
+      properties: { id: { type: "string", description: "Id del entregable (previsiones) con un borrador pendiente." } },
+      required: ["id"],
+    },
+  },
+  {
+    name: "get_mensajes",
+    description: "El hilo de mensajes con un cliente (mensajería con la agencia), incluidos los borradores sin enviar.",
+    inputSchema: {
+      type: "object",
+      properties: { cliente: { type: "string" }, cliente_id: { type: "string" } },
+      required: ["cliente_id"],
+    },
+  },
+  {
+    name: "save_borrador_mensaje",
+    description: "Prepara la respuesta de la agente a un mensaje del cliente. NO lo envía: Alba tiene que usar enviar_mensaje para mandarlo de verdad.",
+    inputSchema: {
+      type: "object",
+      properties: { cliente: { type: "string" }, cliente_id: { type: "string" }, texto: { type: "string" } },
+      required: ["cliente_id", "texto"],
+    },
+  },
+  {
+    name: "enviar_mensaje",
+    description: "Envía al cliente el último borrador preparado con save_borrador_mensaje. Solo después de que Alba lo haya aprobado.",
+    inputSchema: {
+      type: "object",
+      properties: { cliente: { type: "string" }, cliente_id: { type: "string" } },
+      required: ["cliente_id"],
     },
   },
   {
@@ -153,28 +216,58 @@ export async function callTool(name: string, a: Record<string, unknown>): Promis
     return { ...(await metricasSubcuenta(ACC(), sub, desde, hasta)), seguidores: null, alcance: null, valoracion: null, visitas_web: null };
   }
 
+  if (name === "get_presupuestos") {
+    const sub = await findSub(ACC(), a.cliente as string, a.cliente_id as string);
+    if (!sub) return { error: "No encuentro la subcuenta de ese cliente en el CRM.", presupuestos: null };
+    const docs = (await all("presupuestos")).filter((p) => p.sub === sub.id);
+    return { subcuenta: sub.nombre, presupuestos: docs };
+  }
+  if (name === "save_presupuesto") {
+    const sub = await findSub(ACC(), a.cliente as string, a.cliente_id as string);
+    if (!sub) throw new Error("No encuentro la subcuenta de ese cliente en el CRM.");
+    const D = a.D && typeof a.D === "object" ? a.D : null;
+    if (!D) throw new Error("Falta el documento (D).");
+    const id = String(a.id || uid("pr"));
+    const existing = id ? ((await sql`SELECT data FROM crm_records WHERE account_id = ${ACC()} AND collection = 'presupuestos' AND id = ${id}`) as Array<{ data: Doc }>)[0]?.data : null;
+    const version = existing ? (Number(existing.version) || 1) + 1 : 1;
+    const doc = {
+      id, sub: sub.id, tipo: String(a.tipo || existing?.tipo || "Presupuesto"), ref: String(a.ref || existing?.ref || ""),
+      D, estado: "enviado", version, comentarios: existing?.comentarios || [],
+      aceptacion: existing && existing.estado === "aceptado" ? existing.aceptacion : null,
+      creado: existing?.creado || new Date().toISOString(), actualizado: new Date().toISOString(),
+    };
+    await put("presupuestos", id, doc);
+    const clienteId = String(a.cliente_id || a.cliente || "");
+    const pcliente = clienteId ? await getDoc(ACC(), "pclientes", clienteId) : null;
+    if (pcliente) {
+      await notificarCliente(
+        ACC(),
+        pcliente,
+        "presupuesto",
+        `<p>Tenéis un nuevo ${String(doc.tipo).toLowerCase()}${doc.ref ? " (" + doc.ref + ")" : ""} para revisar.</p>`,
+      );
+    }
+    return { ok: true, id, version };
+  }
   if (name === "get_revisiones") {
     const [revs, clientes] = await Promise.all([all("previsiones"), all("pclientes")]);
+    const entregableDe = (id: string) => {
+      const cliente = clientes.find((c) => Array.isArray(c.entregables) && (c.entregables as Doc[]).some((e) => e.id === id));
+      const entregable = cliente ? (cliente.entregables as Doc[]).find((e) => e.id === id) : null;
+      return { cliente: cliente ? cliente.name : null, cliente_id: cliente ? cliente.id : null, entregable: entregable ? entregable.t : null };
+    };
     const pendientes = revs
       .map((r) => {
         const coms = Array.isArray(r.coms) ? (r.coms as Doc[]) : [];
         const ultimo = coms[coms.length - 1];
         if (!ultimo || !String(ultimo.w || "").startsWith("Equipo ")) return null;
-        const cliente = clientes.find((c) => Array.isArray(c.entregables) && (c.entregables as Doc[]).some((e) => e.id === r.id));
-        const entregable = cliente ? (cliente.entregables as Doc[]).find((e) => e.id === r.id) : null;
-        return {
-          id: r.id,
-          cliente: cliente ? cliente.name : null,
-          cliente_id: cliente ? cliente.id : null,
-          entregable: entregable ? entregable.t : null,
-          estado: r.estado || null,
-          comentario: ultimo.x,
-          de: ultimo.w,
-          cuando: ultimo.h,
-        };
+        return { id: r.id, ...entregableDe(String(r.id)), estado: r.estado || null, comentario: ultimo.x, de: ultimo.w, cuando: ultimo.h };
       })
       .filter(Boolean);
-    return { total: pendientes.length, pendientes };
+    const borradores = revs
+      .filter((r) => r.borrador)
+      .map((r) => ({ id: r.id, ...entregableDe(String(r.id)), borrador: r.borrador }));
+    return { total: pendientes.length, pendientes, borradores_sin_aprobar: borradores };
   }
   if (name === "save_revision") {
     const id = String(a.id || "");
@@ -182,12 +275,48 @@ export async function callTool(name: string, a: Record<string, unknown>): Promis
     const texto = String(a.texto || "").trim();
     if (!texto) throw new Error("Falta el texto de la respuesta.");
     const rows = (await sql`SELECT data FROM crm_records WHERE account_id = ${ACC()} AND collection = 'previsiones' AND id = ${id}`) as Array<{ data: Doc }>;
-    const doc = (rows[0]?.data || { id, coms: [] }) as Doc & { coms?: Doc[] };
+    const doc = (rows[0]?.data || { id, coms: [] }) as Doc & { coms?: Doc[]; borrador?: Doc };
+    // No se publica directo: queda como borrador hasta que Alba lo apruebe (aprobar_revision).
+    doc.borrador = { de: String(a.de || "Mrs. Pink"), x: texto, h: ahora(), tab: Number.isInteger(a.tab) ? a.tab : 0, sc: null, nueva_version: !!a.nueva_version };
+    await put("previsiones", id, doc);
+    return { ok: true, id, estado: "borrador_sin_aprobar" };
+  }
+  if (name === "aprobar_revision") {
+    const id = String(a.id || "");
+    if (!id) throw new Error("Falta el id del entregable (previsiones).");
+    const rows = (await sql`SELECT data FROM crm_records WHERE account_id = ${ACC()} AND collection = 'previsiones' AND id = ${id}`) as Array<{ data: Doc }>;
+    const doc = (rows[0]?.data || null) as (Doc & { coms?: Doc[]; borrador?: Doc }) | null;
+    if (!doc || !doc.borrador) throw new Error("No hay ningún borrador sin aprobar para ese id.");
+    const b = doc.borrador;
     const coms = Array.isArray(doc.coms) ? doc.coms : (doc.coms = []);
-    coms.push({ w: String(a.de || "Mrs. Pink"), x: texto, h: ahora(), tab: Number.isInteger(a.tab) ? a.tab : 0, sc: null });
-    if (a.nueva_version) doc.estado = null;
+    coms.push({ w: b.de, x: b.x, h: b.h, tab: b.tab, sc: b.sc });
+    if (b.nueva_version) doc.estado = null;
+    delete doc.borrador;
     await put("previsiones", id, doc);
     return { ok: true, id };
+  }
+
+  if (name === "get_mensajes" || name === "save_borrador_mensaje" || name === "enviar_mensaje") {
+    const sub = await findSub(ACC(), a.cliente as string, a.cliente_id as string);
+    if (!sub) throw new Error("No encuentro la subcuenta de ese cliente en el CRM.");
+    const rows = (await sql`SELECT data FROM crm_records WHERE account_id = ${ACC()} AND collection = 'mensajes' AND id = ${sub.id}`) as Array<{ data: Doc }>;
+    const doc = (rows[0]?.data || { id: sub.id, sub: sub.id, msgs: [] }) as Doc & { msgs: Doc[] };
+
+    if (name === "get_mensajes") return { subcuenta: sub.nombre, mensajes: doc.msgs || [] };
+    if (name === "save_borrador_mensaje") {
+      const texto = String(a.texto || "").trim();
+      if (!texto) throw new Error("Falta el texto del mensaje.");
+      (doc.msgs ||= []).push({ de: "agencia", texto, adjuntos: [], h: ahora(), borrador: true });
+      await put("mensajes", String(sub.id), doc);
+      return { ok: true };
+    }
+    // enviar_mensaje
+    const msgs = doc.msgs || [];
+    const ultimo = [...msgs].reverse().find((m) => m.de === "agencia" && m.borrador);
+    if (!ultimo) throw new Error("No hay ningún borrador sin enviar para ese cliente.");
+    ultimo.borrador = false;
+    await put("mensajes", String(sub.id), doc);
+    return { ok: true };
   }
 
   const col = String(a.coleccion || "");
