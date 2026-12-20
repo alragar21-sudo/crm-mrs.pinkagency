@@ -13,11 +13,11 @@ type Doc = Record<string, unknown>;
 // Colecciones que se pueden leer y las que se pueden escribir desde Claude.
 const READ = new Set([
   "subcuentas", "contactos", "oportunidades", "citas", "tareas", "facturas", "productos",
-  "suscripciones", "resenas", "campanasAds", "memorias", "agtareas",
+  "suscripciones", "resenas", "campanasAds", "memorias", "agtareas", "pendientes",
   "pclientes", "ptareas", "pavisos", "previsiones", "oficina",
 ]);
-const WRITE = new Set(["contactos", "oportunidades", "citas", "tareas", "memorias", "agtareas", "pclientes", "ptareas", "pavisos", "oficina"]);
-const DELETE = new Set(["contactos", "oportunidades", "oficina", "ptareas", "pavisos"]);
+const WRITE = new Set(["contactos", "oportunidades", "citas", "tareas", "memorias", "agtareas", "pendientes", "pclientes", "ptareas", "pavisos", "oficina"]);
+const DELETE = new Set(["contactos", "oportunidades", "oficina", "ptareas", "pavisos", "pendientes"]);
 
 async function all(col: string): Promise<Doc[]> {
   const rows = (await sql`

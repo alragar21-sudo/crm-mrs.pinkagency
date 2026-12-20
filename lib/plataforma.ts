@@ -1,6 +1,7 @@
 import { sql } from "./db";
 import { uid } from "./account";
 import type { AuthUser } from "./auth";
+import { findSub } from "./crm-metrics";
 import seed from "./plataforma-seed.json";
 
 /*
@@ -61,6 +62,32 @@ export async function seedIfEmpty(acc: string): Promise<void> {
   for (const d of seed.clientes) await put("pclientes", d);
 }
 
+// "pendientes" es una colección del CRM (keyed por sub, como contactos u oportunidades),
+// no de la plataforma: la crea la agencia desde el CRM o la Oficina por MCP. Aquí solo la
+// leemos y la actualizamos para el portal, resolviendo la subcuenta del cliente del portal.
+async function pendientesDe(acc: string, subId: string): Promise<Doc[]> {
+  const rows = (await sql`
+    SELECT data FROM crm_records
+    WHERE account_id = ${acc} AND collection = 'pendientes' AND data->>'sub' = ${subId}
+    ORDER BY updated_at DESC
+  `) as Array<{ data: Doc }>;
+  return rows.map((r) => r.data);
+}
+async function getPendiente(acc: string, id: string): Promise<Doc | null> {
+  const rows = (await sql`
+    SELECT data FROM crm_records WHERE account_id = ${acc} AND collection = 'pendientes' AND id = ${id}
+  `) as Array<{ data: Doc }>;
+  return rows[0]?.data ?? null;
+}
+async function putPendiente(acc: string, id: string, body: Doc): Promise<void> {
+  const data = { ...body, id };
+  await sql`
+    INSERT INTO crm_records (account_id, collection, id, data, updated_at)
+    VALUES (${acc}, 'pendientes', ${id}, ${JSON.stringify(data)}::jsonb, now())
+    ON CONFLICT (account_id, collection, id) DO UPDATE SET data = EXCLUDED.data, updated_at = now()
+  `;
+}
+
 type PortalUser = { email: string; cliente_id: string; created_at: string };
 
 /** Todo lo que ve la agencia. */
@@ -112,13 +139,15 @@ async function estadoCliente(u: AuthUser) {
   const acc = u.account_id;
   const c = u.cliente_id ? await getDoc(acc, "pclientes", u.cliente_id) : null;
   const me = { role: "cliente", email: u.email, cliente: u.cliente_id };
-  if (!c) return { me, clientes: [], tareas: [], avisos: [], revisiones: [], usuarios: [] };
+  if (!c) return { me, clientes: [], tareas: [], avisos: [], revisiones: [], usuarios: [], pendientes: [] };
   const tareas = (await listCol(acc, "ptareas"))
     .filter((t) => t.c === c.id && !t.nueva)
     .map((t) => pick(t, TAREA_VISIBLE));
   const ids = new Set((c.entregables || []).map((e: Doc) => e.id));
   const revisiones = (await listCol(acc, "previsiones")).filter((r) => ids.has(r.id));
-  return { me, clientes: [vistaCliente(c)], tareas, avisos: [], revisiones, usuarios: [] };
+  const sub = await findSub(acc, c.name, c.id);
+  const pendientes = sub ? await pendientesDe(acc, String(sub.id)) : [];
+  return { me, clientes: [vistaCliente(c)], tareas, avisos: [], revisiones, usuarios: [], pendientes };
 }
 
 export function estado(u: AuthUser) {
@@ -231,6 +260,23 @@ export async function accionPortal(u: AuthUser, b: Doc) {
       (r.coms ||= []).push({ w: quien, x: "Aprobado tal cual.", h: ahora(), tab: Number.isInteger(b.tab) ? b.tab : 0 });
       await putDoc(acc, "previsiones", r.id, r);
       await aviso(acc, "aprob", c.id, `Aprobó «${it.t}» desde su página de revisión.`);
+      break;
+    }
+    case "pendiente-responder": {
+      const id = typeof b.pendiente === "string" ? b.pendiente : "";
+      const p = id ? await getPendiente(acc, id) : null;
+      const sub = await findSub(acc, c.name, c.id);
+      if (!p || !sub || p.sub !== sub.id) throw new PortalError("Pendiente no encontrado.", 404);
+      if (p.estado === "revisado") throw new PortalError("Esto ya está revisado.");
+      const respuesta = typeof b.respuesta === "string" ? texto(b.respuesta) : p.respuesta || "";
+      const archivos = Array.isArray(b.archivos) ? b.archivos.slice(0, 10) : p.archivos || [];
+      if (!respuesta && !archivos.length) throw new PortalError("Escribe una respuesta o adjunta algo.");
+      p.respuesta = respuesta;
+      p.archivos = archivos;
+      p.estado = "enviado";
+      p.actualizado = ahora();
+      await putPendiente(acc, p.id, p);
+      await aviso(acc, "coment", c.id, `Ha respondido a «${p.titulo}».`);
       break;
     }
     default:

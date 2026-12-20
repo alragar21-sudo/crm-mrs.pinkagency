@@ -381,12 +381,9 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .accg .cc{grid-template-columns:minmax(0,1fr)}.accg .cc .pill{justify-self:start}
 .accg .cc .mini{grid-column:1/-1;justify-self:start;margin-top:6px}
 .fun2{display:flex;flex-direction:column;gap:10px}.fr2{display:grid;grid-template-columns:120px minmax(0,1fr) 50px;gap:12px;align-items:center;font-size:14px}.fr2 b{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}.fr2 .hb{height:14px}
-/* Portal del cliente: misma tipografía y tarjetas que el CRM/la Oficina, pero la barra
-   lateral es de otro color (verde azulado, no granate) para que se note que es otro espacio. */
-body.portal .side{background:radial-gradient(130% 55% at 0% 0%,rgba(140,199,209,.16),rgba(140,199,209,0) 60%),linear-gradient(180deg,#1B4249 0%,#163338 48%,#0F2529 100%)}
-body.portal .clist a[aria-current=page]{box-shadow:inset 3px 0 0 #8CC7D1}
-body.portal .nav a[aria-current=page]{background:linear-gradient(135deg,#BEE3E8 0%,#8CC7D1 55%,#5FA8B3 100%);color:#0F2529}
-body.portal .wm{color:#8CC7D1}
+/* Portal del cliente: misma tipografía y tarjetas que el CRM/la Oficina, barra lateral
+   del color del prototipo de la Oficina (degradado #30150E a #1E0E0A). */
+body.portal .side{background:linear-gradient(180deg,#30150E,#1E0E0A)}
 .vk.k3{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:700px){.vk.k3{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:900px){.mgrid{grid-template-columns:minmax(0,1fr)}.modesw{order:-1;width:100%}}
@@ -489,7 +486,7 @@ function timeline(H){const t0=new Date(2026,11,1),t1=new Date(2027,4,31),span=t1
 function series(n,base,amp,trend){return Array.from({length:n},(_,i)=>Math.max(1,Math.round(base*(1+trend*i/n)+(rnd()-.5)*amp)))}
 
 /* ---------- Datos: llegan de /api/plataforma (ver load) ---------- */
-let ME={role:'equipo',email:'',cliente:null},C=[],CBY={},T=[],AV=[],REV={},USERS=[];
+let ME={role:'equipo',email:'',cliente:null},C=[],CBY={},T=[],AV=[],REV={},USERS=[],PEND=[];
 function objs(list){if(list.every(o=>o[4]==null))return timeline(list.map(o=>[o[1].replace(/ 20\d\d/,''),'',o[2],o[0]]))+objsList(list);
  return `<div class="rings">${list.map(o=>`<div class="rg">${ring(o[4],60,o[4]>=70?'var(--ok)':o[4]>=45?'#E492B4':'light-dark(#C98A1E,#E2B566)')}<div><b style="font-weight:600">${esc(o[0])}</b><small>${esc(o[3])} · ${esc(o[1])}</small></div></div>`).join('')}</div>`}
 function objsList(list){return list.map(o=>`<div class="ob"><b>${esc(o[0])}</b><time>${esc(o[1])}</time><small>${esc(o[3])} · faltan ${days(...o[2])} días${o[4]!=null?' · '+o[4]+' %':''}</small>${o[4]!=null?`<div class="track"><i style="width:${o[4]}%"></i></div>`:''}</div>`).join('')}
@@ -712,7 +709,7 @@ function load(j){ME=j.me||ME;C=j.clientes||[];CBY=Object.fromEntries(C.map(c=>[c
   if(c.rep){const r=c.rep;r.leads=series(24,r.base,r.base*.5,.35);r.spend=r.leads.map(l=>Math.round(l*r.cpl*(.85+rnd()*.3)));r.clients=r.leads.map(l=>Math.round(l*(.1+rnd()*.06)))}});
  T=(j.tareas||[]).filter(t=>CBY[t.c]).sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0).map((t,i)=>({...t,i,d:parseD(t.d),coms:t.coms||[],reg:t.reg||[],chat:t.chat||[],o:t.o||['p','Tareas del mes']}));
  AV=(j.avisos||[]).filter(a=>CBY[a.c]).sort((a,b)=>String(b.ts||'').localeCompare(String(a.ts||'')));
- REV=Object.fromEntries((j.revisiones||[]).map(r=>[r.id,r]));USERS=j.usuarios||[];
+ REV=Object.fromEntries((j.revisiones||[]).map(r=>[r.id,r]));USERS=j.usuarios||[];PEND=j.pendientes||[];
  if(CLI())S.pcli=ME.cliente;else if(!CBY[S.pcli])S.pcli=(C[0]||{}).id;
  if(!CBY[S.rcli])S.rcli=(C[0]||{}).id}
 function refresh(){return fetch('/api/plataforma',{cache:'no-store'}).then(r=>{if(r.status===401){relogin();throw 0}if(!r.ok)throw 0;return r.json()}).then(j=>{load(j);render()})}
@@ -799,8 +796,21 @@ function pInicio(c){const h=health(c),[o,d]=nextHito(c),ts=T.filter(t=>t.c===c.i
  <div class="vc"><small>Tareas en curso</small><b class="num">${ts.filter(t=>t.s!=='hecha').length}</b>${stack(parts)}${legend(parts.filter(p=>p[1]))}</div>
  <div class="vc"><small>Para que lo reviséis</small><b class="num">${ts.filter(t=>t.s==='cliente').length}</b><span class="sub">Lo tenéis en Tareas de la semana</span><a class="btn sm" href="#p-tareas" style="align-self:flex-start">Ver tareas</a></div></div>
  ${(()=>{const vs=ts.filter(t=>t.vis&&t.s!=='hecha');return vs.length?`<section class="panel"><div class="ph"><h2>Para ver y aprobar</h2><span>vídeo, redes y web</span></div><div class="pvgal">${vs.map(t=>`<button class="pvcard" data-rev="${t.i}">${prev(t.vis,0,CBY[t.c])}<b>${esc(CBY[t.c].vis[t.vis].t)}</b><small>${PST2[t.s]}${t.coms.length?' · '+t.coms.length+' comentario'+(t.coms.length>1?'s':''):''}</small></button>`).join('')}</div></section>`:''})()}
- <section class="panel"><div class="ph"><h2>Lo que necesitamos de vosotros</h2><span>${N.length}</span></div>${N.length?N.map((n,i)=>`<div class="need"><span class="nn">${i+1}</span><span>${esc(n)}</span><button class="mini" data-needok="${i}">Ya está</button></div>`).join(''):'<div class="empty">Nada pendiente por vuestra parte.</div>'}</section>
+ <section class="panel"><div class="ph"><h2>Lo que necesitamos de vosotros</h2><span>${PEND.length+N.length}</span></div>${pendHTML()}${N.length?N.map((n,i)=>`<div class="need"><span class="nn">${i+1}</span><span>${esc(n)}</span><button class="mini" data-needok="${i}">Ya está</button></div>`).join(''):(PEND.length?'':'<div class="empty">Nada pendiente por vuestra parte.</div>')}</section>
  ${c.meet?`<section class="panel" style="flex-direction:row;align-items:center;justify-content:space-between;flex-wrap:wrap"><span><b>Próxima reunión</b> · ${esc(c.meet)}</span><a class="btn sm" href="#p-reuniones">Ver reunión</a></section>`:''}`}
+const PTIPO={archivo:'Archivo',texto:'Texto',acceso:'Acceso',aprobacion:'Aprobación'};
+const PEST={pendiente:['warn','Pendiente'],enviado:['ok','Enviado'],revisado:['','Revisado']};
+function pendHTML(){if(!PEND.length)return'';
+ return `<div class="pend-list">${PEND.map(p=>{const est=PEST[p.estado]||['',p.estado],abierto=S.pend===p.id;
+  return `<div class="need" style="flex-direction:column;align-items:stretch;gap:8px">
+   <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><b style="flex:1;min-width:0">${esc(p.titulo)}</b><span class="pill ej">${PTIPO[p.tipo]||p.tipo}</span><span class="pill ${est[0]}">${est[1]}</span>${p.limite?`<span class="dchip">${fmtD(parseD(p.limite))}</span>`:''}</div>
+   ${p.texto?`<p class="note" style="margin:0">${esc(p.texto)}</p>`:''}
+   ${p.estado==='pendiente'?(abierto?`<form data-pendform="${esc(p.id)}" style="display:flex;flex-direction:column;gap:8px">
+     <textarea id="pend-resp-${esc(p.id)}" placeholder="Escribe tu respuesta" aria-label="Respuesta"></textarea>
+     ${p.tipo==='archivo'?`<input type="file" id="pend-file-${esc(p.id)}" aria-label="Archivo">`:''}
+     <div class="actions" style="justify-content:flex-start"><button class="btn sm">Enviar</button><button type="button" class="btn sm sec" data-pendclose>Cancelar</button></div>
+   </form>`:`<div class="actions" style="justify-content:flex-start"><button class="mini pri" data-pendopen="${esc(p.id)}">Responder</button></div>`):(p.respuesta?`<p class="note" style="margin:0">Vuestra respuesta: ${esc(p.respuesta)}</p>`:'')}
+  </div>`}).join('')}</div>`}
 function pTareas(c){const ts=T.filter(t=>t.c===c.id&&(t.s!=='hecha'||dayN(t)>=-7)).sort((a,b)=>STORD.indexOf(a.s)-STORD.indexOf(b.s));
  return `${pHead('Semana del '+fmtD(addD(-((TODAY.getDay()+6)%7)))+' al '+fmtD(addD(6-((TODAY.getDay()+6)%7))),'Tareas de la','semana')}
  <p class="note">Las hace el equipo de Mrs. Pink con sus agentes. Podéis comentar cualquiera y aprobar las que están para revisar.</p>
@@ -897,6 +907,8 @@ V.addEventListener('click',e=>{const b=e.target.closest('button,a,.tk2');if(!b)r
  if(d.pok){if(!CLI()){toast(PREVIEW);return}portal('aprobar',{tarea:T[+d.pok].id}).then(ok=>ok&&toast('Aprobada. Alba recibe un aviso.'));return}
  if(d.pacc){if(!CLI()){toast(PREVIEW);return}portal('acceso',{}).then(ok=>ok&&toast('Petición enviada a Mrs. Pink'));return}
  if(d.needok){if(!CLI()){toast(PREVIEW);return}portal('necesidad',{indice:+d.needok}).then(ok=>ok&&toast('Gracias. Alba recibe un aviso para revisarlo.'));return}
+ if(d.pendopen){S.pend=d.pendopen;render();return}
+ if(d.pendclose!==undefined){S.pend=null;render();return}
  if(d.udel){if(!confirm('¿Quitar el acceso al portal a '+d.udel+'?'))return;fetch('/api/plataforma/usuarios?email='+encodeURIComponent(d.udel),{method:'DELETE'}).then(r=>{if(!r.ok)throw 0;S.unew=null;toast('Acceso quitado');return refresh()}).catch(()=>toast('No se ha podido quitar el acceso'));return}
  if(d.day){S.day=d.day;render()}
  else if(d.grp){S.grp=d.grp;render()}
@@ -913,6 +925,19 @@ V.addEventListener('change',e=>{if(e.target.id==='rcli'){S.rcli=e.target.value;r
 V.addEventListener('submit',e=>{
  if(e.target.id==='uform'){e.preventDefault();const em=$('uem').value.trim(),cl=$('ucli').value;if(!em)return;
   fetch('/api/plataforma/usuarios',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:em,cliente:cl})}).then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok){toast(j.error||'No se ha podido crear');return}S.unew={...j,cliente:cl};return refresh()}).catch(()=>toast('No se ha podido crear el acceso'));return}
+ const pf=e.target.closest('[data-pendform]');
+ if(pf){e.preventDefault();if(!CLI()){toast(PREVIEW);return}
+  const id=pf.dataset.pendform,texto=$('pend-resp-'+id).value.trim(),fi=$('pend-file-'+id);
+  (async()=>{let archivos;
+   if(fi&&fi.files&&fi.files[0]){const fd=new FormData();fd.append('archivo',fi.files[0]);
+    const r=await fetch('/api/plataforma/pendientes/upload',{method:'POST',body:fd}).catch(()=>null);
+    const j=r?await r.json().catch(()=>({})):{};
+    if(!r||!r.ok){toast(j.error||'No se ha podido subir el archivo');return}
+    archivos=[{url:j.url,nombre:j.nombre}]}
+   if(!texto&&!archivos){toast('Escribe una respuesta o adjunta un archivo');return}
+   const ok=await portal('pendiente-responder',{pendiente:id,respuesta:texto,archivos});
+   if(ok){S.pend=null;toast('Respuesta enviada. Gracias.')}})();
+  return}
  const f=e.target.closest('[data-pform]');if(!f)return;e.preventDefault();const v=$('pci').value.trim();if(!v)return;const t=T[+f.dataset.pform];
  if(!CLI()){toast(PREVIEW);return}
  portal('comentar',{tarea:t.id,texto:v}).then(ok=>{if(ok){S.pcom=null;render();toast('Comentario enviado. Alba recibe un aviso.')}})});
