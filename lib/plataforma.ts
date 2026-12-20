@@ -174,6 +174,22 @@ async function entregablesDe(acc: string, subId: string): Promise<Doc[]> {
   return rows.map((r) => r.data);
 }
 
+// "mensajes" (mensajería con la agencia) es otra colección del CRM: un doc por sub, id = sub.
+async function getMensajes(acc: string, subId: string): Promise<Doc> {
+  const rows = (await sql`
+    SELECT data FROM crm_records WHERE account_id = ${acc} AND collection = 'mensajes' AND id = ${subId}
+  `) as Array<{ data: Doc }>;
+  return rows[0]?.data || { id: subId, sub: subId, msgs: [] };
+}
+async function putMensajes(acc: string, subId: string, body: Doc): Promise<void> {
+  const data = { ...body, id: subId };
+  await sql`
+    INSERT INTO crm_records (account_id, collection, id, data, updated_at)
+    VALUES (${acc}, 'mensajes', ${subId}, ${JSON.stringify(data)}::jsonb, now())
+    ON CONFLICT (account_id, collection, id) DO UPDATE SET data = EXCLUDED.data, updated_at = now()
+  `;
+}
+
 // "estrategias" (histórico de cambios de estrategia) es otra colección del CRM, keyed por sub.
 async function estrategiasDe(acc: string, subId: string): Promise<Doc[]> {
   const rows = (await sql`
@@ -251,7 +267,7 @@ async function estadoCliente(u: AuthUser) {
   const acc = u.account_id;
   const c = u.cliente_id ? await getDoc(acc, "pclientes", u.cliente_id) : null;
   const me = { role: "cliente", email: u.email, cliente: u.cliente_id };
-  if (!c) return { me, clientes: [], tareas: [], avisos: [], revisiones: [], usuarios: [], pendientes: [], presupuestos: [], biblioteca: [], estrategias: [] };
+  if (!c) return { me, clientes: [], tareas: [], avisos: [], revisiones: [], usuarios: [], pendientes: [], presupuestos: [], biblioteca: [], estrategias: [], mensajes: [] };
   const tareas = (await listCol(acc, "ptareas"))
     .filter((t) => t.c === c.id && !t.nueva)
     .map((t) => pick(t, TAREA_VISIBLE));
@@ -265,7 +281,9 @@ async function estadoCliente(u: AuthUser) {
   const presupuestos = sub ? await presupuestosDe(acc, String(sub.id)) : [];
   const biblioteca = sub ? await entregablesDe(acc, String(sub.id)) : [];
   const estrategias = sub ? await estrategiasDe(acc, String(sub.id)) : [];
-  return { me, clientes: [vistaCliente(c)], tareas, avisos: [], revisiones, usuarios: [], pendientes, presupuestos, biblioteca, estrategias };
+  // Los borradores de la agente (de === "agencia" && borrador) no se envían al cliente.
+  const mensajes = sub ? (await getMensajes(acc, String(sub.id))).msgs.filter((m: Doc) => !m.borrador) : [];
+  return { me, clientes: [vistaCliente(c)], tareas, avisos: [], revisiones, usuarios: [], pendientes, presupuestos, biblioteca, estrategias, mensajes };
 }
 
 export function estado(u: AuthUser) {
@@ -425,6 +443,17 @@ export async function accionPortal(u: AuthUser, b: Doc, ip = "") {
       for (const t of tipos) avisos[t] = b.avisos && typeof b.avisos === "object" ? (b.avisos as Doc)[t] !== false : true;
       c.avisos = avisos;
       await putDoc(acc, "pclientes", c.id, c);
+      break;
+    }
+    case "mensaje-enviar": {
+      const sub = await findSub(acc, c.name, c.id);
+      if (!sub) throw new PortalError("No encontramos vuestra subcuenta.", 404);
+      const x = texto(b.texto);
+      const adjuntos = Array.isArray(b.adjuntos) ? b.adjuntos.slice(0, 5) : [];
+      const doc = await getMensajes(acc, String(sub.id));
+      (doc.msgs ||= []).push({ de: "cliente", texto: x, adjuntos, h: ahora(), borrador: false });
+      await putMensajes(acc, String(sub.id), doc);
+      await aviso(acc, "coment", c.id, `Mensaje nuevo: «${x}»`);
       break;
     }
     case "presupuesto-cambios": {

@@ -13,10 +13,10 @@ type Doc = Record<string, unknown>;
 // Colecciones que se pueden leer y las que se pueden escribir desde Claude.
 const READ = new Set([
   "subcuentas", "contactos", "oportunidades", "citas", "tareas", "facturas", "productos",
-  "suscripciones", "resenas", "campanasAds", "memorias", "agtareas", "pendientes", "presupuestos", "entregables", "estrategias",
+  "suscripciones", "resenas", "campanasAds", "memorias", "agtareas", "pendientes", "presupuestos", "entregables", "estrategias", "mensajes",
   "pclientes", "ptareas", "pavisos", "previsiones", "oficina",
 ]);
-const WRITE = new Set(["contactos", "oportunidades", "citas", "tareas", "memorias", "agtareas", "pendientes", "presupuestos", "entregables", "estrategias", "pclientes", "ptareas", "pavisos", "oficina"]);
+const WRITE = new Set(["contactos", "oportunidades", "citas", "tareas", "memorias", "agtareas", "pendientes", "presupuestos", "entregables", "estrategias", "mensajes", "pclientes", "ptareas", "pavisos", "oficina"]);
 const DELETE = new Set(["contactos", "oportunidades", "oficina", "ptareas", "pavisos", "pendientes", "presupuestos", "entregables", "estrategias"]);
 
 async function all(col: string): Promise<Doc[]> {
@@ -128,6 +128,33 @@ export const TOOLS = [
       type: "object",
       properties: { id: { type: "string", description: "Id del entregable (previsiones) con un borrador pendiente." } },
       required: ["id"],
+    },
+  },
+  {
+    name: "get_mensajes",
+    description: "El hilo de mensajes con un cliente (mensajería con la agencia), incluidos los borradores sin enviar.",
+    inputSchema: {
+      type: "object",
+      properties: { cliente: { type: "string" }, cliente_id: { type: "string" } },
+      required: ["cliente_id"],
+    },
+  },
+  {
+    name: "save_borrador_mensaje",
+    description: "Prepara la respuesta de la agente a un mensaje del cliente. NO lo envía: Alba tiene que usar enviar_mensaje para mandarlo de verdad.",
+    inputSchema: {
+      type: "object",
+      properties: { cliente: { type: "string" }, cliente_id: { type: "string" }, texto: { type: "string" } },
+      required: ["cliente_id", "texto"],
+    },
+  },
+  {
+    name: "enviar_mensaje",
+    description: "Envía al cliente el último borrador preparado con save_borrador_mensaje. Solo después de que Alba lo haya aprobado.",
+    inputSchema: {
+      type: "object",
+      properties: { cliente: { type: "string" }, cliente_id: { type: "string" } },
+      required: ["cliente_id"],
     },
   },
   {
@@ -267,6 +294,29 @@ export async function callTool(name: string, a: Record<string, unknown>): Promis
     delete doc.borrador;
     await put("previsiones", id, doc);
     return { ok: true, id };
+  }
+
+  if (name === "get_mensajes" || name === "save_borrador_mensaje" || name === "enviar_mensaje") {
+    const sub = await findSub(ACC(), a.cliente as string, a.cliente_id as string);
+    if (!sub) throw new Error("No encuentro la subcuenta de ese cliente en el CRM.");
+    const rows = (await sql`SELECT data FROM crm_records WHERE account_id = ${ACC()} AND collection = 'mensajes' AND id = ${sub.id}`) as Array<{ data: Doc }>;
+    const doc = (rows[0]?.data || { id: sub.id, sub: sub.id, msgs: [] }) as Doc & { msgs: Doc[] };
+
+    if (name === "get_mensajes") return { subcuenta: sub.nombre, mensajes: doc.msgs || [] };
+    if (name === "save_borrador_mensaje") {
+      const texto = String(a.texto || "").trim();
+      if (!texto) throw new Error("Falta el texto del mensaje.");
+      (doc.msgs ||= []).push({ de: "agencia", texto, adjuntos: [], h: ahora(), borrador: true });
+      await put("mensajes", String(sub.id), doc);
+      return { ok: true };
+    }
+    // enviar_mensaje
+    const msgs = doc.msgs || [];
+    const ultimo = [...msgs].reverse().find((m) => m.de === "agencia" && m.borrador);
+    if (!ultimo) throw new Error("No hay ningún borrador sin enviar para ese cliente.");
+    ultimo.borrador = false;
+    await put("mensajes", String(sub.id), doc);
+    return { ok: true };
   }
 
   const col = String(a.coleccion || "");

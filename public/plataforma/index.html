@@ -542,7 +542,7 @@ function timeline(H){const t0=new Date(2026,11,1),t1=new Date(2027,4,31),span=t1
 function series(n,base,amp,trend){return Array.from({length:n},(_,i)=>Math.max(1,Math.round(base*(1+trend*i/n)+(rnd()-.5)*amp)))}
 
 /* ---------- Datos: llegan de /api/plataforma (ver load) ---------- */
-let ME={role:'equipo',email:'',cliente:null},C=[],CBY={},T=[],AV=[],REV={},USERS=[],PEND=[],PRES=[],BIB=[],ESTR=[];
+let ME={role:'equipo',email:'',cliente:null},C=[],CBY={},T=[],AV=[],REV={},USERS=[],PEND=[],PRES=[],BIB=[],ESTR=[],MSGS=[];
 function objs(list){if(list.every(o=>o[4]==null))return timeline(list.map(o=>[o[1].replace(/ 20\d\d/,''),'',o[2],o[0]]))+objsList(list);
  return `<div class="rings">${list.map(o=>`<div class="rg">${ring(o[4],60,o[4]>=70?'var(--ok)':o[4]>=45?'#E492B4':'light-dark(#C98A1E,#E2B566)')}<div><b style="font-weight:600">${esc(o[0])}</b><small>${esc(o[3])} · ${esc(o[1])}</small></div></div>`).join('')}</div>`}
 function objsList(list){return list.map(o=>`<div class="ob"><b>${esc(o[0])}</b><time>${esc(o[1])}</time><small>${esc(o[3])} · faltan ${days(...o[2])} días${o[4]!=null?' · '+o[4]+' %':''}</small>${o[4]!=null?`<div class="track"><i style="width:${o[4]}%"></i></div>`:''}</div>`).join('')}
@@ -769,7 +769,7 @@ function load(j){ME=j.me||ME;C=j.clientes||[];CBY=Object.fromEntries(C.map(c=>[c
   if(c.rep){const r=c.rep;r.leads=series(24,r.base,r.base*.5,.35);r.spend=r.leads.map(l=>Math.round(l*r.cpl*(.85+rnd()*.3)));r.clients=r.leads.map(l=>Math.round(l*(.1+rnd()*.06)))}});
  T=(j.tareas||[]).filter(t=>CBY[t.c]).sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0).map((t,i)=>({...t,i,d:parseD(t.d),coms:t.coms||[],reg:t.reg||[],chat:t.chat||[],o:t.o||['p','Tareas del mes']}));
  AV=(j.avisos||[]).filter(a=>CBY[a.c]).sort((a,b)=>String(b.ts||'').localeCompare(String(a.ts||'')));
- REV=Object.fromEntries((j.revisiones||[]).map(r=>[r.id,r]));USERS=j.usuarios||[];PEND=j.pendientes||[];PRES=j.presupuestos||[];BIB=j.biblioteca||[];ESTR=j.estrategias||[];
+ REV=Object.fromEntries((j.revisiones||[]).map(r=>[r.id,r]));USERS=j.usuarios||[];PEND=j.pendientes||[];PRES=j.presupuestos||[];BIB=j.biblioteca||[];ESTR=j.estrategias||[];MSGS=j.mensajes||[];
  if(CLI())S.pcli=ME.cliente;else if(!CBY[S.pcli])S.pcli=(C[0]||{}).id;
  if(!CBY[S.rcli])S.rcli=(C[0]||{}).id}
 function refresh(){return fetch('/api/plataforma',{cache:'no-store'}).then(r=>{if(r.status===401){relogin();throw 0}if(!r.ok)throw 0;return r.json()}).then(j=>{load(j);render()})}
@@ -783,7 +783,7 @@ function render(){const v=$('view');const P=S.mode==='portal';document.body.clas
  $('nav').innerHTML=P?PNAV.filter(p=>!(CLI()&&p[0]==='crm')).map(p=>`<a href="#p-${p[0]}" aria-current="${S.view===p[0]?'page':'false'}">${ico(p[2])}${p[1]}</a>`).join(''):AN.map(p=>`<a href="#${p[0]}" aria-current="${S.view===p[0]?'page':'false'}">${ico(p[2])}${p[1]}${p[3]?`<span class="bd">${p[3]}</span>`:''}</a>`).join('')+`<a href="#crm" aria-current="${S.view==='crm'?'page':'false'}">${ico('crm')}CRM</a>`;
  $('pcli').innerHTML=C.map(c=>`<option value="${c.id}" ${c.id===S.pcli?'selected':''}>${esc(c.name)}</option>`).join('');
  $('whome').innerHTML=(CLI()?`${esc(ME.email)}<br>Portal de ${esc(CBY[S.pcli].name)}`:P?`<span class="pulse"></span>Así ve el portal ${esc(CBY[S.pcli].name)}.<br>Solo ve lo suyo y nada interno.`:`<span class="pulse"></span>${esc(ME.email)}<br>Repasan cada cliente a las 8:00. Funcionan con Claude.`)+'<br><a href="#" id="logout" style="color:#EEABC5">Cerrar sesión</a>';
- if(P){const c=CBY[S.pcli];v.innerHTML={inicio:pInicio,tareas:pTareas,evolucion:pEvol,estrategia:pEstr,minutas:pMin,entregables:pDocs,reuniones:pReun,presupuestos:pPresupuestos,pagos:pPagos,accesos:pAcc,crm:pCrm}[S.view](c);if(S.view==='evolucion'){drawChart();loadKpis(c)}if(S.view==='pagos')loadPagos(c);return}
+ if(P){const c=CBY[S.pcli];v.innerHTML={inicio:pInicio,tareas:pTareas,evolucion:pEvol,estrategia:pEstr,minutas:pMin,entregables:pDocs,reuniones:pReun,presupuestos:pPresupuestos,mensajes:pMensajes,pagos:pPagos,accesos:pAcc,crm:pCrm}[S.view](c);if(S.view==='evolucion'){drawChart();loadKpis(c)}if(S.view==='pagos')loadPagos(c);if(S.view==='mensajes'){const el=$('msg-scroll');if(el)el.scrollTop=el.scrollHeight}return}
  $('team').innerHTML=AREAS.map(a=>{const n=T.filter(t=>t.a===a&&t.s==='curso').length;return `<div class="tm">${agav(a,'md')}<span><b>${ag(a)[0]}</b> · ${esc(a)}</span>${n?'<i>trabajando</i>':''}</div>`}).join('');
  $('clist').innerHTML=C.map(c=>{const n=T.filter(t=>t.c===c.id&&needs(t)).length;return `<a href="#c-${c.id}" aria-current="${S.view==='cliente'&&S.cli===c.id?'page':'false'}"><span class="av sm" style="background:${c.bg};color:${c.fg}">${esc(c.short)}</span>${esc(c.name)}${n?`<span class="n">${n}</span>`:''}</a>`}).join('');
  v.innerHTML=S.view==='tablero'?vTablero():S.view==='cliente'?vCliente():S.view==='facturacion'?vFact():S.view==='accesos'?vAccAg():S.view==='mails'?vMails():S.view==='avisos'?vAvisos():S.view==='crm'?crmFrame('CRM de la agencia · demo'):vInformes();
@@ -846,7 +846,7 @@ function vAvisos(){const list=AV.filter(a=>!S.unread||!a.r),late2=T.filter(late)
 
 /* ---------- Portal del cliente ---------- */
 const PST2={toca:'En preparación',aprobar:'En marcha',cliente:'Para que lo reviséis',curso:'En marcha',pendiente:'Programada',hecha:'Hecha'};
-const PNAV=[['inicio','Inicio','home'],['tareas','Tareas de la semana','task'],['evolucion','Evolución','evo'],['estrategia','Estrategia y objetivos','star'],['minutas','Minutas','doc'],['entregables','Entregables','star'],['reuniones','Reuniones','cal'],['presupuestos','Presupuestos','doc'],['pagos','Pagos','fact'],['accesos','Accesos','acc'],['crm','Su CRM','crm']];
+const PNAV=[['inicio','Inicio','home'],['tareas','Tareas de la semana','task'],['evolucion','Evolución','evo'],['estrategia','Estrategia y objetivos','star'],['minutas','Minutas','doc'],['entregables','Entregables','star'],['reuniones','Reuniones','cal'],['presupuestos','Presupuestos','doc'],['mensajes','Mensajes','mail'],['pagos','Pagos','fact'],['accesos','Accesos','acc'],['crm','Su CRM','crm']];
 function pHead(eb,h1,m){return `<div class="head"><div><div class="eb">${eb}</div><h1>${h1} <span class="m">${m}</span></h1></div></div>`}
 function pInicio(c){const h=health(c),[o,d]=nextHito(c),ts=T.filter(t=>t.c===c.id),wk=ts.filter(t=>t.s!=='hecha'||dayN(t)>=-7),N=c.need||[];
  const parts=['curso','cliente','pendiente','hecha'].map(s=>[PST2[s],ts.filter(t=>t.s===s||(s==='curso'&&(t.s==='toca'||t.s==='aprobar'))).length,SC[s]]);
@@ -968,6 +968,9 @@ function prDoc(id){const p=PRES.find(x=>x.id===id);if(!p)return '<div class="emp
    ${dkArr(p.comentarios).length?`<div class="coms">${p.comentarios.map(cm=>`<div class="com"><b>${esc(cm.w)}</b><span>${esc(cm.x)}</span><small>${esc(cm.h)}</small></div>`).join('')}</div>`:''}</section>`;
  return `<div class="head"><div><div class="eb">${esc(p.tipo||'Presupuesto')}${p.ref?' · Ref. '+esc(p.ref):''}</div><h1>${esc((D.titulo&&D.titulo[0])||'Documento')}</h1></div><div class="actions"><button class="btn sm sec" data-prback>← Volver</button><button class="btn sm sec" data-prpdf="${esc(p.id)}">Descargar PDF</button></div></div>
  <div class="dk-view">${docHTML(D)}</div>${acciones}`}
+function pMensajes(c){
+ return `${pHead('Mensajes','Habla con','Mrs. Pink')}<section class="panel" style="height:60vh"><div class="chat" id="msg-scroll" style="flex:1;overflow:auto;padding-right:4px">${MSGS.length?MSGS.map(m=>`<div class="msg ${m.de==='cliente'?'me':''}"><b>${m.de==='cliente'?esc(c.short):'Mrs. Pink'}</b>${esc(m.texto)}${dkArr(m.adjuntos).map(a=>`<div><a href="${esc(a.url)}" target="_blank" rel="noopener" style="font-size:12.5px">${esc(a.nombre||'Adjunto')}</a></div>`).join('')}<small>${esc(m.h)}</small></div>`).join(''):'<div class="chat-empty">Escribe el primer mensaje.</div>'}</div>
+ <form id="msg-form" style="display:flex;gap:8px;margin-top:10px;align-items:flex-end"><textarea id="msg-txt" placeholder="Escribe un mensaje" aria-label="Mensaje" style="min-height:44px;flex:1"></textarea><input type="file" id="msg-file" aria-label="Adjuntar archivo" style="max-width:160px"><button class="btn sm">Enviar</button></form></section>`}
 function pAcc(c){const A=accOf(c);return `${pHead('Accesos','Las plataformas que','gestionamos')}
  <p class="note">Nunca os pediremos contraseñas por email ni WhatsApp. Siempre que se pueda, nos dais acceso como socio o con un usuario propio.</p>
  <div class="accg">${A.map(a=>`<div class="cc ${a.st}"><b>${esc(a.n)}</b><span class="pill ${{ok:'ok',por:'warn',err:'bad',no:''}[a.st]}">${{ok:'Tenemos acceso',por:'Falta darnos acceso',err:'Hay un error',no:'Sin acceso'}[a.st]}</span><small>${esc(a.how)}</small>${a.st!=='ok'?`<button class="mini" data-proto="Os enviamos los pasos para darnos acceso a ${esc(a.n)}">Cómo daros acceso</button>`:''}</div>`).join('')}</div>
@@ -1048,6 +1051,17 @@ V.addEventListener('keydown',e=>{const c=e.target.closest('.tk2');if(c&&e.target
 V.addEventListener('change',e=>{if(e.target.id==='rcli'){S.rcli=e.target.value;render()}
  if(e.target.dataset.aviso){if(!CLI())return;const avisos={};AVISO_LBL.forEach(([k])=>{const i=V.querySelector('[data-aviso="'+k+'"]');avisos[k]=i?i.checked:true});portal('avisos-prefs',{avisos}).then(ok=>ok&&toast('Guardado'))}});
 V.addEventListener('submit',e=>{
+ if(e.target.id==='msg-form'){e.preventDefault();if(!CLI()){toast(PREVIEW);return}
+  const texto=$('msg-txt').value.trim(),fi=$('msg-file');if(!texto){toast('Escribe un mensaje');return}
+  (async()=>{let adjuntos;
+   if(fi&&fi.files&&fi.files[0]){const fd=new FormData();fd.append('archivo',fi.files[0]);
+    const r=await fetch('/api/plataforma/mensajes/upload',{method:'POST',body:fd}).catch(()=>null);
+    const j=r?await r.json().catch(()=>({})):{};
+    if(!r||!r.ok){toast(j.error||'No se ha podido subir el archivo');return}
+    adjuntos=[{url:j.url,nombre:j.nombre}]}
+   const ok=await portal('mensaje-enviar',{texto,adjuntos});
+   if(ok)toast('Enviado')})();
+  return}
  if(e.target.id==='uform'){e.preventDefault();const em=$('uem').value.trim(),cl=$('ucli').value;if(!em)return;
   fetch('/api/plataforma/usuarios',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email:em,cliente:cl})}).then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok){toast(j.error||'No se ha podido crear');return}S.unew={...j,cliente:cl};return refresh()}).catch(()=>toast('No se ha podido crear el acceso'));return}
  const pf=e.target.closest('[data-pendform]');

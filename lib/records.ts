@@ -28,6 +28,7 @@ export const COLS = [
   "presupuestos",
   "entregables",
   "estrategias",
+  "mensajes",
 ] as const;
 
 export type Col = (typeof COLS)[number];
