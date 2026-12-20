@@ -381,7 +381,12 @@ td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .accg .cc{grid-template-columns:minmax(0,1fr)}.accg .cc .pill{justify-self:start}
 .accg .cc .mini{grid-column:1/-1;justify-self:start;margin-top:6px}
 .fun2{display:flex;flex-direction:column;gap:10px}.fr2{display:grid;grid-template-columns:120px minmax(0,1fr) 50px;gap:12px;align-items:center;font-size:14px}.fr2 b{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}.fr2 .hb{height:14px}
-body.portal .side{background:linear-gradient(180deg,#30150E,#1E0E0A)}
+/* Portal del cliente: misma tipografía y tarjetas que el CRM/la Oficina, pero la barra
+   lateral es de otro color (verde azulado, no granate) para que se note que es otro espacio. */
+body.portal .side{background:radial-gradient(130% 55% at 0% 0%,rgba(140,199,209,.16),rgba(140,199,209,0) 60%),linear-gradient(180deg,#1B4249 0%,#163338 48%,#0F2529 100%)}
+body.portal .clist a[aria-current=page]{box-shadow:inset 3px 0 0 #8CC7D1}
+body.portal .nav a[aria-current=page]{background:linear-gradient(135deg,#BEE3E8 0%,#8CC7D1 55%,#5FA8B3 100%);color:#0F2529}
+body.portal .wm{color:#8CC7D1}
 .vk.k3{grid-template-columns:repeat(3,minmax(0,1fr))}
 @media(max-width:700px){.vk.k3{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:900px){.mgrid{grid-template-columns:minmax(0,1fr)}.modesw{order:-1;width:100%}}
@@ -721,7 +726,7 @@ function render(){const v=$('view');const P=S.mode==='portal';document.body.clas
  $('nav').innerHTML=P?PNAV.filter(p=>!(CLI()&&p[0]==='crm')).map(p=>`<a href="#p-${p[0]}" aria-current="${S.view===p[0]?'page':'false'}">${ico(p[2])}${p[1]}</a>`).join(''):AN.map(p=>`<a href="#${p[0]}" aria-current="${S.view===p[0]?'page':'false'}">${ico(p[2])}${p[1]}${p[3]?`<span class="bd">${p[3]}</span>`:''}</a>`).join('')+`<a href="#crm" aria-current="${S.view==='crm'?'page':'false'}">${ico('crm')}CRM</a>`;
  $('pcli').innerHTML=C.map(c=>`<option value="${c.id}" ${c.id===S.pcli?'selected':''}>${esc(c.name)}</option>`).join('');
  $('whome').innerHTML=(CLI()?`${esc(ME.email)}<br>Portal de ${esc(CBY[S.pcli].name)}`:P?`<span class="pulse"></span>Así ve el portal ${esc(CBY[S.pcli].name)}.<br>Solo ve lo suyo y nada interno.`:`<span class="pulse"></span>${esc(ME.email)}<br>Repasan cada cliente a las 8:00. Funcionan con Claude.`)+'<br><a href="#" id="logout" style="color:#EEABC5">Cerrar sesión</a>';
- if(P){const c=CBY[S.pcli];v.innerHTML={inicio:pInicio,tareas:pTareas,evolucion:pEvol,estrategia:pEstr,minutas:pMin,entregables:pDocs,reuniones:pReun,pagos:pPagos,accesos:pAcc,crm:pCrm}[S.view](c);if(S.view==='evolucion')drawChart();return}
+ if(P){const c=CBY[S.pcli];v.innerHTML={inicio:pInicio,tareas:pTareas,evolucion:pEvol,estrategia:pEstr,minutas:pMin,entregables:pDocs,reuniones:pReun,pagos:pPagos,accesos:pAcc,crm:pCrm}[S.view](c);if(S.view==='evolucion'){drawChart();loadKpis(c)}if(S.view==='pagos')loadPagos(c);return}
  $('team').innerHTML=AREAS.map(a=>{const n=T.filter(t=>t.a===a&&t.s==='curso').length;return `<div class="tm">${agav(a,'md')}<span><b>${ag(a)[0]}</b> · ${esc(a)}</span>${n?'<i>trabajando</i>':''}</div>`}).join('');
  $('clist').innerHTML=C.map(c=>{const n=T.filter(t=>t.c===c.id&&needs(t)).length;return `<a href="#c-${c.id}" aria-current="${S.view==='cliente'&&S.cli===c.id?'page':'false'}"><span class="av sm" style="background:${c.bg};color:${c.fg}">${esc(c.short)}</span>${esc(c.name)}${n?`<span class="n">${n}</span>`:''}</a>`}).join('');
  v.innerHTML=S.view==='tablero'?vTablero():S.view==='cliente'?vCliente():S.view==='facturacion'?vFact():S.view==='accesos'?vAccAg():S.view==='mails'?vMails():S.view==='avisos'?vAvisos():S.view==='crm'?crmFrame('CRM de la agencia · demo'):vInformes();
@@ -803,7 +808,15 @@ function pTareas(c){const ts=T.filter(t=>t.c===c.id&&(t.s!=='hecha'||dayN(t)>=-7
  ${t.vis?`<button class="pvbtn" data-rev="${t.i}" aria-label="Ver ${esc(t.t)}">${prev(t.vis,0,CBY[t.c])}</button>`:''}<div class="hb" role="img" aria-label="${t.p} de 3 pasos"><i style="width:${Math.max(6,t.p/3*100)}%"></i></div>
  <div class="ft"><span style="display:inline-flex;align-items:center;gap:6px">${agav(t.a)}${ag(t.a)[0]} · ${esc(t.a)}</span><span class="bt">${t.vis?`<button class="mini ${t.s==='cliente'?'pri':''}" data-rev="${t.i}">${t.s==='cliente'?'Ver y aprobar':'Ver'}${t.coms.length?' · '+t.coms.length+' coment.':''}</button>`:`<button class="mini" data-pcom="${t.i}">Comentar</button>${t.s==='cliente'?`<button class="mini pri" data-pok="${t.i}">Aprobar</button>`:''}`}</span></div>
  ${S.pcom===t.i?`<form class="addmem" data-pform="${t.i}"><input id="pci" placeholder="Escribe tu comentario" aria-label="Comentario"><button class="btn sm">Enviar</button></form>`:''}</article>`).join('')}</div>`}
-function pEvol(c){S.rcli=c.id;return vInformes().replace(/<select class="sel" id="rcli"[\s\S]*?<\/select>/,'').replace('Informes por cliente','Evolución').replace(/Toda la <span class="m">data<\/span> de [^<]*/,'Cómo vamos con <span class="m">'+esc(c.short)+'</span>')}
+function pEvol(c){S.rcli=c.id;return vInformes().replace(/<select class="sel" id="rcli"[\s\S]*?<\/select>/,'').replace('Informes por cliente','Evolución').replace(/Toda la <span class="m">data<\/span> de [^<]*/,'Cómo vamos con <span class="m">'+esc(c.short)+'</span>')
+ +`<section class="panel" id="kpi-wrap"><div class="ph"><h2>KPIs del CRM</h2><span>Leads, citas y clientes reales</span></div><div class="empty" style="padding:30px">Cargando…</div></section>`}
+function loadKpis(c){
+ fetch('/api/plataforma/kpis?cliente='+encodeURIComponent(c.id)).then(r=>r.json()).then(j=>{
+  const el=$('kpi-wrap');if(!el)return;
+  if(!j.conectado){el.innerHTML='<div class="ph"><h2>KPIs del CRM</h2></div><div class="empty" style="padding:30px">'+esc(j.motivo||j.error||'Todavía no encontramos vuestra subcuenta en el CRM.')+'</div>';return}
+  const vk=[['Leads',j.leads],['Cualificados',j.leads_cualificados],['Citas',j.citas],['Propuestas',j.propuestas],['Clientes',j.clientes],['Ingresos',eur(j.ingresos)]];
+  el.outerHTML=`<section class="panel" id="kpi-wrap"><div class="ph"><h2>KPIs del CRM</h2><span>Datos reales del CRM</span></div><div class="vk k3">${vk.map(([t,v])=>`<div class="vc"><small>${esc(t)}</small><b class="num">${typeof v==='number'?fmt(v):esc(String(v))}</b></div>`).join('')}</div></section>`
+ }).catch(()=>{const el=$('kpi-wrap');if(el)el.innerHTML='<div class="empty" style="padding:30px">No se han podido cargar los KPIs.</div>'})}
 function pEstr(c){const pos=c.brain[0]?c.brain[0][1][0][0]:'';return `${pHead('Estrategia y objetivos','La estrategia de',esc(c.short))}
  <section class="panel"><div class="eb">Concepto</div><div style="font-size:26px;font-weight:600;letter-spacing:-.02em">${esc(c.lema[0])} <span class="m">${esc(c.lema[1])}</span></div><p style="margin:0;font-size:15px">${esc(pos)}</p><div class="tags">${c.serv.map(s=>`<span class="pill rosa">${esc(s)}</span>`).join('')}</div></section>
  <section class="panel"><div class="ph"><h2>Hitos</h2><span>${c.obj.length}</span></div><div class="hitos2">${c.obj.map(o=>{const d=days(...o[2]);return `<div class="hi2 ${d<0?'past':''}"><span class="hd"></span><div><b>${esc(o[0])}</b><small>${esc(o[1])} · ${d<0?'cumplido':'faltan '+d+' días'}</small><p>${esc(o[3])}</p></div>${o[4]!=null?ring(o[4],56,'#EEABC5'):''}</div>`}).join('')}</div></section>`}
@@ -817,12 +830,15 @@ function pMin(c){return `${pHead('Minutas','Lo que hablamos en cada','reunión')
 function pReun(c){return `${pHead('Reuniones','Nuestras reuniones','semanales')}
  <section class="panel" style="gap:10px">${c.meet?`<div class="eb">Próxima reunión</div><div style="font-size:22px;font-weight:600">${esc(c.meet)}</div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" data-proto="Se abre el enlace de la videollamada">Entrar a la reunión</button><button class="btn sec" data-proto="Se descarga la cita para vuestro calendario">Añadir a mi calendario</button></div>`:`<div class="eb">Próxima reunión</div><div style="font-size:18px;font-weight:600">Todavía no hay reunión semanal fijada</div><div><button class="btn" data-proto="Alba recibe vuestra propuesta de horario">Proponer un horario</button></div>`}</section>
  <section class="panel"><div class="ph"><h2>Anteriores</h2><span>${c.min.length}</span></div>${c.min.length?c.min.map(m=>`<div class="r2"><span class="dot"></span><span>${esc(m[1])}</span><small>${esc(m[0])} · <a href="#p-minutas">ver minuta</a></small></div>`).join(''):'<div class="empty">Aún no hemos tenido reuniones.</div>'}</section>`}
-function pPagos(c){const b=BILL[c.id];if(!b)return pHead('Pagos','Vuestros','pagos');const h=b.hist[0];
- return `${pHead('Pagos · importes de ejemplo','Vuestros','pagos')}
- <div class="vk k3"><div class="vc hot"><small>Cuota mensual</small><b class="num">${eur(b.cuota)}</b><span class="sub">IVA no incluido</span></div>
- <div class="vc"><small>Este mes</small><span class="pill ${PST[h[2]][0]}" style="align-self:flex-start;font-size:14px;padding:4px 12px">${PST[h[2]][1]}</span>${h[2]!=='pagada'?`<button class="btn sm" data-proto="Se abre la página de pago segura de Stripe" style="align-self:flex-start">Pagar ahora</button>`:'<span class="sub">Gracias</span>'}</div>
- <div class="vc"><small>Próximo cobro</small><b class="num">${fmtD(nextCharge(b))}</b><button class="mini" data-proto="Se abre Stripe para cambiar la tarjeta" style="align-self:flex-start">Cambiar tarjeta</button></div></div>
- <section class="panel"><div class="ph"><h2>Facturas</h2><span>${b.hist.length}</span></div><div class="tw"><table><thead><tr><th>Mes</th><th>Fecha</th><th class="r">Importe</th><th>Estado</th><th></th></tr></thead><tbody>${b.hist.map(x=>`<tr><td>${x[0]}</td><td>${fmtD(x[1])}</td><td class="r">${eur(b.cuota)}</td><td><span class="pill ${PST[x[2]][0]}">${PST[x[2]][1]}</span></td><td class="r"><button class="mini" data-proto="Se descarga la factura en PDF">Descargar</button></td></tr>`).join('')}</tbody></table></div></section>`}
+function pPagos(c){return `${pHead('Pagos','Vuestros','pagos')}<section class="panel" id="pag-wrap"><div class="empty" style="padding:30px">Cargando…</div></section>`}
+const PAYST={paid:['ok','Pagada'],open:['warn','Pendiente'],uncollectible:['bad','Falló el cobro'],void:['','Anulada'],draft:['','Borrador']};
+function loadPagos(c){
+ fetch('/api/plataforma/pagos?cliente='+encodeURIComponent(c.id)).then(r=>r.json()).then(j=>{
+  const el=$('pag-wrap');if(!el)return;
+  if(!j.conectado){el.innerHTML=`<div class="empty" style="padding:30px">${esc(j.motivo||'Los pagos con Stripe se conectan en breve.')}</div>`;return}
+  if(!j.facturas||!j.facturas.length){el.innerHTML='<div class="empty" style="padding:30px">Aún no hay facturas.</div>';return}
+  el.outerHTML=`<section class="panel" id="pag-wrap"><div class="ph"><h2>Facturas</h2><span>${j.prueba?'Modo de prueba · ':''}${j.facturas.length}</span></div><div class="tw"><table><thead><tr><th>Fecha</th><th class="r">Importe</th><th>Estado</th><th></th></tr></thead><tbody>${j.facturas.map(f=>{const st=PAYST[f.estado]||['',f.estado];return `<tr><td>${fmtD(new Date(f.fecha))}</td><td class="r">${eur(f.importe)}</td><td><span class="pill ${st[0]}">${esc(st[1])}</span></td><td class="r">${f.estado==='open'?`<button class="mini pri" data-pay="${esc(f.id)}">Pagar ahora</button>`:f.url?`<a class="mini" href="${esc(f.url)}" target="_blank" rel="noopener">Ver factura</a>`:''}</td></tr>`}).join('')}</tbody></table></div></section>`
+ }).catch(()=>{const el=$('pag-wrap');if(el)el.innerHTML='<div class="empty" style="padding:30px">No se han podido cargar los pagos.</div>'})}
 function pAcc(c){const A=accOf(c);return `${pHead('Accesos','Las plataformas que','gestionamos')}
  <p class="note">Nunca os pediremos contraseñas por email ni WhatsApp. Siempre que se pueda, nos dais acceso como socio o con un usuario propio.</p>
  <div class="accg">${A.map(a=>`<div class="cc ${a.st}"><b>${esc(a.n)}</b><span class="pill ${{ok:'ok',por:'warn',err:'bad',no:''}[a.st]}">${{ok:'Tenemos acceso',por:'Falta darnos acceso',err:'Hay un error',no:'Sin acceso'}[a.st]}</span><small>${esc(a.how)}</small>${a.st!=='ok'?`<button class="mini" data-proto="Os enviamos los pasos para darnos acceso a ${esc(a.n)}">Cómo daros acceso</button>`:''}</div>`).join('')}</div>
@@ -875,6 +891,7 @@ V.addEventListener('click',e=>{const b=e.target.closest('button,a,.tk2');if(!b)r
  if(d.read){const a=AV[+d.read];a.r=true;put('pavisos',a);render();return}
  if(d.remind){toast('Recordatorio de pago listo para enviar a '+CBY[d.remind].name);location.hash='mails';S.tpl=2;return}
  if(d.inv){toast('Se abren sus facturas en Stripe (prototipo)');return}
+ if(d.pay){fetch('/api/plataforma/pagos/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({factura:d.pay})}).then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok||!j.url){toast(j.error||'No se ha podido abrir el pago');return}window.open(j.url,'_blank','noopener')}).catch(()=>toast('No se ha podido abrir el pago'));return}
  if(d.askacc){const [cid,n]=d.askacc.split('|');toast('Pedido a '+CBY[cid].name+': acceso a '+n);return}
  if(d.pcom){S.pcom=S.pcom===+d.pcom?null:+d.pcom;render();const i=$('pci');if(i)i.focus();return}
  if(d.pok){if(!CLI()){toast(PREVIEW);return}portal('aprobar',{tarea:T[+d.pok].id}).then(ok=>ok&&toast('Aprobada. Alba recibe un aviso.'));return}
