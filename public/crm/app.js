@@ -72,7 +72,7 @@ const ETAPAS_AGENCIA = ["Lead","El Desayuno reservado","Propuesta enviada","Nego
 const CANALES = ["Email","WhatsApp","SMS","Instagram"];
 const TIPOS_CAMP = ["Email","SMS","WhatsApp"];
 const ESTADOS_CAMP = ["Borrador","Programada","Enviada"];
-const COLS = ["subcuentas","contactos","oportunidades","conversaciones","campanas","integraciones","anuncios","campanasAds","briefs","usuarios","flujos","embudos","citas","tareas","facturas","productos","suscripciones","resenas","agentes","agtareas","pendientes","presupuestos"];
+const COLS = ["subcuentas","contactos","oportunidades","conversaciones","campanas","integraciones","anuncios","campanasAds","briefs","usuarios","flujos","embudos","citas","tareas","facturas","productos","suscripciones","resenas","agentes","agtareas","pendientes","presupuestos","entregables"];
 let eur = new Intl.NumberFormat(LOC,{style:"currency",currency:"EUR",maximumFractionDigits:0});
 let nf = new Intl.NumberFormat(LOC);
 

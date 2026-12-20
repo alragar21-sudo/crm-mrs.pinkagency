@@ -151,6 +151,16 @@ async function putPresupuesto(acc: string, id: string, body: Doc): Promise<void>
     ON CONFLICT (account_id, collection, id) DO UPDATE SET data = EXCLUDED.data, updated_at = now()
   `;
 }
+// "entregables" (biblioteca de entregados) es otra colección del CRM, keyed por sub.
+async function entregablesDe(acc: string, subId: string): Promise<Doc[]> {
+  const rows = (await sql`
+    SELECT data FROM crm_records
+    WHERE account_id = ${acc} AND collection = 'entregables' AND data->>'sub' = ${subId}
+    ORDER BY data->>'mes' DESC
+  `) as Array<{ data: Doc }>;
+  return rows.map((r) => r.data);
+}
+
 const GANADO_RE = /ganad|cliente|cerrad|firmad/i;
 /** Al aceptar un presupuesto, mueve la oportunidad abierta de esa subcuenta a la etapa ganada. */
 async function marcarOportunidadGanada(acc: string, subId: string): Promise<void> {
@@ -218,7 +228,7 @@ async function estadoCliente(u: AuthUser) {
   const acc = u.account_id;
   const c = u.cliente_id ? await getDoc(acc, "pclientes", u.cliente_id) : null;
   const me = { role: "cliente", email: u.email, cliente: u.cliente_id };
-  if (!c) return { me, clientes: [], tareas: [], avisos: [], revisiones: [], usuarios: [], pendientes: [], presupuestos: [] };
+  if (!c) return { me, clientes: [], tareas: [], avisos: [], revisiones: [], usuarios: [], pendientes: [], presupuestos: [], biblioteca: [] };
   const tareas = (await listCol(acc, "ptareas"))
     .filter((t) => t.c === c.id && !t.nueva)
     .map((t) => pick(t, TAREA_VISIBLE));
@@ -227,7 +237,8 @@ async function estadoCliente(u: AuthUser) {
   const sub = await findSub(acc, c.name, c.id);
   const pendientes = sub ? await pendientesDe(acc, String(sub.id)) : [];
   const presupuestos = sub ? await presupuestosDe(acc, String(sub.id)) : [];
-  return { me, clientes: [vistaCliente(c)], tareas, avisos: [], revisiones, usuarios: [], pendientes, presupuestos };
+  const biblioteca = sub ? await entregablesDe(acc, String(sub.id)) : [];
+  return { me, clientes: [vistaCliente(c)], tareas, avisos: [], revisiones, usuarios: [], pendientes, presupuestos, biblioteca };
 }
 
 export function estado(u: AuthUser) {

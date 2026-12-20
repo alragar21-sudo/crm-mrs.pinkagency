@@ -542,7 +542,7 @@ function timeline(H){const t0=new Date(2026,11,1),t1=new Date(2027,4,31),span=t1
 function series(n,base,amp,trend){return Array.from({length:n},(_,i)=>Math.max(1,Math.round(base*(1+trend*i/n)+(rnd()-.5)*amp)))}
 
 /* ---------- Datos: llegan de /api/plataforma (ver load) ---------- */
-let ME={role:'equipo',email:'',cliente:null},C=[],CBY={},T=[],AV=[],REV={},USERS=[],PEND=[],PRES=[];
+let ME={role:'equipo',email:'',cliente:null},C=[],CBY={},T=[],AV=[],REV={},USERS=[],PEND=[],PRES=[],BIB=[];
 function objs(list){if(list.every(o=>o[4]==null))return timeline(list.map(o=>[o[1].replace(/ 20\d\d/,''),'',o[2],o[0]]))+objsList(list);
  return `<div class="rings">${list.map(o=>`<div class="rg">${ring(o[4],60,o[4]>=70?'var(--ok)':o[4]>=45?'#E492B4':'light-dark(#C98A1E,#E2B566)')}<div><b style="font-weight:600">${esc(o[0])}</b><small>${esc(o[3])} · ${esc(o[1])}</small></div></div>`).join('')}</div>`}
 function objsList(list){return list.map(o=>`<div class="ob"><b>${esc(o[0])}</b><time>${esc(o[1])}</time><small>${esc(o[3])} · faltan ${days(...o[2])} días${o[4]!=null?' · '+o[4]+' %':''}</small>${o[4]!=null?`<div class="track"><i style="width:${o[4]}%"></i></div>`:''}</div>`).join('')}
@@ -616,7 +616,11 @@ function openRev(i){const t=T[i],v=CBY[t.c].vis[t.vis],P=S.mode==='portal';
 function docsHTML(c){const D=c.entregables||[];if(!D.length)return '<div class="empty">Aún no hay entregables.</div>';
  const g=[...new Set(D.map(d=>d.g))];
  return g.map(k=>`<div class="dgrp"><div class="eb">${esc(k)}</div><div class="dlist">${D.filter(d=>d.g===k).map(d=>{const n=((REV[d.id]||{}).coms||[]).length,ok=(REV[d.id]||{}).estado;return `<a class="dl" href="/r/${d.id}" target="_blank" rel="noopener"><span class="dk">${esc(d.k)}</span><b>${esc(d.t)}</b><small>${esc(d.f)}${n?' · '+n+' comentario'+(n>1?'s':''):''}${ok?' · Aprobado':''}</small></a>`}).join('')}</div></div>`).join('')}
-function pDocs(c){return `${pHead('Entregables','Todo lo que hemos','hecho')}<p class="note">Estrategia, marca, webs y grabaciones de ${esc(c.short)}. Abre cualquiera para verla y dejarnos comentarios.</p><section class="panel">${docsHTML(c)}</section>`}
+function pDocs(c){return `${pHead('Entregables','Todo lo que hemos','hecho')}<p class="note">Estrategia, marca, webs y grabaciones de ${esc(c.short)}. Abre cualquiera para verla y dejarnos comentarios.</p><section class="panel">${docsHTML(c)}</section>${bibHTML()}`}
+const BIBTIPO={marca:'Marca',video:'Vídeo',web:'Web',redes:'Redes',presentaciones:'Presentaciones'};
+function bibHTML(){if(!BIB.length)return'';
+ const porTipo={};BIB.forEach(e=>{(porTipo[e.tipo]=porTipo[e.tipo]||[]).push(e)});
+ return `<section class="panel"><div class="ph"><h2>Biblioteca</h2><span>Por tipo y mes</span></div>${Object.keys(porTipo).map(t=>`<div class="dgrp"><div class="eb">${esc(BIBTIPO[t]||t)}</div><div class="dlist">${porTipo[t].sort((a,b)=>String(b.mes||'').localeCompare(String(a.mes||''))).map(e=>`<div class="dl" style="gap:6px"><span class="dk">${esc(e.mes||'')}${e.version?' · v'+esc(e.version):''}</span><b>${esc(e.titulo||'')}</b><small>${e.aprobado?'Aprobado':'Sin aprobar'}</small><div style="display:flex;gap:10px;margin-top:2px">${e.url?`<a href="${esc(e.url)}" target="_blank" rel="noopener" style="font-size:12.5px">Ver o descargar</a>`:''}${e.drive?`<a href="${esc(e.drive)}" target="_blank" rel="noopener" style="font-size:12.5px">Ver en Drive</a>`:''}</div></div>`).join('')}</div></div>`).join('')}</section>`}
 /* ---------- Tareas (modelo Expiey) ---------- */
 const AREAS=['Estrategia','Diseño','CM','Ads','CRM','Web','Reputación'];
 const AG={Estrategia:['Olivia','#530F0E','#F6DCE6'],'Diseño':['Frida','#EEABC5','#30150E'],CM:['Lola','#E492B4','#30150E'],Ads:['Vera','#C98A1E','#30150E'],CRM:['Nora','#7A5A52','#F6F5EC'],Web:['Ada','#30150E','#F6F5EC'],'Reputación':['Greta','#F6DCE6','#530F0E'],Contenidos:['Lola','#E492B4','#30150E']};
@@ -765,7 +769,7 @@ function load(j){ME=j.me||ME;C=j.clientes||[];CBY=Object.fromEntries(C.map(c=>[c
   if(c.rep){const r=c.rep;r.leads=series(24,r.base,r.base*.5,.35);r.spend=r.leads.map(l=>Math.round(l*r.cpl*(.85+rnd()*.3)));r.clients=r.leads.map(l=>Math.round(l*(.1+rnd()*.06)))}});
  T=(j.tareas||[]).filter(t=>CBY[t.c]).sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0).map((t,i)=>({...t,i,d:parseD(t.d),coms:t.coms||[],reg:t.reg||[],chat:t.chat||[],o:t.o||['p','Tareas del mes']}));
  AV=(j.avisos||[]).filter(a=>CBY[a.c]).sort((a,b)=>String(b.ts||'').localeCompare(String(a.ts||'')));
- REV=Object.fromEntries((j.revisiones||[]).map(r=>[r.id,r]));USERS=j.usuarios||[];PEND=j.pendientes||[];PRES=j.presupuestos||[];
+ REV=Object.fromEntries((j.revisiones||[]).map(r=>[r.id,r]));USERS=j.usuarios||[];PEND=j.pendientes||[];PRES=j.presupuestos||[];BIB=j.biblioteca||[];
  if(CLI())S.pcli=ME.cliente;else if(!CBY[S.pcli])S.pcli=(C[0]||{}).id;
  if(!CBY[S.rcli])S.rcli=(C[0]||{}).id}
 function refresh(){return fetch('/api/plataforma',{cache:'no-store'}).then(r=>{if(r.status===401){relogin();throw 0}if(!r.ok)throw 0;return r.json()}).then(j=>{load(j);render()})}
