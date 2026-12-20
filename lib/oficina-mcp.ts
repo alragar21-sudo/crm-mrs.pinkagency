@@ -1,5 +1,7 @@
 import { sql } from "./db";
 import { DEFAULT_ACCOUNT_ID, uid } from "./account";
+import { findSub, metricasSubcuenta } from "./crm-metrics";
+import { ahora } from "./plataforma";
 
 /* Herramientas MCP que usa la Oficina (artefacto de claude.ai) y las tareas
    programadas de Claude. Todo corre con la suscripción de Claude de Alba:
@@ -43,22 +45,6 @@ const inRange = (s: unknown, desde?: string, hasta?: string) => {
   if (hasta && d > hasta) return false;
   return true;
 };
-const norm = (s: unknown) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-
-async function findSub(cliente?: string, clienteId?: string): Promise<Doc | null> {
-  const subs = await all("subcuentas");
-  const id = String(clienteId || "");
-  return (
-    subs.find((s) => s.id === id || s.id === "s-" + id || s.oficina === id) ||
-    subs.find((s) => cliente && norm(s.nombre) === norm(cliente)) ||
-    subs.find((s) => cliente && norm(s.nombre).includes(norm(cliente).split(" ")[0])) ||
-    null
-  );
-}
-
-const GANADO = /ganad|cliente|cerrad|firmad/i;
-const PROPUESTA = /propuesta|presupuesto|negociaci/i;
-const CUALIF = /cualificad|contactad|cita|visita|propuesta|negociaci|ganad|cliente/i;
 
 export const TOOLS = [
   {
@@ -85,6 +71,27 @@ export const TOOLS = [
         desde: { type: "string" },
         hasta: { type: "string" },
       },
+    },
+  },
+  {
+    name: "get_revisiones",
+    description:
+      "Comentarios de clientes en sus entregables (previsiones) que todavía no se han respondido: el último comentario es del cliente. Para dar seguimiento a lo que hay que contestar en el portal.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "save_revision",
+    description:
+      "Responde a un entregable del portal (previsiones): añade un comentario de la agente y, si procede, marca que hay una nueva versión (vuelve a pedir aprobación).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", description: "Id del entregable (previsiones)." },
+        texto: { type: "string" },
+        de: { type: "string", description: "Quién firma el comentario, por ejemplo el nombre de la agente. Por defecto «Mrs. Pink»." },
+        nueva_version: { type: "boolean", description: "Si hay una nueva versión que el cliente debe volver a revisar." },
+      },
+      required: ["id", "texto"],
     },
   },
   {
@@ -140,27 +147,47 @@ export async function callTool(name: string, a: Record<string, unknown>): Promis
   }
 
   if (name === "get_client_metrics") {
-    const sub = await findSub(a.cliente as string, a.cliente_id as string);
+    const sub = await findSub(ACC(), a.cliente as string, a.cliente_id as string);
     if (!sub) return { error: "No encuentro la subcuenta de ese cliente en el CRM.", leads: null };
     const desde = a.desde ? String(a.desde) : undefined, hasta = a.hasta ? String(a.hasta) : undefined;
-    const S = String(sub.id);
-    const [cs, ops, cis, fas, ads] = await Promise.all([all("contactos"), all("oportunidades"), all("citas"), all("facturas"), all("campanasAds")]);
-    const leads = cs.filter((c) => c.sub === S && inRange(c.creado, desde, hasta));
-    const opsS = ops.filter((o) => o.sub === S);
-    const opsP = opsS.filter((o) => inRange(o.actualizado || o.creado, desde, hasta));
-    const leadIds = new Set(leads.map((c) => c.id));
-    const cualif = new Set(opsS.filter((o) => leadIds.has(o.contactoId) && CUALIF.test(String(o.etapa || ""))).map((o) => o.contactoId));
-    leads.filter((c) => Array.isArray(c.etiquetas) && (c.etiquetas as string[]).some((e) => /cualificad/i.test(e))).forEach((c) => cualif.add(c.id));
-    const citas = cis.filter((c) => c.sub === S && inRange(c.inicio, desde, hasta) && c.estado !== "cancelada").length;
-    const ingresos = fas.filter((f) => f.sub === S && f.estado === "pagada" && inRange(f.pagada || f.emitida, desde, hasta)).reduce((s, f) => s + (Number(f.importe) || 0), 0);
-    const inv = ads.filter((c) => c.sub === S).reduce((s, c) => s + (Number((c as Doc).gastado) || 0), 0);
-    return {
-      subcuenta: sub.nombre, periodo: { desde: desde || null, hasta: hasta || null },
-      leads: leads.length, leads_cualificados: cualif.size, citas,
-      propuestas: opsP.filter((o) => PROPUESTA.test(String(o.etapa || ""))).length,
-      clientes: opsP.filter((o) => GANADO.test(String(o.etapa || ""))).length,
-      ingresos, inversion: inv || null, seguidores: null, alcance: null, valoracion: null, visitas_web: null,
-    };
+    return { ...(await metricasSubcuenta(ACC(), sub, desde, hasta)), seguidores: null, alcance: null, valoracion: null, visitas_web: null };
+  }
+
+  if (name === "get_revisiones") {
+    const [revs, clientes] = await Promise.all([all("previsiones"), all("pclientes")]);
+    const pendientes = revs
+      .map((r) => {
+        const coms = Array.isArray(r.coms) ? (r.coms as Doc[]) : [];
+        const ultimo = coms[coms.length - 1];
+        if (!ultimo || !String(ultimo.w || "").startsWith("Equipo ")) return null;
+        const cliente = clientes.find((c) => Array.isArray(c.entregables) && (c.entregables as Doc[]).some((e) => e.id === r.id));
+        const entregable = cliente ? (cliente.entregables as Doc[]).find((e) => e.id === r.id) : null;
+        return {
+          id: r.id,
+          cliente: cliente ? cliente.name : null,
+          cliente_id: cliente ? cliente.id : null,
+          entregable: entregable ? entregable.t : null,
+          estado: r.estado || null,
+          comentario: ultimo.x,
+          de: ultimo.w,
+          cuando: ultimo.h,
+        };
+      })
+      .filter(Boolean);
+    return { total: pendientes.length, pendientes };
+  }
+  if (name === "save_revision") {
+    const id = String(a.id || "");
+    if (!id) throw new Error("Falta el id del entregable (previsiones).");
+    const texto = String(a.texto || "").trim();
+    if (!texto) throw new Error("Falta el texto de la respuesta.");
+    const rows = (await sql`SELECT data FROM crm_records WHERE account_id = ${ACC()} AND collection = 'previsiones' AND id = ${id}`) as Array<{ data: Doc }>;
+    const doc = (rows[0]?.data || { id, coms: [] }) as Doc & { coms?: Doc[] };
+    const coms = Array.isArray(doc.coms) ? doc.coms : (doc.coms = []);
+    coms.push({ w: String(a.de || "Mrs. Pink"), x: texto, h: ahora(), tab: Number.isInteger(a.tab) ? a.tab : 0, sc: null });
+    if (a.nueva_version) doc.estado = null;
+    await put("previsiones", id, doc);
+    return { ok: true, id };
   }
 
   const col = String(a.coleccion || "");

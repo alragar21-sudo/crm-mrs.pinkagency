@@ -125,7 +125,7 @@ export function estado(u: AuthUser) {
   return u.role === "cliente" ? estadoCliente(u) : estadoEquipo(u);
 }
 
-const ahora = () =>
+export const ahora = () =>
   new Intl.DateTimeFormat("es-ES", {
     timeZone: "Europe/Madrid",
     day: "numeric",
