@@ -256,7 +256,10 @@ async function estadoCliente(u: AuthUser) {
     .filter((t) => t.c === c.id && !t.nueva)
     .map((t) => pick(t, TAREA_VISIBLE));
   const ids = new Set((c.entregables || []).map((e: Doc) => e.id));
-  const revisiones = (await listCol(acc, "previsiones")).filter((r) => ids.has(r.id));
+  // "borrador" es la respuesta de la agente sin aprobar todavía por Alba: nunca sale hacia el cliente.
+  const revisiones = (await listCol(acc, "previsiones"))
+    .filter((r) => ids.has(r.id))
+    .map((r) => { const { borrador: _borrador, ...resto } = r; return resto; });
   const sub = await findSub(acc, c.name, c.id);
   const pendientes = sub ? await pendientesDe(acc, String(sub.id)) : [];
   const presupuestos = sub ? await presupuestosDe(acc, String(sub.id)) : [];

@@ -108,7 +108,7 @@ export const TOOLS = [
   {
     name: "save_revision",
     description:
-      "Responde a un entregable del portal (previsiones): añade un comentario de la agente y, si procede, marca que hay una nueva versión (vuelve a pedir aprobación).",
+      "Prepara la respuesta de la agente a un comentario de un entregable del portal (previsiones). NO la publica: queda como borrador sin aprobar hasta que Alba la revise y uses aprobar_revision. El cliente no ve nada todavía.",
     inputSchema: {
       type: "object",
       properties: {
@@ -118,6 +118,16 @@ export const TOOLS = [
         nueva_version: { type: "boolean", description: "Si hay una nueva versión que el cliente debe volver a revisar." },
       },
       required: ["id", "texto"],
+    },
+  },
+  {
+    name: "aprobar_revision",
+    description:
+      "Publica el borrador de save_revision para que el cliente lo vea de verdad. Úsala solo después de que Alba haya dicho que sí: nunca publiques sola, sin que ella lo apruebe.",
+    inputSchema: {
+      type: "object",
+      properties: { id: { type: "string", description: "Id del entregable (previsiones) con un borrador pendiente." } },
+      required: ["id"],
     },
   },
   {
@@ -214,26 +224,23 @@ export async function callTool(name: string, a: Record<string, unknown>): Promis
   }
   if (name === "get_revisiones") {
     const [revs, clientes] = await Promise.all([all("previsiones"), all("pclientes")]);
+    const entregableDe = (id: string) => {
+      const cliente = clientes.find((c) => Array.isArray(c.entregables) && (c.entregables as Doc[]).some((e) => e.id === id));
+      const entregable = cliente ? (cliente.entregables as Doc[]).find((e) => e.id === id) : null;
+      return { cliente: cliente ? cliente.name : null, cliente_id: cliente ? cliente.id : null, entregable: entregable ? entregable.t : null };
+    };
     const pendientes = revs
       .map((r) => {
         const coms = Array.isArray(r.coms) ? (r.coms as Doc[]) : [];
         const ultimo = coms[coms.length - 1];
         if (!ultimo || !String(ultimo.w || "").startsWith("Equipo ")) return null;
-        const cliente = clientes.find((c) => Array.isArray(c.entregables) && (c.entregables as Doc[]).some((e) => e.id === r.id));
-        const entregable = cliente ? (cliente.entregables as Doc[]).find((e) => e.id === r.id) : null;
-        return {
-          id: r.id,
-          cliente: cliente ? cliente.name : null,
-          cliente_id: cliente ? cliente.id : null,
-          entregable: entregable ? entregable.t : null,
-          estado: r.estado || null,
-          comentario: ultimo.x,
-          de: ultimo.w,
-          cuando: ultimo.h,
-        };
+        return { id: r.id, ...entregableDe(String(r.id)), estado: r.estado || null, comentario: ultimo.x, de: ultimo.w, cuando: ultimo.h };
       })
       .filter(Boolean);
-    return { total: pendientes.length, pendientes };
+    const borradores = revs
+      .filter((r) => r.borrador)
+      .map((r) => ({ id: r.id, ...entregableDe(String(r.id)), borrador: r.borrador }));
+    return { total: pendientes.length, pendientes, borradores_sin_aprobar: borradores };
   }
   if (name === "save_revision") {
     const id = String(a.id || "");
@@ -241,10 +248,23 @@ export async function callTool(name: string, a: Record<string, unknown>): Promis
     const texto = String(a.texto || "").trim();
     if (!texto) throw new Error("Falta el texto de la respuesta.");
     const rows = (await sql`SELECT data FROM crm_records WHERE account_id = ${ACC()} AND collection = 'previsiones' AND id = ${id}`) as Array<{ data: Doc }>;
-    const doc = (rows[0]?.data || { id, coms: [] }) as Doc & { coms?: Doc[] };
+    const doc = (rows[0]?.data || { id, coms: [] }) as Doc & { coms?: Doc[]; borrador?: Doc };
+    // No se publica directo: queda como borrador hasta que Alba lo apruebe (aprobar_revision).
+    doc.borrador = { de: String(a.de || "Mrs. Pink"), x: texto, h: ahora(), tab: Number.isInteger(a.tab) ? a.tab : 0, sc: null, nueva_version: !!a.nueva_version };
+    await put("previsiones", id, doc);
+    return { ok: true, id, estado: "borrador_sin_aprobar" };
+  }
+  if (name === "aprobar_revision") {
+    const id = String(a.id || "");
+    if (!id) throw new Error("Falta el id del entregable (previsiones).");
+    const rows = (await sql`SELECT data FROM crm_records WHERE account_id = ${ACC()} AND collection = 'previsiones' AND id = ${id}`) as Array<{ data: Doc }>;
+    const doc = (rows[0]?.data || null) as (Doc & { coms?: Doc[]; borrador?: Doc }) | null;
+    if (!doc || !doc.borrador) throw new Error("No hay ningún borrador sin aprobar para ese id.");
+    const b = doc.borrador;
     const coms = Array.isArray(doc.coms) ? doc.coms : (doc.coms = []);
-    coms.push({ w: String(a.de || "Mrs. Pink"), x: texto, h: ahora(), tab: Number.isInteger(a.tab) ? a.tab : 0, sc: null });
-    if (a.nueva_version) doc.estado = null;
+    coms.push({ w: b.de, x: b.x, h: b.h, tab: b.tab, sc: b.sc });
+    if (b.nueva_version) doc.estado = null;
+    delete doc.borrador;
     await put("previsiones", id, doc);
     return { ok: true, id };
   }

@@ -22,9 +22,10 @@ En claude.ai → Ajustes → Conectores → Añadir conector personalizado:
 - Nombre: **CRM Mrs. Pink** (exactamente así: la Oficina lo busca por este nombre)
 - URL: `https://mrs-pink-crm.vercel.app/api/mcp/<MCP_SECRET>`
 
-Herramientas: `get_leads`, `get_client_metrics`, `get_revisiones`, `save_revision`, `list_records`, `get_record`, `save_record`, `delete_record`.
-`get_revisiones` trae los comentarios de clientes en sus entregables que todavía no se han respondido.
-`save_revision` responde (o marca una nueva versión) en el entregable del portal.
+Herramientas: `get_leads`, `get_client_metrics`, `get_presupuestos`, `save_presupuesto`, `get_revisiones`, `save_revision`, `aprobar_revision`, `list_records`, `get_record`, `save_record`, `delete_record`.
+`get_revisiones` trae los comentarios de clientes en sus entregables que todavía no se han respondido, y los borradores de respuesta que ya están preparados pero sin aprobar.
+`save_revision` prepara una respuesta (o marca una nueva versión) en el entregable del portal, pero la deja como borrador: el cliente no la ve hasta que uses `aprobar_revision`. Pide siempre el OK de Alba antes de aprobar.
+`save_presupuesto` publica un presupuesto o propuesta en el portal (documento completo en D, formato DSCHEMA); `get_presupuestos` da su estado y comentarios.
 La URL lleva la clave: no la compartas. Si se filtra, cambia `MCP_SECRET` en Vercel y vuelve a añadir el conector.
 
 ## 3. Formularios de las landings
