@@ -72,7 +72,7 @@ const ETAPAS_AGENCIA = ["Lead","El Desayuno reservado","Propuesta enviada","Nego
 const CANALES = ["Email","WhatsApp","SMS","Instagram"];
 const TIPOS_CAMP = ["Email","SMS","WhatsApp"];
 const ESTADOS_CAMP = ["Borrador","Programada","Enviada"];
-const COLS = ["subcuentas","contactos","oportunidades","conversaciones","campanas","integraciones","anuncios","campanasAds","briefs","usuarios","flujos","embudos","citas","tareas","facturas","productos","suscripciones","resenas","agentes"];
+const COLS = ["subcuentas","contactos","oportunidades","conversaciones","campanas","integraciones","anuncios","campanasAds","briefs","usuarios","flujos","embudos","citas","tareas","facturas","productos","suscripciones","resenas","agentes","agtareas"];
 let eur = new Intl.NumberFormat(LOC,{style:"currency",currency:"EUR",maximumFractionDigits:0});
 let nf = new Intl.NumberFormat(LOC);
 
@@ -183,7 +183,7 @@ function renderSide(){
     </div>` : "";
   let nav;
   if(S.view==="agencia"){
-    const items=[["subcuentas","Subcuentas",I.grid],["informes","Informes",I.chart],["seo","SEO",I.search],["integraciones","Integraciones",I.plug],["equipo","Equipo",I.key]];
+    const items=[["subcuentas","Subcuentas",I.grid],["agentes","Agentes",I.bot],["informes","Informes",I.chart],["seo","SEO",I.search],["integraciones","Integraciones",I.plug],["equipo","Equipo",I.key]];
     nav=`<div class="nav-label">Agencia</div>`+items.map(([k,l,ic])=>`<button data-atab="${k}" ${S.atab===k?'aria-current="page"':""}>${ic}${l}</button>`).join("");
   } else {
     nav=navSubHTML(vu);
@@ -220,7 +220,7 @@ function renderMain(){
   let html="";
   const vu=VC();
   if(vu && vu.rol!=="admin" && !subsDe(vu).length) html=headHTML(esc(vu.nombre),"Sin <span class=\"m\">acceso.</span>","Esta persona aún no tiene ninguna subcuenta asignada, así que al entrar no vería nada. Asígnale una desde Equipo.","");
-  else if(S.view==="agencia") html = ({subcuentas:viewAgencia,informes:()=>viewInformes(null),seo:viewSeo,integraciones:viewIntegAgencia,equipo:viewEquipo}[S.atab]||viewAgencia)();
+  else if(S.view==="agencia") html = ({subcuentas:viewAgencia,agentes:viewAgentesIA,informes:()=>viewInformes(null),seo:viewSeo,integraciones:viewIntegAgencia,equipo:viewEquipo}[S.atab]||viewAgencia)();
   else if(S.view==="sub") html = ({contactos:viewContactos,oportunidades:viewOpps,conversaciones:viewConvs,marketing:viewMarketing,informes:()=>viewInformes(S.subId),integraciones:viewIntegSub,campanas:viewCampanas,automatizaciones:viewAutomatizaciones,configuracion:viewConfig,inicio:viewInicio,calendario:viewCalendario,pagos:viewPagos,reputacion:viewReputacion,agente:viewAgente}[S.tab]||viewInicio)();
   el.innerHTML = vcBanner()+bannerHTML()+html;
   if(aid){ const n=document.getElementById(aid); if(n){ n.focus(); try{ if(sel!=null) n.setSelectionRange(sel,sel); }catch(e){} } }
@@ -230,6 +230,29 @@ function renderMain(){
 }
 
 /* ---------- Vista de agencia ---------- */
+/* Lo que han hecho las agentes de la Oficina: solo lectura, no llama a Claude.
+   Para hablar con las agentes o pedirles algo nuevo, se entra en la Oficina. */
+function nombreDeCliente(cid){ const s=S.data.subcuentas.find(x=>x.oficina===cid); return (s&&s.nombre)||cid; }
+const AGST={curso:"En marcha",hecha:"Hecha",pendiente:"Pendiente"};
+function viewAgentesIA(){
+  const rows=[...S.data.agtareas].sort((a,b)=>new Date(b.creado||0)-new Date(a.creado||0));
+  const byC={};
+  rows.forEach(t=>{ (byC[t.c]=byC[t.c]||[]).push(t); });
+  const clientes=Object.keys(byC).sort((a,b)=>nombreDeCliente(a).localeCompare(nombreDeCliente(b),"es"));
+  const body=clientes.length?clientes.map(c=>{
+    const ts=byC[c];
+    return `<section class="panel"><div class="ph"><h2>${esc(nombreDeCliente(c))}</h2><span>${ts.length} tarea${ts.length===1?"":"s"}</span></div>
+    <div class="tw"><table><thead><tr><th>Agente</th><th>Tarea</th><th>Estado</th><th>Creada</th></tr></thead><tbody>${ts.map(t=>`
+      <tr><td>${esc(t.a||"")}</td>
+      <td><b style="font-weight:600">${esc(t.t||"")}</b>${t.out?`<div class="note" style="margin-top:4px;white-space:pre-wrap">${esc(t.out)}</div>`:""}</td>
+      <td><span class="pill">${esc(AGST[t.s]||t.s||"")}</span></td>
+      <td>${t.creado?rel(t.creado):""}</td></tr>`).join("")}</tbody></table></div></section>`;
+  }).join(""):`<div class="empty" style="padding:40px">Todavía no hay tareas de las agentes aquí. Las que vaya creando la Oficina aparecerán solas.</div>`;
+  return headHTML("Agentes","Lo que están haciendo <span class=\"m\">tus agentes.</span>",
+    "Tareas y resultados que guarda la Oficina para cada cliente. Para hablar con ellas o pedirles algo nuevo, entra en la Oficina.",
+    `<a class="btn sec" href="${OFICINA_URL}" target="_blank" rel="noopener">${I.bot}Abrir la Oficina</a> <a class="btn" href="/plataforma" target="_blank" rel="noopener">Ver proyectos</a>`)
+    + body;
+}
 function viewAgencia(){
   const subs=[...S.data.subcuentas].sort((a,b)=>(b.interna?1:0)-(a.interna?1:0)||String(a.nombre).localeCompare(b.nombre,"es"));
   let contactos=0, abierto=0, ganado=0, pend=0;
