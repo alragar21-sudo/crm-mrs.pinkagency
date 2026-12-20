@@ -128,6 +128,19 @@ async function putPendiente(acc: string, id: string, body: Doc): Promise<void> {
   `;
 }
 
+/** Minutas nuevas con acuerdos del cliente (m[3].cliente) se convierten en pendientes (punto 1). */
+export async function crearPendientesDeMinuta(acc: string, c: Doc, minutasNuevas: Doc[]): Promise<void> {
+  const items = minutasNuevas.flatMap((m) => (Array.isArray(m) && m[3] && Array.isArray(m[3].cliente) ? (m[3].cliente as string[]) : []));
+  if (!items.length) return;
+  const sub = await findSub(acc, c.name, c.id);
+  if (!sub) return;
+  const ahoraIso = new Date().toISOString();
+  for (const texto of items) {
+    const id = uid("pe");
+    await putPendiente(acc, id, { id, sub: sub.id, titulo: String(texto).slice(0, 200), texto: "", tipo: "texto", limite: "", estado: "pendiente", archivos: [], respuesta: "", creado: ahoraIso, actualizado: ahoraIso });
+  }
+}
+
 // "presupuestos" es otra colección del CRM, keyed por sub, igual que "pendientes".
 async function presupuestosDe(acc: string, subId: string): Promise<Doc[]> {
   const rows = (await sql`
@@ -157,6 +170,16 @@ async function entregablesDe(acc: string, subId: string): Promise<Doc[]> {
     SELECT data FROM crm_records
     WHERE account_id = ${acc} AND collection = 'entregables' AND data->>'sub' = ${subId}
     ORDER BY data->>'mes' DESC
+  `) as Array<{ data: Doc }>;
+  return rows.map((r) => r.data);
+}
+
+// "estrategias" (histórico de cambios de estrategia) es otra colección del CRM, keyed por sub.
+async function estrategiasDe(acc: string, subId: string): Promise<Doc[]> {
+  const rows = (await sql`
+    SELECT data FROM crm_records
+    WHERE account_id = ${acc} AND collection = 'estrategias' AND data->>'sub' = ${subId}
+    ORDER BY data->>'fecha' DESC
   `) as Array<{ data: Doc }>;
   return rows.map((r) => r.data);
 }
@@ -228,7 +251,7 @@ async function estadoCliente(u: AuthUser) {
   const acc = u.account_id;
   const c = u.cliente_id ? await getDoc(acc, "pclientes", u.cliente_id) : null;
   const me = { role: "cliente", email: u.email, cliente: u.cliente_id };
-  if (!c) return { me, clientes: [], tareas: [], avisos: [], revisiones: [], usuarios: [], pendientes: [], presupuestos: [], biblioteca: [] };
+  if (!c) return { me, clientes: [], tareas: [], avisos: [], revisiones: [], usuarios: [], pendientes: [], presupuestos: [], biblioteca: [], estrategias: [] };
   const tareas = (await listCol(acc, "ptareas"))
     .filter((t) => t.c === c.id && !t.nueva)
     .map((t) => pick(t, TAREA_VISIBLE));
@@ -238,7 +261,8 @@ async function estadoCliente(u: AuthUser) {
   const pendientes = sub ? await pendientesDe(acc, String(sub.id)) : [];
   const presupuestos = sub ? await presupuestosDe(acc, String(sub.id)) : [];
   const biblioteca = sub ? await entregablesDe(acc, String(sub.id)) : [];
-  return { me, clientes: [vistaCliente(c)], tareas, avisos: [], revisiones, usuarios: [], pendientes, presupuestos, biblioteca };
+  const estrategias = sub ? await estrategiasDe(acc, String(sub.id)) : [];
+  return { me, clientes: [vistaCliente(c)], tareas, avisos: [], revisiones, usuarios: [], pendientes, presupuestos, biblioteca, estrategias };
 }
 
 export function estado(u: AuthUser) {

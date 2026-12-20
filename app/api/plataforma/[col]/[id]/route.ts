@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getTeamUser } from "@/lib/auth";
-import { getDoc, isPCol, notificarCliente, putDoc } from "@/lib/plataforma";
+import { crearPendientesDeMinuta, getDoc, isPCol, notificarCliente, putDoc } from "@/lib/plataforma";
 
 export const dynamic = "force-dynamic";
 
@@ -26,10 +26,10 @@ export async function PUT(req: Request, { params }: Params) {
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return NextResponse.json({ error: "Cuerpo no válido." }, { status: 400 });
   }
-  const antes = col === "ptareas" ? await getDoc(user.account_id, "ptareas", id) : null;
+  const antes = col === "ptareas" || col === "pclientes" ? await getDoc(user.account_id, col, id) : null;
   await putDoc(user.account_id, col, id, body as Record<string, unknown>);
 
-  if (antes) {
+  if (antes && col === "ptareas") {
     const despues = body as Record<string, unknown>;
     const c = antes.c ? await getDoc(user.account_id, "pclientes", String(antes.c)) : null;
     if (c) {
@@ -38,6 +38,14 @@ export async function PUT(req: Request, { params }: Params) {
       } else if (antes.s !== "cliente" && despues.s === "cliente") {
         await notificarCliente(user.account_id, c, "nuevo", `<p>Tenéis <b>${escHtml(String(despues.t || ""))}</b> esperando vuestra revisión.</p>`);
       }
+    }
+  }
+  if (antes && col === "pclientes") {
+    const despues = body as Record<string, unknown>;
+    const minAntes = Array.isArray(antes.min) ? antes.min.length : 0;
+    const minDespues = Array.isArray(despues.min) ? (despues.min as unknown[]) : [];
+    if (minDespues.length > minAntes) {
+      await crearPendientesDeMinuta(user.account_id, { ...despues, id }, minDespues.slice(minAntes) as Record<string, unknown>[]);
     }
   }
   return NextResponse.json({ ok: true });
