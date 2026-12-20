@@ -2,7 +2,11 @@ import { sql } from "./db";
 import { uid } from "./account";
 import type { AuthUser } from "./auth";
 import { findSub } from "./crm-metrics";
+import { sendEmail } from "./email";
 import seed from "./plataforma-seed.json";
+
+const albaEmail = () => process.env.ALBA_EMAIL || "info@mrspinkagency.com";
+const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
 
 /*
  * Datos de la plataforma (lado agencia + portal del cliente).
@@ -88,6 +92,45 @@ async function putPendiente(acc: string, id: string, body: Doc): Promise<void> {
   `;
 }
 
+// "presupuestos" es otra colección del CRM, keyed por sub, igual que "pendientes".
+async function presupuestosDe(acc: string, subId: string): Promise<Doc[]> {
+  const rows = (await sql`
+    SELECT data FROM crm_records
+    WHERE account_id = ${acc} AND collection = 'presupuestos' AND data->>'sub' = ${subId}
+    ORDER BY updated_at DESC
+  `) as Array<{ data: Doc }>;
+  return rows.map((r) => r.data);
+}
+async function getPresupuesto(acc: string, id: string): Promise<Doc | null> {
+  const rows = (await sql`
+    SELECT data FROM crm_records WHERE account_id = ${acc} AND collection = 'presupuestos' AND id = ${id}
+  `) as Array<{ data: Doc }>;
+  return rows[0]?.data ?? null;
+}
+async function putPresupuesto(acc: string, id: string, body: Doc): Promise<void> {
+  const data = { ...body, id };
+  await sql`
+    INSERT INTO crm_records (account_id, collection, id, data, updated_at)
+    VALUES (${acc}, 'presupuestos', ${id}, ${JSON.stringify(data)}::jsonb, now())
+    ON CONFLICT (account_id, collection, id) DO UPDATE SET data = EXCLUDED.data, updated_at = now()
+  `;
+}
+const GANADO_RE = /ganad|cliente|cerrad|firmad/i;
+/** Al aceptar un presupuesto, mueve la oportunidad abierta de esa subcuenta a la etapa ganada. */
+async function marcarOportunidadGanada(acc: string, subId: string): Promise<void> {
+  const rows = (await sql`
+    SELECT id, data FROM crm_records WHERE account_id = ${acc} AND collection = 'oportunidades' AND data->>'sub' = ${subId}
+  `) as Array<{ id: string; data: Doc }>;
+  const abiertas = rows.filter((r) => !GANADO_RE.test(String(r.data.etapa || "")) && !/perdid/i.test(String(r.data.etapa || "")));
+  const target = abiertas[0];
+  if (!target) return;
+  const etapaGanada = rows.find((r) => GANADO_RE.test(String(r.data.etapa || "")))?.data.etapa || "Ganado";
+  await sql`
+    UPDATE crm_records SET data = jsonb_set(data, '{etapa}', ${JSON.stringify(etapaGanada)}::jsonb), updated_at = now()
+    WHERE account_id = ${acc} AND collection = 'oportunidades' AND id = ${target.id}
+  `;
+}
+
 type PortalUser = { email: string; cliente_id: string; created_at: string };
 
 /** Todo lo que ve la agencia. */
@@ -139,7 +182,7 @@ async function estadoCliente(u: AuthUser) {
   const acc = u.account_id;
   const c = u.cliente_id ? await getDoc(acc, "pclientes", u.cliente_id) : null;
   const me = { role: "cliente", email: u.email, cliente: u.cliente_id };
-  if (!c) return { me, clientes: [], tareas: [], avisos: [], revisiones: [], usuarios: [], pendientes: [] };
+  if (!c) return { me, clientes: [], tareas: [], avisos: [], revisiones: [], usuarios: [], pendientes: [], presupuestos: [] };
   const tareas = (await listCol(acc, "ptareas"))
     .filter((t) => t.c === c.id && !t.nueva)
     .map((t) => pick(t, TAREA_VISIBLE));
@@ -147,7 +190,8 @@ async function estadoCliente(u: AuthUser) {
   const revisiones = (await listCol(acc, "previsiones")).filter((r) => ids.has(r.id));
   const sub = await findSub(acc, c.name, c.id);
   const pendientes = sub ? await pendientesDe(acc, String(sub.id)) : [];
-  return { me, clientes: [vistaCliente(c)], tareas, avisos: [], revisiones, usuarios: [], pendientes };
+  const presupuestos = sub ? await presupuestosDe(acc, String(sub.id)) : [];
+  return { me, clientes: [vistaCliente(c)], tareas, avisos: [], revisiones, usuarios: [], pendientes, presupuestos };
 }
 
 export function estado(u: AuthUser) {
@@ -186,7 +230,7 @@ const texto = (v: unknown) => {
 };
 
 /** Lo único que puede hacer un cliente: aprobar, comentar, pedir cambios y avisar a la agencia. */
-export async function accionPortal(u: AuthUser, b: Doc) {
+export async function accionPortal(u: AuthUser, b: Doc, ip = "") {
   const acc = u.account_id;
   const c = u.cliente_id ? await getDoc(acc, "pclientes", u.cliente_id) : null;
   if (!c) throw new PortalError("Tu usuario no tiene un cliente asignado.", 403);
@@ -268,7 +312,7 @@ export async function accionPortal(u: AuthUser, b: Doc) {
       const sub = await findSub(acc, c.name, c.id);
       if (!p || !sub || p.sub !== sub.id) throw new PortalError("Pendiente no encontrado.", 404);
       if (p.estado === "revisado") throw new PortalError("Esto ya está revisado.");
-      const respuesta = typeof b.respuesta === "string" ? texto(b.respuesta) : p.respuesta || "";
+      const respuesta = typeof b.respuesta === "string" ? b.respuesta.trim().slice(0, 2000) : p.respuesta || "";
       const archivos = Array.isArray(b.archivos) ? b.archivos.slice(0, 10) : p.archivos || [];
       if (!respuesta && !archivos.length) throw new PortalError("Escribe una respuesta o adjunta algo.");
       p.respuesta = respuesta;
@@ -277,6 +321,41 @@ export async function accionPortal(u: AuthUser, b: Doc) {
       p.actualizado = ahora();
       await putPendiente(acc, p.id, p);
       await aviso(acc, "coment", c.id, `Ha respondido a «${p.titulo}».`);
+      break;
+    }
+    case "presupuesto-aceptar": {
+      const id = typeof b.presupuesto === "string" ? b.presupuesto : "";
+      const pr = id ? await getPresupuesto(acc, id) : null;
+      const sub = await findSub(acc, c.name, c.id);
+      if (!pr || !sub || pr.sub !== sub.id) throw new PortalError("Presupuesto no encontrado.", 404);
+      if (pr.estado === "aceptado") throw new PortalError("Ya está aceptado.");
+      const nombre = texto(b.nombre);
+      const cargo = typeof b.cargo === "string" ? b.cargo.trim().slice(0, 120) : "";
+      if (!b.ok) throw new PortalError("Marca la casilla de aceptación.");
+      pr.estado = "aceptado";
+      pr.aceptacion = { nombre, cargo, fecha: new Date().toISOString(), ip, version: pr.version };
+      pr.actualizado = ahora();
+      await putPresupuesto(acc, pr.id, pr);
+      await marcarOportunidadGanada(acc, String(sub.id));
+      await aviso(acc, "aprob", c.id, `Aceptó el ${String(pr.tipo || "presupuesto").toLowerCase()} «${pr.ref || pr.id}».`);
+      await sendEmail(
+        albaEmail(),
+        `${c.name} ha aceptado un ${String(pr.tipo || "presupuesto").toLowerCase()}`,
+        `<p><b>${esc(nombre)}</b>${cargo ? " (" + esc(cargo) + ")" : ""} de <b>${esc(c.name)}</b> ha aceptado el ${esc(String(pr.tipo || "presupuesto").toLowerCase())} <b>${esc(pr.ref || pr.id)}</b>.</p>`,
+      );
+      break;
+    }
+    case "presupuesto-cambios": {
+      const id = typeof b.presupuesto === "string" ? b.presupuesto : "";
+      const pr = id ? await getPresupuesto(acc, id) : null;
+      const sub = await findSub(acc, c.name, c.id);
+      if (!pr || !sub || pr.sub !== sub.id) throw new PortalError("Presupuesto no encontrado.", 404);
+      const x = texto(b.texto);
+      (pr.comentarios ||= []).push({ w: quien, x, h: ahora() });
+      pr.estado = "cambios";
+      pr.actualizado = ahora();
+      await putPresupuesto(acc, pr.id, pr);
+      await aviso(acc, "coment", c.id, `Pide cambios en «${pr.ref || pr.id}»: «${x}»`);
       break;
     }
     default:

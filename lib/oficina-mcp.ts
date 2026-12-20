@@ -13,11 +13,11 @@ type Doc = Record<string, unknown>;
 // Colecciones que se pueden leer y las que se pueden escribir desde Claude.
 const READ = new Set([
   "subcuentas", "contactos", "oportunidades", "citas", "tareas", "facturas", "productos",
-  "suscripciones", "resenas", "campanasAds", "memorias", "agtareas", "pendientes",
+  "suscripciones", "resenas", "campanasAds", "memorias", "agtareas", "pendientes", "presupuestos",
   "pclientes", "ptareas", "pavisos", "previsiones", "oficina",
 ]);
-const WRITE = new Set(["contactos", "oportunidades", "citas", "tareas", "memorias", "agtareas", "pendientes", "pclientes", "ptareas", "pavisos", "oficina"]);
-const DELETE = new Set(["contactos", "oportunidades", "oficina", "ptareas", "pavisos", "pendientes"]);
+const WRITE = new Set(["contactos", "oportunidades", "citas", "tareas", "memorias", "agtareas", "pendientes", "presupuestos", "pclientes", "ptareas", "pavisos", "oficina"]);
+const DELETE = new Set(["contactos", "oportunidades", "oficina", "ptareas", "pavisos", "pendientes", "presupuestos"]);
 
 async function all(col: string): Promise<Doc[]> {
   const rows = (await sql`
@@ -71,6 +71,32 @@ export const TOOLS = [
         desde: { type: "string" },
         hasta: { type: "string" },
       },
+    },
+  },
+  {
+    name: "get_presupuestos",
+    description:
+      "Presupuestos y propuestas de un cliente: estado (enviado, cambios, aceptado, rechazado), versión y comentarios. Para ver si hay que preparar cambios o si ya han aceptado.",
+    inputSchema: {
+      type: "object",
+      properties: { cliente: { type: "string" }, cliente_id: { type: "string" } },
+    },
+  },
+  {
+    name: "save_presupuesto",
+    description:
+      "Publica un presupuesto o propuesta en el portal del cliente, con el documento completo en el campo D (mismo formato que DSCHEMA: tipo, ref, cliente, para, titulo, intro, cifras, fecha, valido, precios, secciones). Sin id, crea uno nuevo; con id de uno existente, sube la versión y vuelve a ponerlo en «enviado».",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", description: "Id del presupuesto, para publicar una versión nueva de uno que ya existe." },
+        cliente: { type: "string" },
+        cliente_id: { type: "string" },
+        tipo: { type: "string", description: "«Presupuesto» o «Propuesta»." },
+        ref: { type: "string" },
+        D: { type: "object", description: "El documento completo, formato DSCHEMA." },
+      },
+      required: ["cliente_id", "D"],
     },
   },
   {
@@ -153,6 +179,29 @@ export async function callTool(name: string, a: Record<string, unknown>): Promis
     return { ...(await metricasSubcuenta(ACC(), sub, desde, hasta)), seguidores: null, alcance: null, valoracion: null, visitas_web: null };
   }
 
+  if (name === "get_presupuestos") {
+    const sub = await findSub(ACC(), a.cliente as string, a.cliente_id as string);
+    if (!sub) return { error: "No encuentro la subcuenta de ese cliente en el CRM.", presupuestos: null };
+    const docs = (await all("presupuestos")).filter((p) => p.sub === sub.id);
+    return { subcuenta: sub.nombre, presupuestos: docs };
+  }
+  if (name === "save_presupuesto") {
+    const sub = await findSub(ACC(), a.cliente as string, a.cliente_id as string);
+    if (!sub) throw new Error("No encuentro la subcuenta de ese cliente en el CRM.");
+    const D = a.D && typeof a.D === "object" ? a.D : null;
+    if (!D) throw new Error("Falta el documento (D).");
+    const id = String(a.id || uid("pr"));
+    const existing = id ? ((await sql`SELECT data FROM crm_records WHERE account_id = ${ACC()} AND collection = 'presupuestos' AND id = ${id}`) as Array<{ data: Doc }>)[0]?.data : null;
+    const version = existing ? (Number(existing.version) || 1) + 1 : 1;
+    const doc = {
+      id, sub: sub.id, tipo: String(a.tipo || existing?.tipo || "Presupuesto"), ref: String(a.ref || existing?.ref || ""),
+      D, estado: "enviado", version, comentarios: existing?.comentarios || [],
+      aceptacion: existing && existing.estado === "aceptado" ? existing.aceptacion : null,
+      creado: existing?.creado || new Date().toISOString(), actualizado: new Date().toISOString(),
+    };
+    await put("presupuestos", id, doc);
+    return { ok: true, id, version };
+  }
   if (name === "get_revisiones") {
     const [revs, clientes] = await Promise.all([all("previsiones"), all("pclientes")]);
     const pendientes = revs
