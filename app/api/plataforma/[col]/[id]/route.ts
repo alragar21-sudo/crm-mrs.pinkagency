@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getTeamUser } from "@/lib/auth";
-import { isPCol, putDoc } from "@/lib/plataforma";
+import { getDoc, isPCol, notificarCliente, putDoc } from "@/lib/plataforma";
 
 export const dynamic = "force-dynamic";
 
@@ -26,6 +26,21 @@ export async function PUT(req: Request, { params }: Params) {
   if (!body || typeof body !== "object" || Array.isArray(body)) {
     return NextResponse.json({ error: "Cuerpo no válido." }, { status: 400 });
   }
+  const antes = col === "ptareas" ? await getDoc(user.account_id, "ptareas", id) : null;
   await putDoc(user.account_id, col, id, body as Record<string, unknown>);
+
+  if (antes) {
+    const despues = body as Record<string, unknown>;
+    const c = antes.c ? await getDoc(user.account_id, "pclientes", String(antes.c)) : null;
+    if (c) {
+      if (antes.s !== "hecha" && despues.s === "hecha") {
+        await notificarCliente(user.account_id, c, "hecha", `<p><b>${escHtml(String(despues.t || ""))}</b> ya está lista.</p>`);
+      } else if (antes.s !== "cliente" && despues.s === "cliente") {
+        await notificarCliente(user.account_id, c, "nuevo", `<p>Tenéis <b>${escHtml(String(despues.t || ""))}</b> esperando vuestra revisión.</p>`);
+      }
+    }
+  }
   return NextResponse.json({ ok: true });
 }
+
+const escHtml = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c] as string));

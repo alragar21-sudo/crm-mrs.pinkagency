@@ -8,6 +8,42 @@ import seed from "./plataforma-seed.json";
 const albaEmail = () => process.env.ALBA_EMAIL || "info@mrspinkagency.com";
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c] as string);
 
+/* Avisos al cliente por email (Resend). Cada pcliente guarda en su doc el campo
+   "avisos": {nuevo, hecha, pendiente, presupuesto, semanal} — por defecto, todos activos. */
+export type TipoAviso = "nuevo" | "hecha" | "pendiente" | "presupuesto" | "semanal";
+const AVISO_ASUNTO: Record<TipoAviso, string> = {
+  nuevo: "Hay algo nuevo que revisar",
+  hecha: "Una tarea vuestra está hecha",
+  pendiente: "Un pendiente vuestro vence pronto",
+  presupuesto: "Nuevo presupuesto",
+  semanal: "Vuestro resumen semanal",
+};
+const emailBase = (titulo: string, cuerpo: string, url: string) => `
+  <div style="font-family:'Plus Jakarta Sans',system-ui,sans-serif;max-width:560px;margin:0 auto">
+    <div style="background:#530F0E;color:#F6F5EC;padding:20px 24px;border-radius:16px 16px 0 0;font-weight:700">mrs. pink agency</div>
+    <div style="background:#FBFAF4;color:#30150E;padding:24px;border-radius:0 0 16px 16px">
+      <h1 style="font-size:20px;font-weight:600;margin:0 0 10px">${esc(titulo)}</h1>
+      <div style="font-size:14.5px;line-height:1.6">${cuerpo}</div>
+      <a href="${esc(url)}" style="display:inline-block;margin-top:18px;background:#530F0E;color:#F6F5EC;text-decoration:none;padding:10px 18px;border-radius:999px;font-weight:600;font-size:14px">Ir a vuestro panel</a>
+    </div>
+  </div>`;
+
+async function emailsDeCliente(acc: string, clienteId: string): Promise<string[]> {
+  const rows = (await sql`
+    SELECT email FROM crm_auth_users WHERE account_id = ${acc} AND role = 'cliente' AND cliente_id = ${clienteId}
+  `) as Array<{ email: string }>;
+  return rows.map((r) => r.email);
+}
+
+/** Envía un aviso a todos los usuarios del portal de un cliente, si no lo han desactivado. */
+export async function notificarCliente(acc: string, c: Doc, tipo: TipoAviso, cuerpoHtml: string): Promise<void> {
+  if (c.avisos && c.avisos[tipo] === false) return;
+  const emails = await emailsDeCliente(acc, c.id);
+  if (!emails.length) return;
+  const html = emailBase(AVISO_ASUNTO[tipo], cuerpoHtml, process.env.PORTAL_URL || "https://portal.mrspinkagency.com");
+  await Promise.all(emails.map((e) => sendEmail(e, AVISO_ASUNTO[tipo], html)));
+}
+
 /*
  * Datos de la plataforma (lado agencia + portal del cliente).
  * Se guardan en la misma tabla crm_records que el CRM, en colecciones propias:
@@ -69,7 +105,7 @@ export async function seedIfEmpty(acc: string): Promise<void> {
 // "pendientes" es una colección del CRM (keyed por sub, como contactos u oportunidades),
 // no de la plataforma: la crea la agencia desde el CRM o la Oficina por MCP. Aquí solo la
 // leemos y la actualizamos para el portal, resolviendo la subcuenta del cliente del portal.
-async function pendientesDe(acc: string, subId: string): Promise<Doc[]> {
+export async function pendientesDe(acc: string, subId: string): Promise<Doc[]> {
   const rows = (await sql`
     SELECT data FROM crm_records
     WHERE account_id = ${acc} AND collection = 'pendientes' AND data->>'sub' = ${subId}
@@ -159,7 +195,7 @@ async function estadoEquipo(u: AuthUser) {
 // Lo que un cliente puede ver de su propia ficha. Nada interno: ni memoria, ni reglas, ni automatizaciones.
 const CLIENTE_VISIBLE = [
   "id", "name", "short", "bg", "fg", "sector", "lema", "serv", "obj", "integ", "rep",
-  "ejemplo", "meet", "min", "f1", "need", "vis", "entregables",
+  "ejemplo", "meet", "min", "f1", "need", "vis", "entregables", "avisos",
 ];
 const TAREA_VISIBLE = ["id", "c", "t", "a", "s", "d", "p", "vis", "coms"];
 
@@ -343,6 +379,14 @@ export async function accionPortal(u: AuthUser, b: Doc, ip = "") {
         `${c.name} ha aceptado un ${String(pr.tipo || "presupuesto").toLowerCase()}`,
         `<p><b>${esc(nombre)}</b>${cargo ? " (" + esc(cargo) + ")" : ""} de <b>${esc(c.name)}</b> ha aceptado el ${esc(String(pr.tipo || "presupuesto").toLowerCase())} <b>${esc(pr.ref || pr.id)}</b>.</p>`,
       );
+      break;
+    }
+    case "avisos-prefs": {
+      const tipos: TipoAviso[] = ["nuevo", "hecha", "pendiente", "presupuesto", "semanal"];
+      const avisos: Record<string, boolean> = {};
+      for (const t of tipos) avisos[t] = b.avisos && typeof b.avisos === "object" ? (b.avisos as Doc)[t] !== false : true;
+      c.avisos = avisos;
+      await putDoc(acc, "pclientes", c.id, c);
       break;
     }
     case "presupuesto-cambios": {

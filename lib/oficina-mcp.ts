@@ -1,7 +1,7 @@
 import { sql } from "./db";
 import { DEFAULT_ACCOUNT_ID, uid } from "./account";
 import { findSub, metricasSubcuenta } from "./crm-metrics";
-import { ahora } from "./plataforma";
+import { ahora, getDoc, notificarCliente } from "./plataforma";
 
 /* Herramientas MCP que usa la Oficina (artefacto de claude.ai) y las tareas
    programadas de Claude. Todo corre con la suscripción de Claude de Alba:
@@ -200,6 +200,16 @@ export async function callTool(name: string, a: Record<string, unknown>): Promis
       creado: existing?.creado || new Date().toISOString(), actualizado: new Date().toISOString(),
     };
     await put("presupuestos", id, doc);
+    const clienteId = String(a.cliente_id || a.cliente || "");
+    const pcliente = clienteId ? await getDoc(ACC(), "pclientes", clienteId) : null;
+    if (pcliente) {
+      await notificarCliente(
+        ACC(),
+        pcliente,
+        "presupuesto",
+        `<p>Tenéis un nuevo ${String(doc.tipo).toLowerCase()}${doc.ref ? " (" + doc.ref + ")" : ""} para revisar.</p>`,
+      );
+    }
     return { ok: true, id, version };
   }
   if (name === "get_revisiones") {
