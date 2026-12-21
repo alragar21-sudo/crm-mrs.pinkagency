@@ -674,6 +674,7 @@ function openT(i){const t=T[i],c=CBY[t.c],P=ag(t.a),sm=t.sum?(Array.isArray(t.su
  const dv=`${t.d.getFullYear()}-${String(t.d.getMonth()+1).padStart(2,'0')}-${String(t.d.getDate()).padStart(2,'0')}`;
  const body=`<div class="td-head"><div class="td-who"><span class="av sm" style="background:${c.bg};color:${c.fg}">${esc(c.short)}</span><span>${esc(c.name)}</span><span class="td-sep">·</span>${agav(t.a)}<span>${esc(P[0])} · ${esc(an(t.a))}</span></div>
   <h2 class="td-t">${esc(t.t)}</h2>
+  <label class="td-drive" style="display:flex;gap:8px;align-items:center;margin:8px 0;font-size:13px"><small style="white-space:nowrap">Archivo de Drive</small><input id="tdrive" value="${t.drive?'https://drive.google.com/file/d/'+esc(t.drive)+'/view':''}" placeholder="Pega el enlace: la agente lo lee con los comentarios del cliente" style="flex:1;min-width:0;border:1px solid var(--line,#ddd);border-radius:10px;padding:7px 10px;font:inherit">${t.drive?`<a class="mini" href="https://drive.google.com/file/d/${esc(t.drive)}/view" target="_blank" rel="noopener">Abrir</a>`:''}</label>
   <div class="td-sub"><span><small>Tarea madre</small>${esc(tMadre(t,c))}</span><span><small>Trabaja en</small>${tDonde(t,c).map(g=>`<em class="td-w ${g[3]}" title="${esc(g[2])}"><i></i>${esc(g[1])}</em>`).join('')}</span></div>
   <div class="td-meta"><label class="td-date"><span>Estado</span><select id="tst" aria-label="Estado">${STORD.map(k=>`<option value="${k}" ${t.s===k?'selected':''}>${ST[k]}</option>`).join('')}</select></label><label class="td-date"><span>Fecha</span><input type="date" id="tdate" value="${dv}" aria-label="Fecha"></label>${late(t)?'<span class="td-late">Retrasada</span>':''}<a class="td-rev" href="#rev-${t.i}">Revisión cliente${revOf(t)?' · '+esc((RVST[revOf(t).estado]||RVST.borrador)[1]):''} →</a></div></div>
  <section class="td-card"><small>Descripción</small><p>${esc(desc||'Sin descripción.')}</p></section>
@@ -689,6 +690,7 @@ function openT(i){const t=T[i],c=CBY[t.c],P=ag(t.a),sm=t.sum?(Array.isArray(t.su
  else foot=`<span class="td-live">Finalizada</span>`;
  side('',body,foot);const dw=$('dr').querySelector('.drawer');if(dw)dw.classList.add('tdw');
  $('tst').addEventListener('change',e=>{setEstado(t,e.target.value);openT(t.i)});
+ $('tdrive').addEventListener('change',e=>{const v=e.target.value.trim(),m=/\/d\/([\w-]{20,})/.exec(v)||/[?&]id=([\w-]{20,})/.exec(v);if(v&&!m){toast('Ese enlace no es de un archivo de Drive');return}t.drive=m?m[1]:'';t.reg.push([t.drive?'Archivo de Drive añadido':'Archivo de Drive quitado','ahora']);tPersist();openT(t.i);toast(t.drive?'La agente leerá el archivo y sus comentarios':'Archivo quitado')});
  $('tdate').addEventListener('change',e=>{const [y,m,d]=e.target.value.split('-').map(Number);if(!y)return;t.d=new Date(y,m-1,d);t.reg.push(['Fecha cambiada a '+d+' '+MN[m-1],'ahora']);tPersist();render();toast('Fecha cambiada')})}
 
 const MNL=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
@@ -961,7 +963,7 @@ Fecha de hoy: ${hoy()}
 Tarea: ${t.t}
 Área: ${area}`;
  let r;
- try{r=await sample(prompt,{webSearch:web,modelTier:'complex',cache:false,cli:t.c})}
+ try{r=await sample(prompt,{webSearch:web,modelTier:'complex',cache:false,cli:t.c,drive:t.drive||undefined})}
  catch(e){falla(t,ERRS[e&&e.code]||'Error al hablar con Claude.');return}
  let out;try{const x=r.text;out=JSON.parse(x.slice(x.indexOf('{'),x.lastIndexOf('}')+1))}catch(e){falla(t,'La respuesta de Claude no se ha podido leer.');return}
  const src=(r.sources||[]).filter(s=>/^https?:\/\//.test(s.url||''));

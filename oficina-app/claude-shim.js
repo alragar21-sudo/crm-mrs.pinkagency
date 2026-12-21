@@ -63,7 +63,7 @@
   /* ---------- sample (Claude) ---------- */
   async function ask(prompt, opts, json) {
     var o = opts || {};
-    var j = await api("/api/oficina/ia", { method: "POST", body: JSON.stringify({ prompt: String(prompt), tier: o.modelTier || "default", json: !!json, cli: o.cli || undefined }) });
+    var j = await api("/api/oficina/ia", { method: "POST", body: JSON.stringify({ prompt: String(prompt), tier: o.modelTier || "default", json: !!json, cli: o.cli || undefined, drive: o.drive || undefined }) });
     return j.text || "";
   }
   function parseJSON(t) {

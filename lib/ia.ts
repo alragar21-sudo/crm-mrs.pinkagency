@@ -71,6 +71,7 @@ export async function pedirIA(o: {
   nivel?: Nivel;
   system: string;          // texto fijo: se cachea
   user: string;            // lo que cambia en cada llamada
+  adjuntos?: Anthropic.ContentBlockParam[]; // PDF o imagen de Drive para que lo vea
   maxTokens?: number;
   schema?: Record<string, unknown>; // salida JSON estructurada
   herramientas?: { defs: Anthropic.Tool[]; run: (name: string, input: Record<string, unknown>) => Promise<string> };
@@ -85,14 +86,14 @@ export async function pedirIA(o: {
   cliente = cliente || new Anthropic();
   const tools = o.herramientas?.defs?.length ? o.herramientas.defs : undefined;
   if (tools) tools[tools.length - 1] = { ...tools[tools.length - 1], cache_control: { type: "ephemeral" } } as Anthropic.Tool;
-  const messages: Anthropic.MessageParam[] = [{ role: "user", content: o.user }];
+  const messages: Anthropic.MessageParam[] = [{ role: "user", content: o.adjuntos?.length ? [...o.adjuntos, { type: "text", text: o.user }] : o.user }];
   let usd = 0, texto = "";
   // Con herramientas del cliente: hasta 6 vueltas de consulta antes de responder.
   for (let vuelta = 0; vuelta < 7; vuelta++) {
     const ultima = vuelta === 6;
     const resp = await cliente.messages.create({
       model: modelo,
-      max_tokens: Math.min(o.maxTokens || MAX_TOKENS[nivel], 4000),
+      max_tokens: Math.min(o.maxTokens || MAX_TOKENS[nivel], 8000),
       // Sin pensar antes de responder: Haiku usa «disabled»; Sonnet 5.5 pide «between_tools».
       thinking: modelo.includes("haiku") ? { type: "disabled" } : { type: "between_tools" },
       system: [{ type: "text", text: o.system, cache_control: { type: "ephemeral" } }],

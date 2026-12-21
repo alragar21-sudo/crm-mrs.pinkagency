@@ -8,7 +8,7 @@ import { sql } from "./db";
    crm_records (colección privada «secretos», que no sale por ninguna API). */
 
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
-export const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/userinfo.email";
+export const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/drive.readonly https://www.googleapis.com/auth/userinfo.email";
 
 export async function clienteGmail(accountId: string): Promise<{ id: string; secret: string } | null> {
   const rows = (await sql`SELECT data FROM crm_records WHERE account_id = ${accountId} AND collection = 'secretos' AND id = 'gmail_cliente'`) as Array<{ data: { client_id?: string; client_secret?: string } }>;
