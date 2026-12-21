@@ -8,7 +8,7 @@ import { sql } from "./db";
    crm_records (colección privada «secretos», que no sale por ninguna API). */
 
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
-export const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/userinfo.email";
+export const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/calendar.readonly https://www.googleapis.com/auth/userinfo.email";
 
 export async function clienteGmail(accountId: string): Promise<{ id: string; secret: string } | null> {
   const rows = (await sql`SELECT data FROM crm_records WHERE account_id = ${accountId} AND collection = 'secretos' AND id = 'gmail_cliente'`) as Array<{ data: { client_id?: string; client_secret?: string } }>;
@@ -46,7 +46,7 @@ export async function estadoGmail(accountId: string): Promise<{ conectado: boole
   return d?.refresh_token ? { conectado: true, email: d.email, cliente } : { conectado: false, cliente };
 }
 
-async function accessToken(accountId: string): Promise<{ token: string; email: string }> {
+export async function accessToken(accountId: string): Promise<{ token: string; email: string }> {
   const rows = (await sql`SELECT data FROM crm_records WHERE account_id = ${accountId} AND collection = 'secretos' AND id = 'gmail'`) as Array<{ data: { refresh_token?: string; email?: string } }>;
   const d = rows[0]?.data;
   if (!d?.refresh_token) throw Object.assign(new Error("Gmail no está conectado: Oficina → Ajustes → Gmail."), { code: "server_not_connected" });
