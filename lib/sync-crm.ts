@@ -1,7 +1,8 @@
 import { sql } from "./db";
 import { uid } from "./account";
 import { setDoc } from "./records";
-import { conexionesDe } from "./mcp-remoto";
+import { conexionesDe, llamarHerramienta } from "./mcp-remoto";
+import { SUB_AGENCIA } from "./leads-crm";
 
 /* Sincroniza lo que se configura de un cliente en la Oficina con su subcuenta del CRM:
    datos (nombre, sector, email) y conexiones MCP (Meta y Google aparecen en Integraciones del CRM;
@@ -31,7 +32,8 @@ const plataforma = (n: string, url: string) => {
 };
 
 export async function sincronizarCliente(acc: string, cli: string): Promise<{ ok: boolean; sub?: string; motivo?: string }> {
-  const c = await get(acc, "of_clientes", cli);
+  const agencia = cli === "agencia";
+  const c = agencia ? { sub: SUB_AGENCIA } as Doc : await get(acc, "of_clientes", cli);
   const sub = c?.sub ? String(c.sub) : "";
   if (!sub) return { ok: false, motivo: "sin_subcuenta" };
   const s = await get(acc, "subcuentas", sub);
@@ -39,7 +41,7 @@ export async function sincronizarCliente(acc: string, cli: string): Promise<{ ok
   // Datos del cliente → subcuenta
   const base = (c.base || {}) as Doc;
   const nombre = c.name || base.name || s.nombre;
-  await setDoc(acc, "subcuentas", sub, { ...s, nombre, sector: c.sector || s.sector || "", email: c.email || s.email || "", telefono: c.tel || s.telefono || "", web: c.web || s.web || "", clienteOficina: cli });
+  if (!agencia) await setDoc(acc, "subcuentas", sub, { ...s, nombre, sector: c.sector || s.sector || "", email: c.email || s.email || "", telefono: c.tel || s.telefono || "", web: c.web || s.web || "", clienteOficina: cli });
   // Conexiones MCP → integraciones de la subcuenta
   const cons = await conexionesDe(acc, cli);
   const ig = (await get(acc, "integraciones", sub)) || { sub };
@@ -51,10 +53,31 @@ export async function sincronizarCliente(acc: string, cli: string): Promise<{ ok
     const item = { nombre: x.n, url: x.url, herramientas: (x.tools || []).length, estado: st === "ok" ? "conectado" : st === "auth" ? "falta autorizar" : "con error", oficina: x.id };
     lista.push(item);
     const k = plataforma(x.n, x.url);
-    if (k) ig[k] = { ...(ig[k] || {}), estado: st === "ok" ? "conectada" : ig[k]?.estado || "desconectada", cuentaNombre: ig[k]?.cuentaNombre || nombre, mcp: item, ultimaSync: new Date().toISOString() };
+    if (k) {
+      const cuenta = k === "meta" && st === "ok" ? await cuentaMeta(acc, x, nombre).catch(() => null) : null;
+      ig[k] = { ...(ig[k] || {}), estado: st === "ok" ? "conectada" : ig[k]?.estado || "desconectada", metodo: ig[k]?.metodo || "mcp",
+        cuentaNombre: cuenta?.nombre || ig[k]?.cuentaNombre || nombre, cuentaId: cuenta?.id || ig[k]?.cuentaId || "", mcp: item, ultimaSync: new Date().toISOString() };
+    }
   }
   ig.mcp = lista;
   ig.sub = sub;
   await setDoc(acc, "integraciones", sub, ig);
   return { ok: true, sub };
+}
+
+/* La cuenta publicitaria de Meta que encaja con el nombre de la subcuenta (o la primera activa). Solo lectura. */
+async function cuentaMeta(acc: string, con: Parameters<typeof llamarHerramienta>[1], nombre: string): Promise<{ id: string; nombre: string } | null> {
+  const t = await llamarHerramienta(acc, con, "ads_get_ad_accounts", {});
+  const ids = [...t.matchAll(/act_\d+/g)].map((m) => m[0]);
+  if (!ids.length) return null;
+  let lista: Array<{ id: string; nombre: string }> = [];
+  try {
+    const j = JSON.parse(t);
+    const arr = (Array.isArray(j) ? j : j.data || j.ad_accounts || j.accounts || j.result || []) as Doc[];
+    lista = arr.map((a) => ({ id: String(a.id || a.account_id || ""), nombre: String(a.name || "") })).filter((a) => a.id);
+    lista = lista.map((a) => ({ ...a, id: a.id.startsWith("act_") ? a.id : "act_" + a.id }));
+  } catch { /* texto: nos quedamos con los ids */ }
+  if (!lista.length) lista = ids.map((id) => ({ id, nombre: "" }));
+  const n = nombre.toLowerCase().replace(/[^a-z]/g, "");
+  return lista.find((a) => a.nombre && a.nombre.toLowerCase().replace(/[^a-z]/g, "").includes(n.slice(0, 7))) || lista[0];
 }
