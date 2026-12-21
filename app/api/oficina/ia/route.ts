@@ -27,7 +27,8 @@ export async function POST(req: Request) {
   // Herramientas de consulta de las conexiones MCP del cliente (solo lectura: nada que cambie su cuenta).
   let herramientas: Parameters<typeof pedirIA>[0]["herramientas"];
   if (b.cli && /^[a-z0-9_-]{1,40}$/.test(b.cli)) {
-    const cons = await conexionesDe(user.account_id, b.cli).catch(() => []);
+    // Las del cliente y las de la agencia (por ejemplo, el porfolio de Meta de Mrs. Pink).
+    const cons = [...(await conexionesDe(user.account_id, b.cli).catch(() => [])), ...(b.cli !== "agencia" ? await conexionesDe(user.account_id, "agencia").catch(() => []) : [])];
     const mapa = new Map<string, { id: string; tool: string }>();
     const defs: Anthropic.Tool[] = [];
     cons.forEach((c, k) => (c.tools || []).filter((t) => t.lectura).slice(0, 25).forEach((t) => {

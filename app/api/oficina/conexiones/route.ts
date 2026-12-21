@@ -32,6 +32,13 @@ export async function POST(req: Request) {
       valor: auth === "token" ? (String(b.valor || "").trim() || prev?.valor || "") : undefined,
       oauth: prev && prev.url === url.toString() ? prev.oauth : undefined,
     };
+    // OAuth con una app propia del proveedor (Meta, por ejemplo): ID de la app y clave secreta puestos a mano.
+    const appId = String(b.app_id || "").trim(), appSecret = String(b.app_secret || "").trim();
+    if (auth === "oauth" && appId) {
+      if (!/^[\w.-]{3,200}$/.test(appId)) return NextResponse.json({ error: "El ID de la app no es válido." }, { status: 400 });
+      const mismo = c.oauth?.manual && c.oauth.client_id === appId;
+      c.oauth = { ...(mismo ? c.oauth : {}), manual: true, client_id: appId, client_secret: appSecret || (mismo ? c.oauth?.client_secret : undefined) };
+    }
     if (auth === "token" && !c.valor) return NextResponse.json({ error: "Falta la clave." }, { status: 400 });
     await guardarCon(acc, c);
     const r = await probar(acc, c);

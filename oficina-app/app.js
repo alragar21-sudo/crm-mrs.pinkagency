@@ -1586,6 +1586,7 @@ function vAjustes(){askCfg();
  <div class="cfgi" style="flex-wrap:wrap;gap:8px"><input id="gm-id" placeholder="…apps.googleusercontent.com" autocomplete="off" style="min-width:260px;flex:1"><input id="gm-sec" type="password" placeholder="Secreto del cliente" autocomplete="new-password" style="min-width:200px;flex:1"><button class="btn" data-gmcli="1">Guardar</button></div></div>`:S.gm&&S.gm.cliente?`<p class="note" style="margin:0"><a href="#ajustes" data-gmcambiar="1">Cambiar el cliente de Google</a></p>`:''}</section>${S.gm===undefined?(S.gm=null,fetch('/api/google/gmail/estado',{credentials:'same-origin'}).then(r=>r.json()).then(j=>{S.gm=j;soft()}).catch(()=>{S.gm={conectado:false};soft()}),''):''}
  <section class="panel"><div class="ph"><h2>Gasto de la API de <span class="m">Claude</span></h2><span class="note">${S.ia&&S.ia.limiteMes?'Este mes '+(+S.ia.usd||0).toFixed(2)+' $ de '+S.ia.limiteMes+' $':'Comprobando…'}</span></div>${S.ia&&S.ia.limiteMes?`<div class="meter" style="height:8px;border-radius:6px;background:var(--line,#eee);overflow:hidden"><i style="display:block;height:100%;width:${Math.min(100,(+S.ia.usd||0)/S.ia.limiteMes*100)}%;background:var(--accent,#530F0E)"></i></div><p class="note" style="margin:8px 0 0">Hoy ${(+S.ia.hoy||0).toFixed(2)} $ de ${S.ia.limiteDia} $. Al llegar al tope, las agentes paran hasta el día o el mes siguiente; nada más deja de funcionar.</p>`:''}</section>
  ${vConector()}
+ <section class="panel"><div class="ph"><h2>Conexiones de la agencia</h2><span class="note">Las cuentas de Mrs. Pink: las agentes pueden consultarlas en cualquier tarea</span></div>${conexHTML(AGENCIA)}</section>
  <section class="panel"><div class="ph"><h2>Cálculos</h2></div>
  <div class="cfg"><label><span>Coste de una hora de trabajo</span><small>Se usa en la rentabilidad de cada cliente y en lo que te deja un cliente en la Previsión.</small></label><div class="cfgi"><input type="number" min="0" step="1" id="cfg-costeH" value="${COSTE_H}" aria-label="Coste por hora"><span>€/h</span></div></div></section>`}
 const VIEWS={pres:vPres,leads:vLeads,lead:vLead,portal:vPortal,revision:vRevision,revisar:vRevisar,agente:vAgente,ajustes:vAjustes,hoy:vHoy,prevision:vPrev,'clientes':vContratos,reuniones:vReuniones,equipo:vEquipo,tareas:vTareas,chat:vChat,facturacion:vFact,gastos:vGastos,accesos:vAccesos,procesos:vProcesos,informes:vInformes};
@@ -2055,7 +2056,7 @@ function tLoad(docs){const ex=new Set(S.real?[]:[]);docs.forEach(([k,v])=>{if(!v
  docs.forEach(([k,v])=>{if(v&&v.origenK){const t=T.find(x=>tKey(x)===k),o=T.find(x=>tKey(x)===v.origenK);if(t&&o)t.origen=o.i}})}
 /* ---------- Conexiones MCP de cada cliente (reales, desde tu servidor) ---------- */
 const CXST={ok:['ok','Conectado'],auth:['warn','Falta autorizar'],err:['bad','Error'],por:['warn','Comprobando…']};
-const cxOf=id=>CONX.filter(x=>x.cli===id);
+const cxOf=id=>CONX.filter(x=>x.cli===id);const AGENCIA={id:'agencia',name:'Mrs. Pink Agency',integ:[]};
 function conexHTML(c){const L=cxOf(c.id),f=S.cxForm||{};
  const pend=c.integ.filter(g=>!L.some(x=>x.n.toLowerCase()===String(g[1]).toLowerCase()));
  return `<p class="note" style="margin:0 4px">Conecta aquí los servidores MCP de las cuentas de ${esc(c.name)} (anuncios, analítica, redes, CRM…). Las agentes usan sus herramientas de consulta cuando trabajan en sus tareas; lo que cambia algo en la cuenta del cliente no lo pueden usar.</p>
@@ -2067,22 +2068,26 @@ function conexHTML(c){const L=cxOf(c.id),f=S.cxForm||{};
   <label class="ef"><span>Nombre</span><input id="cx-n" value="${esc(f.n||'')}" placeholder="Meta Ads, Metricool, Google Analytics…" autocomplete="off"></label>
   <label class="ef"><span>Dirección del servidor MCP</span><input id="cx-url" value="${esc(f.url||'')}" placeholder="https://…/mcp" inputmode="url" autocomplete="off"></label>
   <label class="ef"><span>Cómo se entra</span><select id="cx-auth">${opt(f.auth||'oauth',[['oauth','Iniciando sesión en la cuenta (OAuth)'],['token','Con una clave o token del proveedor'],['none','Sin clave (servidor público)']])}</select></label>
+  <div id="cx-app" ${(f.auth||'oauth')==='oauth'?'':'hidden'}><p class="note" style="margin:0 0 6px">Solo si el proveedor lo pide (Meta, por ejemplo): los datos de tu app de desarrollador. Si no, déjalo vacío.</p><label class="ef"><span>ID de la app (opcional)</span><input id="cx-aid" value="${esc(f.app_id||'')}" autocomplete="off"></label>
+  <label class="ef"><span>Clave secreta de la app (opcional)</span><input id="cx-asec" type="password" autocomplete="new-password" placeholder="Se guarda en el servidor y no se vuelve a mostrar"></label>
+  <p class="note" style="margin:0">Dirección de vuelta para la app: <code>${location.origin}/api/oficina/conexiones/callback</code></p></div>
   <div id="cx-tok" ${(f.auth||'oauth')==='token'?'':'hidden'}><label class="ef"><span>Cabecera</span><input id="cx-h" value="${esc(f.header||'Authorization')}" autocomplete="off"></label>
   <label class="ef"><span>Clave</span><input id="cx-v" type="password" autocomplete="new-password" placeholder="Se guarda en el servidor y no se vuelve a mostrar"></label></div>
   <div class="btnrow"><button class="btn sm" data-cxsave="${esc(c.id)}" ${S.cxBusy==='new'?'disabled':''}>${S.cxBusy==='new'?'Conectando…':'Conectar'}</button></div>
   <p class="note" style="margin:4px 0 0">La dirección te la da cada proveedor en su documentación de MCP (la misma que pondrías en un conector de Claude). Si pide iniciar sesión, al conectar te sale el botón «Autorizar la cuenta».</p></section>
  ${pend.length?`<section class="td-card"><small>Herramientas de ${esc(c.name)} sin conectar</small>${pend.map(g=>`<div class="auto"><div><b style="font-weight:600">${esc(g[1])}</b><br><small>${esc(g[2])}</small></div><button class="mini" data-cxpre="${esc(g[1])}">Conectar</button></div>`).join('')}</section>`:''}`}
+function cxReopen(){if(/^#ajustes/.test(location.hash))render();else openPanel('conex',S.cli)}
 async function cxPost(body){const r=await fetch('/api/oficina/conexiones',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'No se ha podido conectar.');return j}
 async function cxRefresh(){if(!DB)return;try{const q=await DB.collection('conexiones').get();CONX.length=0;q.docs.forEach(d=>CONX.push({id:d.id,...d.data()}))}catch(e){}}
 function cxAct(d){
- if(d.cxpre){S.cxForm={n:d.cxpre,auth:'oauth'};openPanel('conex',S.cli);setTimeout(()=>{const e=$('cx-url');if(e)e.focus()},50);return true}
- if(d.cxsave){const cli=d.cxsave,v=id=>($(id)||{}).value||'';const body={accion:'guardar',cli,n:v('cx-n').trim(),url:v('cx-url').trim(),auth:v('cx-auth'),header:v('cx-h').trim(),valor:v('cx-v')};
-  S.cxForm={n:body.n,url:body.url,auth:body.auth,header:body.header};if(!body.url){toast('Falta la dirección del servidor');return true}
-  S.cxBusy='new';openPanel('conex',cli);cxPost(body).then(async j=>{S.cxForm={};await cxRefresh();toast(j.st==='ok'?'Conectado':j.st==='auth'?'Falta autorizar la cuenta':'No responde: revisa la dirección')}).catch(e=>toast(e.message)).finally(()=>{S.cxBusy='';if(S.cli===cli)openPanel('conex',cli);render()});return true}
- if(d.cxprobar){const id=d.cxprobar;S.cxBusy=id;openPanel('conex',S.cli);cxPost({accion:'probar',id}).then(async j=>{await cxRefresh();toast(j.st==='ok'?'Funciona':CXST[j.st]?CXST[j.st][1]:'Error')}).catch(e=>toast(e.message)).finally(()=>{S.cxBusy='';openPanel('conex',S.cli);render()});return true}
- if(d.cxdel){if(S.delArm!=='x:'+d.cxdel){S.delArm='x:'+d.cxdel;openPanel('conex',S.cli);return true}S.delArm='';const id=d.cxdel;cxPost({accion:'borrar',id}).then(async()=>{await cxRefresh();toast('Conexión quitada')}).catch(e=>toast(e.message)).finally(()=>{openPanel('conex',S.cli);render()});return true}
+ if(d.cxpre){S.cxForm={n:d.cxpre,auth:'oauth'};cxReopen();setTimeout(()=>{const e=$('cx-url');if(e)e.focus()},50);return true}
+ if(d.cxsave){const cli=d.cxsave,v=id=>($(id)||{}).value||'';const body={accion:'guardar',cli,n:v('cx-n').trim(),url:v('cx-url').trim(),auth:v('cx-auth'),header:v('cx-h').trim(),valor:v('cx-v'),app_id:v('cx-aid').trim(),app_secret:v('cx-asec')};
+  S.cxForm={n:body.n,url:body.url,auth:body.auth,header:body.header,app_id:body.app_id};if(!body.url){toast('Falta la dirección del servidor');return true}
+  S.cxBusy='new';if(cli!=='agencia')openPanel('conex',cli);else render();cxPost(body).then(async j=>{S.cxForm={};await cxRefresh();toast(j.st==='ok'?'Conectado':j.st==='auth'?'Falta autorizar la cuenta':'No responde: revisa la dirección')}).catch(e=>toast(e.message)).finally(()=>{S.cxBusy='';if(cli!=='agencia'&&S.cli===cli)openPanel('conex',cli);render()});return true}
+ if(d.cxprobar){const id=d.cxprobar;S.cxBusy=id;cxReopen();cxPost({accion:'probar',id}).then(async j=>{await cxRefresh();toast(j.st==='ok'?'Funciona':CXST[j.st]?CXST[j.st][1]:'Error')}).catch(e=>toast(e.message)).finally(()=>{S.cxBusy='';cxReopen();render()});return true}
+ if(d.cxdel){if(S.delArm!=='x:'+d.cxdel){S.delArm='x:'+d.cxdel;cxReopen();return true}S.delArm='';const id=d.cxdel;cxPost({accion:'borrar',id}).then(async()=>{await cxRefresh();toast('Conexión quitada')}).catch(e=>toast(e.message)).finally(()=>{cxReopen();render()});return true}
  return false}
-document.addEventListener('change',e=>{if(e.target&&e.target.id==='cx-auth'){const t=$('cx-tok');if(t)t.hidden=e.target.value!=='token'}});
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='cx-auth'){const t=$('cx-tok'),a=$('cx-app');if(t)t.hidden=e.target.value!=='token';if(a)a.hidden=e.target.value!=='oauth'}});
 
 /* ---------- Claude: reuniones y tareas programadas ---------- */
 function vConector(){const cn=S.cn;

@@ -16,7 +16,7 @@ export type Con = {
   prm?: string;
   oauth?: {
     client_id?: string; client_secret?: string; token_endpoint?: string; auth_endpoint?: string;
-    verifier?: string; state?: string; redirect?: string; scope?: string;
+    verifier?: string; state?: string; redirect?: string; scope?: string; manual?: boolean;
     access_token?: string; refresh_token?: string; expires_at?: number;
   };
   tools?: Herr[];
@@ -161,7 +161,7 @@ export async function empezarOAuth(acc: string, c: Con, redirect: string): Promi
   for (const u of [...wellKnown(as, "oauth-authorization-server"), ...wellKnown(as, "openid-configuration")]) { meta = await getJSON(u); if (meta?.authorization_endpoint) break; meta = null; }
   if (!meta) throw new Error("Este servidor no publica cómo autorizarse. Prueba con una clave (token) en su lugar.");
   const o = c.oauth || {};
-  if (!o.client_id || o.redirect !== redirect) {
+  if (!o.manual && (!o.client_id || o.redirect !== redirect)) {
     if (!meta.registration_endpoint) throw new Error("Este servidor no permite registrar la Oficina automáticamente. Pide al proveedor un token o un cliente OAuth.");
     const r = await fetch(String(meta.registration_endpoint), {
       method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" },
@@ -171,6 +171,7 @@ export async function empezarOAuth(acc: string, c: Con, redirect: string): Promi
     if (!r.ok || !j.client_id) throw new Error("El servidor no ha aceptado el registro de la Oficina.");
     o.client_id = j.client_id; o.client_secret = j.client_secret; o.redirect = redirect;
   }
+  if (o.manual) o.redirect = redirect;
   o.token_endpoint = String(meta.token_endpoint); o.auth_endpoint = String(meta.authorization_endpoint);
   o.verifier = b64u(randomBytes(32)); o.state = randomBytes(16).toString("hex");
   const scopes = (prm?.scopes_supported as string[] | undefined) || [];
