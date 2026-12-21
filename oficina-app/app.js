@@ -770,7 +770,8 @@ function render(){ensureRec();document.body.classList.toggle('pmode',S.view==='p
 const ro=new ResizeObserver(()=>{if(S.view==='informes')drawChart()});ro.observe(document.querySelector('main'));
 function route(){const h=location.hash.slice(1);close();
  if(h.startsWith('c-')&&CBY[h.slice(2)]){S.view='cliente';if(S.cli!==h.slice(2))S.day='todos';S.cli=h.slice(2)}
- else if(h.startsWith('portal-')){const m=h.match(/^portal-([a-z0-9]+)(?:-(rev)-(\d+)|-([a-z]+))?$/);if(m&&CBY[m[1]]){S.view='portal';S.pcli=m[1];if(m[2]&&T[+m[3]]){S.pv='rev';if(S.rvT!==+m[3]){S.rvV=0}S.rvT=+m[3]}else S.pv=m[4]||'inicio'}else S.view='hoy'}
+ else if(h.startsWith('portal-')){const m=h.match(/^portal-([a-z0-9]+)(?:-(rev)-\d+|-([a-z]+))?$/);if(m){const sec=m[2]?'tareas':({revisar:'tareas'})[m[3]]||m[3]||'inicio';location.replace('/plataforma?c='+m[1]+'#p-'+sec);return}}
+ else if(false){const m=h.match(/^portal-([a-z0-9]+)(?:-(rev)-(\d+)|-([a-z]+))?$/);if(m&&CBY[m[1]]){S.view='portal';S.pcli=m[1];if(m[2]&&T[+m[3]]){S.pv='rev';if(S.rvT!==+m[3]){S.rvV=0}S.rvT=+m[3]}else S.pv=m[4]||'inicio'}else S.view='hoy'}
  else if(h.startsWith('pres-')&&CBY[h.slice(5)]){if(S.prc!==h.slice(5)){S.prNew=0;S.prSend='';S.prId=''}S.prc=h.slice(5);S.view='pres'}
  else if(h.startsWith('lead-')){const id=h.slice(5);if(S.ldId!==id)S.ldTab='prep';S.ldId=id;S.view='lead'}
  else if(h.startsWith('rev-')&&T[+h.slice(4)]){S.view='revision';if(S.rvT!==+h.slice(4)){S.rvV=0;S.rvPrep=-1}S.rvT=+h.slice(4)}
