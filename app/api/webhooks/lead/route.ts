@@ -45,7 +45,8 @@ export async function POST(req: Request) {
   }
 
   const ip = clientIp(req);
-  if (ip) {
+  // Con token (servidor de la web) no se limita por IP: todas las peticiones llegan desde la misma IP de Vercel.
+  if (ip && !conToken) {
     await ensureSchema();
     const [{ count }] = (await sql`
       SELECT count(*)::int AS count FROM crm_inbound_events
