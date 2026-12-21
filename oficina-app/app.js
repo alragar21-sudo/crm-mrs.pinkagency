@@ -681,12 +681,13 @@ function openT(i){const t=T[i],c=CBY[t.c],P=ag(t.a),sm=t.sum?(Array.isArray(t.su
  $('tdate').addEventListener('change',e=>{const [y,m,d]=e.target.value.split('-').map(Number);if(!y)return;t.d=new Date(y,m-1,d);t.reg.push(['Fecha cambiada a '+d+' '+MN[m-1],'ahora']);render();toast('Fecha cambiada')})}
 
 const MNL=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
-function cliSer(c){return {name:c.name,sector:c.sector||'',meet:c.meet||'',resumen:F1[c.id]||'',
+function cliSer(c){return {name:c.name,short:c.short,bg:c.bg,fg:c.fg,email:c.email||'',ct:CT[c.id]||null,sector:c.sector||'',meet:c.meet||'',resumen:F1[c.id]||'',
  ficha:c.ficha.map(f=>({k:f[0],v:f[1]})),serv:[...c.serv],
  obj:c.obj.map(o=>({t:o[0],f:o[2]?o[2][0]+'-'+String(o[2][1]+1).padStart(2,'0')+'-'+String(o[2][2]).padStart(2,'0'):'',det:o[3]||'',pct:o[4]==null?null:o[4]})),
  mem:c.mem.map(m=>({k:m[0],v:m[1]})),brain:c.brain.map(g=>({g:g[0],items:g[1].map(m=>({t:m[0],src:m[1]||''}))})),
  integ:c.integ.map(g=>({code:g[0],n:g[1],desc:g[2],st:g[3],nota:g[4]||''}))}}
-function cliApply(c,v){if(!v)return;if(v.name)c.name=v.name;if('sector' in v)c.sector=v.sector;if('meet' in v)c.meet=v.meet;if('resumen' in v)F1[c.id]=v.resumen;
+function cliApply(c,v){if(!v)return;if(v.name)c.name=v.name;if(v.short)c.short=v.short;if(v.bg)c.bg=v.bg;if(v.fg)c.fg=v.fg;if('email' in v)c.email=v.email;if(v.ct&&typeof v.ct==='object')CT[c.id]={...(CT[c.id]||{}),...v.ct};
+ if(v.archivado){const k=C.indexOf(c);if(k>=0)C.splice(k,1);if(S.cli===c.id&&S.view==='cliente')location.hash='#clientes'}if('sector' in v)c.sector=v.sector;if('meet' in v)c.meet=v.meet;if('resumen' in v)F1[c.id]=v.resumen;
  if(Array.isArray(v.ficha))c.ficha=v.ficha.map(f=>[f.k||'',f.v||'']);if(Array.isArray(v.serv))c.serv=v.serv.map(String);
  if(Array.isArray(v.obj))c.obj=v.obj.filter(o=>o.t).map(o=>{const [y,m,d]=(o.f||iso(TODAY)).split('-').map(Number);return [o.t,d+' '+MNL[m-1]+' '+y,[y,m-1,d],o.det||'',o.pct==null||o.pct===''?null:+o.pct]});
  if(Array.isArray(v.mem))c.mem=v.mem.map(m=>[m.k||'',m.v||'']);
@@ -766,6 +767,8 @@ function route(){const h=location.hash.slice(1);close();
  else S.view=VIEWS[h]?h:'hoy';render();window.scrollTo(0,0)}
 window.addEventListener('hashchange',route);
 function act(b){const d=b.dataset;
+ if(d.cadd){newClient();return true}
+ if(d.cdel){if(S.delArm!=='c:'+d.cdel){S.delArm='c:'+d.cdel;render();return true}S.delArm='';const c=CBY[d.cdel];if(c){const k=C.indexOf(c);if(k>=0)C.splice(k,1);if(DB)DB.doc('clientes/'+c.id).set({...(c._base?{...cliSer(c),base:c._base}:cliSer(c)),archivado:true}).then(()=>toast(c.name+' quitado'),()=>toast('No se ha podido guardar.'))}render();return true}
  if(ldAct(d)||prAct(d)||elAct(d)||cxAct(d))return true;
  if(d.cncopy){const e=$('cn-url');if(e){navigator.clipboard.writeText(e.value).then(()=>toast('Copiada'),()=>{e.select();toast('Cópiala con Ctrl+C')})}return true}
  if(d.realm!=null){const on=d.realm==='1';if(!DB){toast('Aquí no se puede guardar');return true}DB.doc('ajustes/agencia').set({costeH:COSTE_H,real:on}).then(()=>{if(on){S.real=1;realMode();toast('Modo real activado');render()}else{toast('Recargando con los ejemplos…');setTimeout(()=>location.reload(),600)}},()=>toast('No se ha podido guardar.'));return true}
@@ -1223,12 +1226,41 @@ function pvCalc(){const p=S.pv,u=pvUnit(),base=mrr(),cap0=capTot(),h0=horasCli()
   const cost=gastoEnMes(d)+p.inv+extra;
   out.push({d,ing,cost,ben:ing-cost,cap:Math.round(h/cap*100),act,cl:C.filter(c=>ct(c).fee).length+act,hire:hire&&hire.i===i})}
  return {out,hire}}
-function vContratos(){const tot=mrr();return `${hdr('Clientes '+ejemplo,'Tus clientes','Contratos, importes, vencimientos y rentabilidad de cada cliente.')}
- <div class="kpis">${kp('Ingresos recurrentes',eur(tot),'al mes')}${kp('En propuesta',eur(2300),'web de Ohana · 1.100 €/mes opcional desde abril')}${kp('Rentabilidad',(()=>{const cs=C.filter(c=>rent(c)!=null);return cs.length?Math.round(cs.reduce((a,c)=>a+rent(c),0)/cs.reduce((a,c)=>a+ct(c).fee,0)*100)+' %':'Por definir'})(),'solo clientes con fee y horas')}${kp('Próximo vencimiento',(()=>{const c=[...C].sort((a,b)=>ct(a).renov.localeCompare(ct(b).renov))[0];return esc(c.short)+' · '+dfrom(ct(c).renov)+' d'})(),'')}</div>
- <section class="panel"><div class="scroll"><table class="tb"><thead><tr><th>Cliente</th><th>Estado</th><th>Servicios</th><th>Importe</th><th>Desde</th><th>Vence o renueva</th><th>Horas al mes</th><th>Rentabilidad</th><th>Salud</th></tr></thead><tbody>
- ${C.map(c=>{const k=ct(c),r=rent(c),h=health(c),d=dfrom(k.renov);return `<tr><td><a class="tlink" href="#c-${c.id}"><span class="av sm" style="background:${c.bg};color:${c.fg}">${esc(c.short)}</span>${esc(c.name)}</a></td><td>${esc(k.est||'')}</td><td><div class="tags">${c.serv.slice(0,3).map(x=>`<span class="pill rosa">${esc(x)}</span>`).join('')}${c.serv.length>3?`<span class="pill" title="${esc(c.serv.slice(3).join(', '))}">+${c.serv.length-3}</span>`:''}</div></td><td style="white-space:normal;min-width:150px"><b>${k.feeTxt?esc(k.feeTxt):eur(k.fee)+' al mes'}</b></td><td>${fd(k.inicio)}</td><td>${fd(k.renov)}${d>=0&&d<=45?` <span class="pill warn">${d} días</span>`:''}</td><td>${k.horas==null?'Por definir':k.horas+' h'}</td><td>${r==null?'<span class="note">Por definir</span>':`<b class="${r<0?'neg':''}">${eur(r)}</b> <small class="note">${Math.round(r/k.fee*100)} %</small>`}</td><td><span class="sem ${h[0]}"><i></i>${h[1]}</span></td></tr>`}).join('')}
- </tbody></table></div><p class="note" style="margin:0">Rentabilidad = fee − horas × ${COSTE_H} € − gastos asignados. NUC y Ohana quedan por definir hasta tener su fee y sus horas. Pulsa un cliente para abrir su ficha.</p></section>
+function vContratos(){const tot=mrr(),prev=FACT.filter(f=>f.est==='prevista'||f.est==='borrador').reduce((a,f)=>a+(+f.imp||0),0),nx=[...C].filter(c=>ct(c).renov).sort((a,b)=>ct(a).renov.localeCompare(ct(b).renov))[0];
+ return `${hdr('Clientes','Tus clientes','Contratos, importes, vencimientos y rentabilidad. Todo se edita en la tabla y se guarda al salir de cada casilla; el resto de la ficha, dentro de cada cliente.',`<button class="btn" data-cadd="1">+ Añadir cliente</button>`)}
+ ${dbNote()}
+ <div class="kpis">${kp('Ingresos recurrentes',eur(tot),'al mes')}${kp('Previsto en facturas',eur(prev),'previstas y borradores')}${kp('Rentabilidad',(()=>{const cs=C.filter(c=>rent(c)!=null&&ct(c).fee);return cs.length?Math.round(cs.reduce((a,c)=>a+rent(c),0)/cs.reduce((a,c)=>a+ct(c).fee,0)*100)+' %':'Por definir'})(),'solo clientes con fee y horas')}${kp('Próximo vencimiento',nx?esc(nx.short)+' · '+dfrom(ct(nx).renov)+' d':'—','')}</div>
+ <section class="panel"><div class="scroll"><table class="tb edt"><thead><tr><th>Cliente</th><th>Estado</th><th>Fee al mes €</th><th>Importe (texto)</th><th>Desde</th><th>Vence o renueva</th><th>Horas al mes</th><th>Rentabilidad</th><th></th></tr></thead><tbody>
+ ${C.map(c=>{const k=ct(c),r=rent(c),d=k.renov?dfrom(k.renov):null,id=esc(c.id);return `<tr><td><a class="tlink" href="#c-${id}"><span class="av sm" style="background:${c.bg};color:${c.fg}">${esc(c.short)}</span>${esc(c.name)}</a></td>
+ <td><input data-ctf="${id}:est" value="${esc(k.est||'')}" aria-label="Estado" placeholder="Activo, propuesta…" style="min-width:170px"></td>
+ <td><input data-ctf="${id}:fee" type="number" min="0" step="1" class="num" value="${esc(k.fee??'')}" aria-label="Fee al mes"></td>
+ <td><input data-ctf="${id}:feeTxt" value="${esc(k.feeTxt||'')}" aria-label="Importe en texto" placeholder="Opcional: 2.300 € el proyecto" style="min-width:190px"></td>
+ <td><input data-ctf="${id}:inicio" type="date" value="${esc(k.inicio||'')}" aria-label="Desde"></td>
+ <td><input data-ctf="${id}:renov" type="date" value="${esc(k.renov||'')}" aria-label="Vence">${d!=null&&d>=0&&d<=45?` <span class="pill warn">${d} días</span>`:''}</td>
+ <td><input data-ctf="${id}:horas" type="number" min="0" step="1" class="num" value="${esc(k.horas??'')}" aria-label="Horas al mes"></td>
+ <td>${r==null||!k.fee?'<span class="note">Por definir</span>':`<b class="${r<0?'neg':''}">${eur(r)}</b> <small class="note">${Math.round(r/k.fee*100)} %</small>`}</td>
+ <td class="acts"><a class="mini" href="#c-${id}">Ficha</a><button class="mini ${S.delArm==='c:'+c.id?'pri':''}" data-cdel="${id}">${S.delArm==='c:'+c.id?'¿Quitar?':'Quitar'}</button></td></tr>`}).join('')||'<tr><td colspan="9" class="note">Aún no hay clientes. Pulsa «Añadir cliente».</td></tr>'}
+ </tbody></table></div><p class="note" style="margin:0">Rentabilidad = fee − horas × ${COSTE_H} € − gastos asignados. Nombre, sector, servicios, objetivos y memoria se editan en la ficha de cada cliente («Contexto inicial» y «Memoria» → ✎ Editar). «Quitar» lo saca de la Oficina sin borrar sus tareas ni sus reuniones.</p></section>
  ${glance()}`}
+const PALETA=[['#530F0E','#F6F5EC'],['#224E55','#F1EFE9'],['#1F6F8B','#F6F5EC'],['#EEABC5','#30150E'],['#30150E','#F6F5EC'],['#F6DCE6','#530F0E'],['#5B6B3A','#F6F5EC'],['#C9813B','#30150E']];
+function newClient(){side('Nuevo cliente',`<form id="nc-f" class="td-card" style="display:grid;gap:10px">
+  <label class="ef"><span>Nombre</span><input id="nc-n" required maxlength="80" autocomplete="off"></label>
+  <label class="ef"><span>Sector y zona</span><input id="nc-s" maxlength="120" placeholder="Clínica dental · Valencia"></label>
+  <label class="ef"><span>Contacto</span><input id="nc-e" maxlength="160" placeholder="Nombre · email · teléfono"></label>
+  <label class="ef"><span>Servicios (separados por comas)</span><input id="nc-v" maxlength="400" placeholder="Meta Ads, Redes sociales, Web"></label>
+  <label class="ef"><span>Fee al mes €</span><input id="nc-fee" type="number" min="0" step="1" value="0"></label>
+  <label class="ef"><span>Desde</span><input id="nc-i" type="date" value="${iso(TODAY)}"></label>
+  <label class="ef"><span>Vence o renueva</span><input id="nc-r" type="date"></label>
+  <label class="ef"><span>Color</span><select id="nc-col">${PALETA.map((p,k)=>`<option value="${k}" style="background:${p[0]};color:${p[1]}">${['Burdeos','Petróleo','Azul mar','Rosa','Chocolate','Rosa claro','Oliva','Ocre'][k]}</option>`).join('')}</select></label>
+  <div class="btnrow"><button class="btn" type="submit">Crear cliente</button></div></form>`,'');
+ setTimeout(()=>{const n=$('nc-n');if(n)n.focus()},50);
+ $('nc-f').addEventListener('submit',async e=>{e.preventDefault();const v=id=>$(id).value.trim(),name=v('nc-n');if(!name)return;
+  let base=name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'').slice(0,20)||'cliente',id=base,n=2;while(CBY[id])id=base+(n++);
+  const pal=PALETA[+v('nc-col')||0],serv=v('nc-v').split(',').map(x=>x.trim()).filter(Boolean),ce=v('nc-e');
+  const b={name,sector:v('nc-s'),serv,bg:pal[0],fg:pal[1],email:(ce.match(/[^\s@,;·]+@[^\s@,;·]+\.[a-z]{2,}/i)||[''])[0],ficha:[['Qué hace',v('nc-s')],['Contacto',ce||'Por completar']].filter(f=>f[1]),resumen:'Cliente nuevo: completa su ficha y su memoria.'};
+  const c=cliNew(id,b);CT[id]={fee:+v('nc-fee')||0,inicio:v('nc-i'),renov:v('nc-r'),horas:0,est:'Activo',feeTxt:''};
+  close();await cliSave(c);render();location.hash='#c-'+id})}
+
 
 
 const MINS=[];let MCP;S.mtg=null;S.mtgErr='';
@@ -1557,7 +1589,7 @@ const PVG=[['Captación',[['inv','Inversión en publicidad propia',0,3000,50,' �
 NOTIF.push({txt:'El presupuesto de Ohana Diving vence el 9 de enero y aún no está firmado',a:'Estrategia',ti:T.findIndex(t=>t.c==='ohana'&&t.s==='toca'),kind:'task',at:'08:00',read:false});
 
 /* ---------- Leads de las landings: El Desayuno ---------- */
-const LANDS={'el-desayuno':['El Desayuno','general'],'agencia-meta-ads':['Meta Ads','anuncios en Facebook e Instagram'],'agencia-google-ads':['Google Ads','anuncios en Google'],'diseno-desarrollo-web':['Diseño web','web y conversión'],'agencia-seo':['SEO','posicionamiento en Google'],'agencia-linkedin-ads':['LinkedIn Ads','captación B2B en LinkedIn'],'diseno-de-landing-pages':['Landing pages','conversión de la landing'],'chatbot-whatsapp-ia':['WhatsApp con IA','respuesta y agenda por WhatsApp'],'automatizacion-de-marketing':['Automatización','seguimiento automático de leads'],'funnel-de-ventas':['Funnel de ventas','sistema de captación'],'estrategia-marketing-digital':['Estrategia','plan de marketing'],'software-gestion-clientes':['Software de clientes','gestión de clientes y datos'],'agencia-marketing-infoproductores':['Infoproductores','sector infoproductos'],'agencia-marketing-hoteles':['Hoteles','sector hoteles'],'agencia-marketing-ecommerce':['Ecommerce','sector ecommerce'],'agencia-marketing-clinicas':['Clínicas','sector clínicas'],'agencia-marketing-restaurantes':['Restaurantes','sector restaurantes'],'agencia-marketing-despachos':['Despachos','sector despachos'],'agencia-marketing-asesorias-fiscales':['Asesorías','sector asesorías fiscales'],'agencia-marketing-academias':['Academias','sector academias']};
+const LANDS={'el-desayuno':['El Desayuno','general'],'agencia-meta-ads':['Meta Ads','anuncios en Facebook e Instagram'],'agencia-google-ads':['Google Ads','anuncios en Google'],'diseno-desarrollo-web':['Diseño web','web y conversión'],'agencia-seo':['SEO','posicionamiento en Google'],'agencia-linkedin-ads':['LinkedIn Ads','captación B2B en LinkedIn'],'diseno-de-landing-pages':['Landing pages','conversión de la landing'],'chatbot-whatsapp-ia':['WhatsApp con IA','respuesta y agenda por WhatsApp'],'automatizacion-de-marketing':['Automatización','seguimiento automático de leads'],'funnel-de-ventas':['Funnel de ventas','sistema de captación'],'estrategia-marketing-digital':['Estrategia','plan de marketing'],'software-gestion-clientes':['Software de clientes','gestión de clientes y datos'],'agencia-marketing-infoproductores':['Infoproductores','sector infoproductos'],'agencia-marketing-hoteles':['Hoteles','sector hoteles'],'agencia-marketing-ecommerce':['Ecommerce','sector ecommerce'],'agencia-marketing-clinicas':['Clínicas','sector clínicas'],'agencia-marketing-restaurantes':['Restaurantes','sector restaurantes'],'agencia-marketing-despachos':['Despachos','sector despachos'],'agencia-marketing-asesorias-fiscales':['Asesorías','sector asesorías fiscales'],'agencia-marketing-academias':['Academias','sector academias']};LANDS.manual=['Metido a mano','general'];
 const landN=s=>(LANDS[s]||[s||'Web'])[0];
 const AUD_AREAS=['Web y conversión','Anuncios','Automatización con IA','Datos y medición'];
 const LEST=[['nuevo','Nuevos'],['prep','Olivia preparando'],['listo','Listo para la llamada'],['hecha','Llamada hecha'],['enviada','Mejoras enviadas'],['cliente','Ya son clientes']];
@@ -1582,6 +1614,23 @@ const PROS_EJ=[
  {id:'ej_coach_marca',ej:1,n:'Inés Gallardo',neg:'Inés Gallardo · coach de liderazgo',web:'',email:'ines@ejemplo.es',tel:'600 000 003',land:'el-desayuno',resp:[['¿Tienes ya un negocio o una marca personal?','Todavía no, pero la quiero lanzar'],['¿Qué te preocupa más ahora?','No sé por dónde empezar'],['¿Cuánto inviertes al mes en publicidad?','Nada todavía']],cita:'2026-12-23T12:30',est:'nuevo',at:'2026-12-18T10:02'}];
 const ldBy=id=>PROS.find(p=>p.id===id);
 const ldCita=s=>{if(!s)return 'Sin hora';const d=new Date(s);return isNaN(d)?s:DN[d.getDay()]+' '+d.getDate()+' '+MN[d.getMonth()]+' · '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
+function leadForm(p){const e=p||{},v=x=>esc(e[x]||'');const notas=(e.resp||[]).find(r=>r[0]==='Notas');
+ side(p?'Editar lead':'Nuevo lead',`<form id="lf" class="td-card" style="display:grid;gap:10px">
+  <label class="ef"><span>Nombre</span><input id="lf-n" required maxlength="80" value="${v('n')}" autocomplete="off"></label>
+  <label class="ef"><span>Negocio</span><input id="lf-neg" maxlength="120" value="${v('neg')}" placeholder="Nombre del negocio y ciudad"></label>
+  <label class="ef"><span>Web</span><input id="lf-web" maxlength="200" value="${v('web')}" placeholder="sudominio.es"></label>
+  <label class="ef"><span>Email</span><input id="lf-email" type="email" maxlength="120" value="${v('email')}"></label>
+  <label class="ef"><span>Teléfono</span><input id="lf-tel" maxlength="40" value="${v('tel')}"></label>
+  <label class="ef"><span>De dónde viene</span><select id="lf-land">${opt(e.land||'manual',[['manual','Lo meto yo (recomendación, llamada, evento…)'],...Object.entries(LANDS).filter(([k])=>k!=='manual').map(([k,l])=>[k,l[0]])])}</select></label>
+  <label class="ef"><span>Llamada</span><input id="lf-cita" type="datetime-local" value="${v('cita').slice(0,16)}"></label>
+  <label class="ef"><span>Notas</span><textarea id="lf-notas" class="ld-ta" rows="4" maxlength="3000" placeholder="Qué necesita, presupuesto, cómo llegó…">${esc(notas?notas[1]:'')}</textarea></label>
+  <div class="btnrow"><button class="btn" type="submit">${p?'Guardar':'Crear lead'}</button></div></form>`,'');
+ setTimeout(()=>{const n=$('lf-n');if(n)n.focus()},50);
+ $('lf').addEventListener('submit',ev=>{ev.preventDefault();const g=id=>$(id).value.trim();if(!g('lf-n'))return;
+  const o=p||{id:'m-'+MPAG.newId().slice(3,15),est:'nuevo',at:new Date().toISOString(),resp:[]};
+  Object.assign(o,{n:g('lf-n'),neg:g('lf-neg'),web:g('lf-web'),email:g('lf-email'),tel:g('lf-tel'),land:g('lf-land'),cita:g('lf-cita')});
+  const nt=g('lf-notas');o.resp=(o.resp||[]).filter(r=>r[0]!=='Notas');if(nt)o.resp.push(['Notas',nt]);
+  if(!p)PROS.push(o);ldSave(o);close();toast(p?'Lead guardado':'Lead creado');if(!p)location.hash='#lead-'+o.id;else render()})}
 function ldSave(p){const o={...p};delete o.id;if(!o.ej)delete o.ej;if(DB)DB.doc('prospectos/'+p.id).set(o).catch(()=>toast('No se ha podido guardar el lead.'))}
 async function leadsRead(manual){try{if(MCP===undefined)MCP=window.claude?await window.claude.use('mcp'):null}catch(e){MCP=null}
  if(!MCP){S.ldErr='off';soft();return}S.ldBusy=1;soft();const desde=new Date(Date.now()-30*864e5).toISOString().slice(0,10);
@@ -1627,14 +1676,14 @@ function ldCard(p){const run=S.ldRun[p.id]||p.est==='prep';return `<button class
 function vLeads(){if(!S.ldTried){S.ldTried=1;setTimeout(()=>{leadsRead(false);ldAuto()},0)}
  const L=PROS.slice().sort((a,b)=>String(a.cita).localeCompare(String(b.cita))),wk=Date.now()-7*864e5,prox=L.filter(p=>p.cita&&Date.parse(p.cita)>Date.now()&&['nuevo','prep','listo'].includes(p.est));
  const er=S.ldErr&&S.ldErr!=='off'?(CRM_ERR[S.ldErr]||'No se han podido leer los leads del CRM.'):'';
- return `${hdr('Clientes','Leads del Desayuno','Cuando alguien rellena el formulario de una landing y reserva la llamada, entra en tu CRM y Olivia prepara sola el análisis que se le promete: web y conversión, anuncios, automatización con IA, y datos y medición, con las 3 mejoras por escrito.',`<button class="btn sec" data-ldread="1" ${S.ldBusy?'disabled':''}>${S.ldBusy?'Leyendo…':'Ver si hay leads nuevos'}</button>`)}
+ return `${hdr('Clientes','Leads del Desayuno','Cuando alguien rellena el formulario de una landing y reserva la llamada, entra en tu CRM y Olivia prepara sola el análisis que se le promete: web y conversión, anuncios, automatización con IA, y datos y medición, con las 3 mejoras por escrito.',`<span class="btnrow" style="margin:0"><button class="btn sec" data-ldread="1" ${S.ldBusy?'disabled':''}>${S.ldBusy?'Leyendo…':'Ver si hay leads nuevos'}</button><button class="btn" data-ldnew="1">+ Añadir lead</button></span>`)}
  ${dbNote()}${er?`<div class="bn new"><span>${esc(er)}</span></div>`:''}
  <div class="kpis">${kp('Nuevos esta semana',L.filter(p=>Date.parse(p.at)>wk).length,'han reservado')}${kp('Próximas llamadas',prox.length,prox[0]?ldCita(prox[0].cita):'ninguna')}${kp('Documentos listos',L.filter(p=>p.au).length,'preparados por Olivia')}${kp('Mejoras enviadas',L.filter(p=>p.est==='enviada').length,'compromiso cumplido')}</div>
  <div class="ld-board">${LEST.map(([k,lb])=>{const it=L.filter(p=>p.est===k||(k==='prep'&&S.ldRun[p.id]&&p.est==='nuevo'));return `<section class="ld-col"><div class="ld-ch"><b>${lb}</b><span>${it.length}</span></div>${it.map(ldCard).join('')||'<p class="ld-empty">Nada aquí</p>'}</section>`}).join('')}</div>
  <details class="panel ld-how"><summary><b>Cómo llegan los leads</b><span>Formulario → CRM → Olivia</span></summary><ol><li>El lead rellena el formulario de cualificación en cualquier landing de mrspinkagency.com y elige día y hora.</li><li>La web lo manda a tu CRM con su nombre, su web, la landing de la que viene, las respuestas y la hora de la llamada.</li><li>La Oficina lo lee del CRM, Olivia investiga su negocio y prepara el documento antes de la llamada.</li><li>Después de la llamada apuntas lo que hablasteis y Olivia ajusta las 3 mejoras y te deja el email listo.</li></ol><p class="note" style="margin:0">Mientras no esté conectado, ves 3 leads de ejemplo.</p></details>`}
 function vLead(){const p=ldBy(S.ldId);if(!p)return `${hdr('Leads','No encuentro este lead','')}<a class="btn sec" href="#leads">← Volver a los leads</a>`;
  const au=p.au,run=S.ldRun[p.id],tab=S.ldTab,L=LANDS[p.land]||['Web'];
- const top=`<a class="ld-back" href="#leads">← Leads del Desayuno</a>${hdr('Lead · '+esc(L[0]),esc(p.n),esc(p.neg||'Todavía sin negocio'),`<span class="ld-acts">${au?`<button class="btn" data-ldpdf="${esc(p.id)}" ${S.pdfBusy?'disabled':''}>${S.pdfBusy?'Creando PDF…':'Descargar PDF'}</button><button class="btn sec" data-ldprep="${esc(p.id)}" ${run?'disabled':''}>${run?'Preparando…':'Volver a preparar'}</button>`:''}</span>`)}
+ const top=`<a class="ld-back" href="#leads">← Leads del Desayuno</a>${hdr('Lead · '+esc(L[0]),esc(p.n),esc(p.neg||'Todavía sin negocio'),`<span class="ld-acts"><button class="btn sec" data-ldedit="${esc(p.id)}">✎ Editar datos</button>${au?`<button class="btn" data-ldpdf="${esc(p.id)}" ${S.pdfBusy?'disabled':''}>${S.pdfBusy?'Creando PDF…':'Descargar PDF'}</button><button class="btn sec" data-ldprep="${esc(p.id)}" ${run?'disabled':''}>${run?'Preparando…':'Volver a preparar'}</button>`:''}</span>`)}
  <div class="ld-info"><span><small>Llamada</small><b>${esc(ldCita(p.cita))}</b></span><span><small>Web</small><b>${p.web?esc(p.web):'No la ha dado'}</b></span><span><small>Email</small><b>${esc(p.email||'—')}</b></span><span><small>Teléfono</small><b>${esc(p.tel||'—')}</b></span><span><small>Estado</small><b>${esc((LEST.find(x=>x[0]===p.est)||['',''])[1])}</b></span></div>
  <div class="ld-dec">${p.cli&&CBY[p.cli]?`<span class="note">Ya es cliente.</span><a class="btn" href="#c-${p.cli}">Ir al cliente</a><a class="btn sec" href="#pres-${p.cli}">Presupuesto o propuesta</a>`:`<span class="note">¿Cómo ha ido?</span><button class="btn ok" data-ldcli="${esc(p.id)}">Entra · crear cliente</button><button class="btn sec ${S.ldDelArm===p.id?'danger':''}" data-lddel="${esc(p.id)}">${S.ldDelArm===p.id?'¿Seguro? Se borra todo de la Oficina':'No entra · descartar'}</button>`}</div>
  <section class="panel"><div class="ph"><h2>Lo que respondió</h2><span>formulario de ${esc(L[0])}</span></div><div class="ld-resp">${(p.resp||[]).map(r=>`<div><small>${esc(r[0])}</small><b>${esc(r[1])}</b></div>`).join('')||'<p class="note">Sin respuestas.</p>'}</div></section>`;
@@ -1662,6 +1711,8 @@ function ldDocHTML(p){const au=p.au;return `<header><small>Mrs. Pink Agency · E
 function ldText(p,k){if(k==='mail')return p.mail?('Asunto: '+p.mail.asunto+'\n\n'+p.mail.cuerpo):'';const au=p.au;
  return ['El Desayuno · '+(p.neg||p.n),'','Lo que hemos visto',au.resumen,'',...au.areas.flatMap(a=>[a.area,...(a.visto||[]).map(v=>'- '+v),'']),'Qué recortar',...au.areas.filter(a=>a.recortar).map(a=>'- '+a.recortar),'','Qué potenciar',...au.areas.filter(a=>a.potenciar).map(a=>'- '+a.potenciar),'','Por dónde empezar',au.empezar,'','Tus 3 mejoras',...au.mejoras.flatMap((m,i)=>[(i+1)+'. '+m.t,'Por qué: '+m.porque,'Cómo: '+m.como,'']),'Alba · Mrs. Pink Agency'].join('\n')}
 function ldAct(d){
+ if(d.ldnew){leadForm(null);return true}
+ if(d.ldedit){const p=ldBy(d.ldedit);if(p)leadForm(p);return true}
  if(d.ldo){location.hash='#lead-'+d.ldo;return true}
  if(d.ldread){leadsRead(true);return true}
  if(d.ldtab){const n=$('ld-notas');const p=ldBy(S.ldId);if(n&&p)p.notas=n.value;S.ldTab=d.ldtab;render();return true}
@@ -2052,6 +2103,7 @@ document.addEventListener('focusout',e=>{if(S.later&&!(e.relatedTarget&&e.relate
 document.addEventListener('change',e=>{const el=e.target;
  if(el.id==='cfg-costeH'){COSTE_H=Math.max(0,+el.value||0);if(DB)DB.doc('ajustes/agencia').set({costeH:COSTE_H}).catch(()=>toast('No se ha podido guardar.'));toast('Coste por hora guardado');return}
  if(el.dataset&&el.dataset.fmes){S.fmes=el.value;render();return}
+ if(el.dataset&&el.dataset.ctf){const [id,f]=el.dataset.ctf.split(':'),c=CBY[id];if(!c)return;const k=CT[id]=CT[id]||{};k[f]=el.type==='number'?(el.value===''?null:+el.value):el.value;if(f==='fee'&&k.fee)k.feeTxt=k.feeTxt||'';cliSave(c);S.later=1;return}
  const ds=el.dataset||{},key=ds.gf||ds.af||ds.pf||ds.ff;if(!key)return;
  const col=ds.gf?'gastos':ds.af?'accesos':ds.ff?'facturas':'personas',list=ds.gf?GASTOS:ds.af?ACC:ds.ff?FACT:PERS,[id,f]=key.split(':'),row=list.find(x=>x.id===id);if(!row)return;
  row[f]=el.type==='number'?(el.value===''?0:+el.value):el.value;saveRow(col,row);if(!DB)render();else S.later=1});
