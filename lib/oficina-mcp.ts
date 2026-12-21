@@ -46,6 +46,10 @@ const inRange = (s: unknown, desde?: string, hasta?: string) => {
   return true;
 };
 
+const AREAS_OF = ["Estrategia", "Datos", "Diseño", "CM", "Copywriting", "Ads", "CRM", "Web", "SEO y reputación"];
+const CLIENTES_BASE: Record<string, string> = { nuc: "NUC components", ohana: "Ohana Diving" };
+const str = (v: unknown, n: number) => String(v ?? "").slice(0, n);
+
 export const TOOLS = [
   {
     name: "get_leads",
@@ -129,9 +133,71 @@ export const TOOLS = [
     description: "Borra un documento (por ejemplo, un lead descartado). Colecciones: " + [...DELETE].join(", ") + ".",
     inputSchema: { type: "object", properties: { coleccion: { type: "string" }, id: { type: "string" } }, required: ["coleccion", "id"] },
   },
+  {
+    name: "oficina_clientes",
+    description: "Clientes de la Oficina (id y nombre), para saber a qué cliente pertenece una reunión.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "oficina_minutas",
+    description: "Ids de las reuniones de Claude que ya están en la Oficina (id = project_uuid de Claude Meetings) con su fecha. Úsalo para no importar dos veces la misma sesión.",
+    inputSchema: { type: "object", properties: {} },
+  },
+  {
+    name: "guardar_minuta",
+    description:
+      "Guarda en la Oficina la minuta de una reunión de Claude Meetings. La Oficina la muestra en Reuniones y en el cliente, y convierte cada acuerdo nuestro en una tarea para la agente del área. Si ya existe con ese id, se reemplaza.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", description: "project_uuid de la reunión en Claude Meetings." },
+        cli: { type: "string", description: "Id del cliente (de oficina_clientes)." },
+        titulo: { type: "string" },
+        fecha: { type: "string", description: "Fecha y hora de Madrid, «AAAA-MM-DD HH:MM»." },
+        resumen: { type: "string", description: "3 a 5 frases." },
+        decisiones: { type: "array", items: { type: "string" } },
+        nuestras: {
+          type: "array",
+          description: "Lo que tiene que hacer la agencia: una tarea concreta por acuerdo.",
+          items: { type: "object", properties: { que: { type: "string" }, area: { type: "string", enum: AREAS_OF }, alba: { type: "boolean", description: "true si lo tiene que hacer Alba en persona (llamar, enviar, dar accesos)." } }, required: ["que", "area"] },
+        },
+        cliente: { type: "array", description: "Lo que tiene que hacer el cliente.", items: { type: "object", properties: { quien: { type: "string" }, que: { type: "string" } }, required: ["que"] } },
+      },
+      required: ["id", "cli", "titulo", "fecha", "resumen"],
+    },
+  },
 ];
 
 export async function callTool(name: string, a: Record<string, unknown>): Promise<unknown> {
+  if (name === "oficina_clientes") {
+    const extra = await all("of_clientes");
+    const out: Record<string, string> = { ...CLIENTES_BASE };
+    for (const d of extra) {
+      const id = String(d.id || ""), base = d.base as Doc | undefined;
+      if (base && typeof base.name === "string") out[id] = base.name;
+    }
+    return { clientes: Object.entries(out).map(([id, nombre]) => ({ id, nombre })) };
+  }
+  if (name === "oficina_minutas") {
+    const ms = await all("of_minutas");
+    return { minutas: ms.map((m) => ({ id: m.id, cli: m.cli, titulo: m.t, fecha: m.w })) };
+  }
+  if (name === "guardar_minuta") {
+    const id = str(a.id, 120);
+    if (!/^[\w.:-]{1,120}$/.test(id)) throw new Error("Id no válido.");
+    const arr = (v: unknown) => (Array.isArray(v) ? v : []) as Doc[];
+    const doc = {
+      cli: str(a.cli, 40), t: str(a.titulo, 120) || "Reunión", w: str(a.fecha, 16), l: "Google Meet · minuta de Claude",
+      res: str(a.resumen, 2000),
+      dec: arr(a.decisiones).slice(0, 10).map((x) => str(x, 300)),
+      ac: arr(a.nuestras).slice(0, 12).map((x) => ({ que: str(x.que, 220), area: AREAS_OF.includes(String(x.area)) ? String(x.area) : "Estrategia", alba: !!x.alba })).filter((x) => x.que),
+      ellos: arr(a.cliente).slice(0, 10).map((x) => ({ quien: str(x.quien, 60), que: str(x.que, 220) })).filter((x) => x.que),
+      src: "meetings", importada: new Date().toISOString(),
+    };
+    if (!/^\d{4}-\d{2}-\d{2}/.test(doc.w)) throw new Error("Fecha no válida: usa AAAA-MM-DD HH:MM.");
+    await put("of_minutas", id, doc);
+    return { ok: true, id, tareas: doc.ac.length };
+  }
   if (name === "get_leads") {
     const desde = String(a.desde || new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10));
     const soloWeb = String(a.fuente || "web") === "web";

@@ -73,6 +73,7 @@ export async function pedirIA(o: {
   user: string;            // lo que cambia en cada llamada
   maxTokens?: number;
   schema?: Record<string, unknown>; // salida JSON estructurada
+  herramientas?: { defs: Anthropic.Tool[]; run: (name: string, input: Record<string, unknown>) => Promise<string> };
 }): Promise<{ texto: string; json: unknown; usd: number; modelo: string }> {
   if (!process.env.ANTHROPIC_API_KEY) throw new Error("Falta configurar ANTHROPIC_API_KEY.");
   const nivel = o.nivel || "rapido";
@@ -82,17 +83,37 @@ export async function pedirIA(o: {
   if (g.hoy >= g.limiteDia) throw new LimiteIA(`Se ha llegado al límite de gasto de hoy (${g.limiteDia} $). Mañana vuelve a funcionar.`);
 
   cliente = cliente || new Anthropic();
-  const resp = await cliente.messages.create({
-    model: modelo,
-    max_tokens: Math.min(o.maxTokens || MAX_TOKENS[nivel], 4000),
-    thinking: { type: "disabled" },
-    system: [{ type: "text", text: o.system, cache_control: { type: "ephemeral" } }],
-    ...(o.schema ? { output_config: { format: { type: "json_schema", schema: o.schema } } } : {}),
-    messages: [{ role: "user", content: o.user }],
-  } as Anthropic.MessageCreateParamsNonStreaming);
-  const usd = coste(modelo, resp.usage);
+  const tools = o.herramientas?.defs?.length ? o.herramientas.defs : undefined;
+  if (tools) tools[tools.length - 1] = { ...tools[tools.length - 1], cache_control: { type: "ephemeral" } } as Anthropic.Tool;
+  const messages: Anthropic.MessageParam[] = [{ role: "user", content: o.user }];
+  let usd = 0, texto = "";
+  // Con herramientas del cliente: hasta 6 vueltas de consulta antes de responder.
+  for (let vuelta = 0; vuelta < 7; vuelta++) {
+    const ultima = vuelta === 6;
+    const resp = await cliente.messages.create({
+      model: modelo,
+      max_tokens: Math.min(o.maxTokens || MAX_TOKENS[nivel], 4000),
+      thinking: { type: "disabled" },
+      system: [{ type: "text", text: o.system, cache_control: { type: "ephemeral" } }],
+      ...(tools ? { tools, tool_choice: ultima ? { type: "none" } : { type: "auto" } } : {}),
+      ...(o.schema ? { output_config: { format: { type: "json_schema", schema: o.schema } } } : {}),
+      messages,
+    } as Anthropic.MessageCreateParamsNonStreaming);
+    usd += coste(modelo, resp.usage);
+    texto = resp.content.filter((b): b is Anthropic.TextBlock => b.type === "text").map((b) => b.text).join("");
+    const usos = resp.content.filter((b): b is Anthropic.ToolUseBlock => b.type === "tool_use");
+    if (!tools || !usos.length || resp.stop_reason !== "tool_use") break;
+    messages.push({ role: "assistant", content: resp.content });
+    const resultados: Anthropic.ToolResultBlockParam[] = [];
+    for (const u of usos) {
+      let out = "";
+      try { out = await o.herramientas!.run(u.name, (u.input || {}) as Record<string, unknown>); }
+      catch (e) { out = "ERROR: " + ((e as Error).message || "falló"); }
+      resultados.push({ type: "tool_result", tool_use_id: u.id, content: out.slice(0, 20_000) });
+    }
+    messages.push({ role: "user", content: resultados });
+  }
   await apuntar(o.accountId, modelo, usd).catch(() => {});
-  const texto = resp.content.filter((b): b is Anthropic.TextBlock => b.type === "text").map((b) => b.text).join("");
   let json: unknown = null;
   if (o.schema) { try { json = JSON.parse(texto); } catch { json = null; } }
   return { texto, json, usd, modelo };

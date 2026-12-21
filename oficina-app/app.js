@@ -399,7 +399,7 @@ function banners(list){const L=list.filter(late),N=list.filter(t=>t.nueva);let h
  return h}
 const fdate=d=>['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][d.getDay()]+', '+d.getDate()+' de '+['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][d.getMonth()];
 const F1={ohana:'Presupuesto de las dos webs enviado el 10 de diciembre: 2.300 € a precio cerrado. Válido hasta el 9 de enero.',nuc:'Montando el circuito antes del lanzamiento en Meta del 7 de enero. Falta conectar el CRM y Meta.',sonrisa:'Los leads de implantes van bien; diciembre encarece el lead. Mover presupuesto si baja de 18 €.',brasa:'Campaña de cenas de empresa en marcha; los jueves aún no remontan.',lumen:'Llegan leads de reformas pequeñas: filtrando con palabras negativas.'};
-function health(c){const ts=T.filter(t=>t.c===c.id);if(ts.some(late))return['r','Atención'];if(ts.some(needs)||c.integ.some(i=>i[3]!=='ok'))return['a','Te necesita'];return['v','En marcha']}
+function health(c){const ts=T.filter(t=>t.c===c.id);if(ts.some(late))return['r','Atención'];if(ts.some(needs)||cxOf(c.id).some(i=>i.st!=='ok'))return['a','Te necesita'];return['v','En marcha']}
 function nextHito(c){const o=c.obj.find(o=>days(...o[2])>=0)||c.obj[c.obj.length-1];const d=days(...o[2]);return [o,d,Math.max(4,Math.min(100,100-d/60*100))]}
 function glance(){return `<section style="display:flex;flex-direction:column;gap:10px"><div class="ph"><h2>De un <span class="m">vistazo</span></h2><span class="note">Un cliente por tarjeta · pulsa para entrar</span></div><div class="glance">${C.map(c=>{const ts=T.filter(t=>t.c===c.id),h=health(c),[o,d,pc]=nextHito(c),n=ts.filter(needs).length,ags=[...new Set(ts.filter(t=>t.s==='curso').map(t=>t.a))];
  return `<a class="gl" href="#c-${c.id}"><div class="gh"><span class="av" style="background:${c.bg};color:${c.fg}">${esc(c.short)}</span><b>${esc(c.name)}</b><span class="sem ${h[0]}"><i></i>${h[1]}</span></div>
@@ -431,7 +431,7 @@ function vTareas(){S.day='todos';const L=S.agf?T.filter(t=>t.a===S.agf||(S.agf==
  return `${hdr('Equipo'+(S.agf?' <span class="c-tag">Solo '+esc(ag(S.agf)[0])+'</span> <button class="mini" data-agf="'+esc(S.agf)+'">Ver a todas</button>':''),'Tareas','Todo el trabajo del equipo. Lo que necesita una decisión tuya está en «Te necesitan».',`<span class="btnrow" style="margin:0"><button class="btn sec" data-madres="all">Tareas madre</button><button class="btn" id="plan">+ Nueva tarea</button></span>`)}
  ${toolbar(L)}
  ${boardHTML(L,true)}`}
-function vCliente(){const c=CBY[S.cli],ts=T.filter(t=>t.c===c.id),ok=c.integ.filter(i=>i[3]==='ok').length;
+function vCliente(){const c=CBY[S.cli],ts=T.filter(t=>t.c===c.id),cx=cxOf(c.id),ok=cx.filter(i=>i.st==='ok').length;
  const pr=c.obj.filter(o=>o[4]!=null),avg=pr.length?pr.reduce((a,o)=>a+o[4],0)/pr.length:null,nx=c.obj.find(o=>days(...o[2])>=0)||c.obj[c.obj.length-1];
  const tp=STORD.map(s=>[ST[s],ts.filter(t=>t.s===s).length,{toca:'light-dark(#A3271F,#F29386)',aprobar:SC.aprobar,curso:SC.curso,pendiente:SC.pendiente,hecha:SC.hecha}[s]]);
  return `<div><div class="upd">Actualizado a las 8:00 · se reordena solo cada día</div>
@@ -440,7 +440,8 @@ function vCliente(){const c=CBY[S.cli],ts=T.filter(t=>t.c===c.id),ok=c.integ.fil
  <div class="btnrow"><a class="btn" href="#pres-${c.id}">Presupuesto o propuesta</a><a class="btn sec" href="#portal-${c.id}">Ver su panel ↗</a><button class="btn sec" data-madres="${c.id}">Tareas madre</button><button class="btn sec" data-pn="ctx">Contexto inicial</button><button class="btn sec" data-pn="min">Minutas</button><button class="btn sec" data-pn="mem">Memoria</button><button class="btn sec" data-pn="conex">Conexiones</button><button class="btn sec" data-pn="estado">Estado del cliente</button><a class="btn sec" href="#informes" data-r="${c.id}">Informe ↗</a></div>
  <div class="vk"><div class="vc hot"><small>${avg!=null?'Avance medio de objetivos':'Próximo hito'}</small><div class="row"><b class="num">${avg!=null?Math.round(avg)+' %':days(...nx[2])+' días'}</b>${avg!=null?ring(avg,64,'#EEABC5'):ring(Math.max(5,100-days(...nx[2])/30*100),64,'#EEABC5',nx[1].split(' ').slice(0,2).join(' '))}</div><span class="sub">${avg!=null?pr.length+' objetivos medidos':esc(nx[0])}</span></div>
  <div class="vc"><small>Tareas</small><div class="row"><b class="num">${ts.length}</b><span class="dl ${ts.some(needs)?'down':'up'}">${ts.filter(needs).length} te necesitan</span></div>${stack(tp)}${legend(tp.filter(p=>p[1]))}</div>
- <div class="vc"><small>Conexiones</small><div class="row"><b class="num">${ok}/${c.integ.length}</b>${ring(ok/c.integ.length*100,64,'var(--ok)')}</div><span class="sub">${c.integ.some(i=>i[3]==='err')?'Hay una con error':ok===c.integ.length?'Todo sincronizado':'Faltan '+(c.integ.length-ok)+' por conectar'}</span></div>
+ <div class="vc" data-pn="conex" style="cursor:pointer"><small>Conexiones MCP</small><div class="row"><b class="num">${ok}/${cx.length}</b>${ring(cx.length?ok/cx.length*100:0,64,'var(--ok)')}</div><span class="sub">${!cx.length?'Ninguna todavía · pulsa para conectar':cx.some(i=>i.st==='err')?'Hay una con error':cx.some(i=>i.st==='auth')?'Falta autorizar alguna':'Todo conectado'}</span></div>
+
  <div class="vc"><small>Memoria</small><div class="row"><b class="num">${c.mem.length+c.brain.reduce((a,g)=>a+g[1].length,0)}</b><span class="dl up">${c.autom.length} automatizables</span></div><span class="sub">Lo que Claude lee antes de cada tarea de ${esc(c.name)}</span></div></div>
  ${toolbar(ts)}${boardHTML(ts,false)}`}
 
@@ -713,7 +714,7 @@ function editRead(k,c){const dw=$('dr');const rd=box=>[...box.querySelectorAll('
  if(k==='mem'){const bx=dw.querySelectorAll('.er-box');v.mem=rd(bx[0]).filter(f=>f.k||f.v);v.brain=[...dw.querySelectorAll('[data-bg]')].map(sec=>{const old=v.brain[+sec.dataset.bg]||{items:[]};const items=rd(sec.querySelector('.er-box')).filter(x=>x.t).map(x=>({t:x.t,src:(old.items.find(o=>o.t===x.t)||{}).src||'Añadido por ti'}));return {g:sec.querySelector('.er-gt').value.trim()||'Sin nombre',items}})}
  if(k==='conex'){const prev=v.integ;v.integ=rd(dw.querySelector('.er-box')).filter(g=>g.n).map(g=>({...g,code:(prev.find(p=>p.n===g.n)||{}).code||g.n.slice(0,3).toUpperCase()}))}
  return v}
-function openPanel(k,cid){const c=CBY[cid];let b='',ti='';const EDT=['ctx','mem','conex'].includes(k);
+function openPanel(k,cid){const c=CBY[cid];let b='',ti='';const EDT=['ctx','mem'].includes(k);
  if(EDT&&S.edp===k+':'+cid){ti={ctx:'Contexto inicial',mem:'Memoria',conex:'Conexiones'}[k];side(ti,`<p class="note" style="margin:0 4px">Editando · los cambios se guardan al pulsar «Guardar cambios».</p>`+editBody(k,c),`<button class="btn" id="e-save">Guardar cambios</button><button class="btn sec" id="e-cancel">Cancelar</button>`);
   const dw=$('dr');if(!dw._er){dw._er=1;dw.addEventListener('click',e=>{if(!S.edp)return;const a=e.target.closest('[data-radd]');if(a){const bx=a.previousElementSibling;bx.insertAdjacentHTML('beforeend',ROWT[a.dataset.radd]());const n=bx.lastElementChild.querySelector('input');if(n)n.focus();return}const x=e.target.closest('[data-rdel]');if(x)x.closest('[data-row]').remove()})}
   $('e-cancel').addEventListener('click',()=>{S.edp='';openPanel(k,cid)});$('e-save').addEventListener('click',()=>{const v=editRead(k,c);cliApply(c,v);S.edp='';cliSave(c);render();openPanel(k,cid)});return}
@@ -721,7 +722,7 @@ function openPanel(k,cid){const c=CBY[cid];let b='',ti='';const EDT=['ctx','mem'
   ${c.brain.map(g=>`<section class="td-card"><small>${esc(g[0])}</small><ul class="mem">${g[1].map(m=>`<li>${esc(m[0])}<small>${esc(m[1])}</small></li>`).join('')}</ul></section>`).join('')}
   <form class="addmem td-card" id="memf"><input id="memi" placeholder="Añade algo que Claude deba recordar" aria-label="Nuevo recuerdo"><button class="btn sm">Guardar</button></form>
   <section class="est"><div class="sec" style="margin:0;color:var(--ok)">SE PUEDE AUTOMATIZAR</div><p class="note">Lo que se repite empieza en «Lo revisas tú». Cuando veas que sale bien, pásalo a automático y Claude lo hace, lo archiva y deja el historial.</p>${c.autom.map((a,j)=>`<div class="auto"><div><b style="font-weight:600">${esc(a[0])}</b><br><small>${esc(a[1])} · ${esc(a[2])}</small></div><button class="mini ${a[3]==='auto'?'pri':''}" data-aut="${j}">${a[3]==='auto'?'Automático':'Lo revisas tú'}</button></div>`).join('')}</section>`}
- if(k==='conex'){ti='Conexiones';const ok=c.integ.filter(i=>i[3]==='ok').length;b=`<p class="note" style="margin:0 4px">${ok} conectadas · ${c.integ.length-ok} por conectar. Claude solo usa las de las áreas contratadas.</p><div class="cg">${c.integ.map(g=>`<div class="cc ${g[3]}"><b>${esc(g[1])}</b><span class="pill ${{ok:'ok',por:'warn',err:'bad',no:''}[g[3]]}">${{ok:'Conectado',por:'Por conectar',err:'Error',no:'Sin conectar'}[g[3]]}</span><small>${esc(g[2])} · ${esc(g[4])}</small></div>`).join('')}</div>`}
+ if(k==='conex'){ti='Conexiones';b=conexHTML(c)}
  if(k==='estado'){ti=esc(c.name)+' · en qué estamos';const ts=T.filter(t=>t.c===c.id),g=s=>ts.filter(t=>s.includes(t.s));const grp=(h,col,list)=>`<section class="est"><h3 style="color:${col}">${h} · ${list.length}</h3>${list.length?list.map(t=>`<div class="r"><b>${esc(t.a)}</b><span>${esc(t.t)}</span></div>`).join(''):'<div class="note">Nada</div>'}</section>`;
   b=`<p class="td-card" style="margin:0;font-size:14.5px">${ts.length} tareas con ${esc(c.name)}: ${g(['curso']).length} en marcha, ${g(['pendiente','aprobar','toca']).length} pendientes (${g(['aprobar','toca']).length} te necesitan) y ${g(['hecha']).length} hechas.${c.meet?' Próxima reunión: '+esc(c.meet)+'.':''}</p>${grp('En qué estamos ahora','light-dark(#B83A78,#EEABC5)',g(['curso']))}${grp('Qué nos queda','var(--warn)',g(['pendiente','aprobar','toca']))}${grp('Hecho','var(--ok)',g(['hecha']))}`}
  if(k==='ctx'){ti='Contexto inicial';b=`<section class="td-card"><small>Ficha de ${esc(c.name)}</small><dl class="nd-dl">${c.ficha.map(f=>`<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join('')}<dt>Servicios</dt><dd><div class="tags">${c.serv.map(s=>`<span class="pill rosa">${esc(s)}</span>`).join('')}</div></dd></dl></section><section class="td-card"><small>Objetivos</small>${objsList(c.obj)}</section>`}
@@ -765,7 +766,8 @@ function route(){const h=location.hash.slice(1);close();
  else S.view=VIEWS[h]?h:'hoy';render();window.scrollTo(0,0)}
 window.addEventListener('hashchange',route);
 function act(b){const d=b.dataset;
- if(ldAct(d)||prAct(d)||elAct(d))return true;
+ if(ldAct(d)||prAct(d)||elAct(d)||cxAct(d))return true;
+ if(d.cncopy){const e=$('cn-url');if(e){navigator.clipboard.writeText(e.value).then(()=>toast('Copiada'),()=>{e.select();toast('Cópiala con Ctrl+C')})}return true}
  if(d.realm!=null){const on=d.realm==='1';if(!DB){toast('Aquí no se puede guardar');return true}DB.doc('ajustes/agencia').set({costeH:COSTE_H,real:on}).then(()=>{if(on){S.real=1;realMode();toast('Modo real activado');render()}else{toast('Recargando con los ejemplos…');setTimeout(()=>location.reload(),600)}},()=>toast('No se ha podido guardar.'));return true}
  if(d.czfix){const t=T[+d.czfix];if(t&&t.cruz){t.reg.push(['Indicación de Alba: aplica los cambios que propone '+ag(t.cruz.a)[0]+': '+t.cruz.cambios.join('; '),'ahora']);t.cruz=null;t.s='curso';t.p=1;t.rehacer=1;toast(ag(t.a)[0]+' aplica los cambios');render();openT(t.i);if(!LIVE)AGRUN(t)}return true}
  if(d.mtg){mtgLoad(d.mtg==='2');return true}
@@ -942,7 +944,7 @@ Fecha de hoy: ${hoy()}
 Tarea: ${t.t}
 Área: ${area}`;
  let r;
- try{r=await sample(prompt,{webSearch:web,modelTier:'complex',cache:false})}
+ try{r=await sample(prompt,{webSearch:web,modelTier:'complex',cache:false,cli:t.c})}
  catch(e){falla(t,ERRS[e&&e.code]||'Error al hablar con Claude.');return}
  let out;try{const x=r.text;out=JSON.parse(x.slice(x.indexOf('{'),x.lastIndexOf('}')+1))}catch(e){falla(t,'La respuesta de Claude no se ha podido leer.');return}
  const src=(r.sources||[]).filter(s=>/^https?:\/\//.test(s.url||''));
@@ -1085,13 +1087,7 @@ const ct=c=>CT[c.id]||{fee:0,inicio:iso(TODAY),renov:iso(TODAY),horas:0};
 const ym=(o)=>{const d=new Date(TODAY.getFullYear(),TODAY.getMonth()+o,1);return d};
 const m0=ym(0),m1=ym(-1);
 const ds=(d,day)=>iso(new Date(d.getFullYear(),d.getMonth(),day));
-const FACT=[
- {n:'2026-029',c:'sonrisa',con:'Fee de '+MES[m1.getMonth()]+' (prueba)',imp:1900,em:ds(m1,1),ve:ds(m1,15),est:'cobrada'},
- {n:'2026-033',c:'sonrisa',con:'Fee de '+MES[m0.getMonth()]+' (prueba)',imp:1900,em:ds(m0,1),ve:ds(m0,10),est:'pendiente'},
- {n:'Prevista',c:'ohana',con:'Web 1 · 60 % al empezar la primera web',imp:690,em:'',ve:'',est:'prevista'},
- {n:'Prevista',c:'ohana',con:'Web 1 · 40 % al lanzar la primera web',imp:460,em:'',ve:'',est:'prevista'},
- {n:'Prevista',c:'ohana',con:'Web 2 · 60 % al empezar la segunda web',imp:690,em:'',ve:'',est:'prevista'},
- {n:'Prevista',c:'ohana',con:'Web 2 · 40 % al lanzar la segunda web',imp:460,em:'',ve:'',est:'prevista'}];
+const FACT=[];const CONX=[];const cname=id=>(CBY[id]||{}).name||(id?id:'Agencia');
 const fest=f=>f.est==='pendiente'&&f.ve&&dfrom(f.ve)<0?'vencida':f.est;
 const FST={prevista:['','Prevista · sin fecha'],borrador:['','Borrador'],pendiente:['warn','Pendiente'],vencida:['bad','Vencida'],cobrada:['ok','Cobrada']};
 const GASTOS_EJ=[
@@ -1142,10 +1138,10 @@ const kp=(l,v,sub)=>`<div class="kpi"><small>${l}</small><b>${v}</b><span>${sub|
 const dot=h=>h.endsWith('</span>')?h.slice(0,-7)+'.</span>':h+'.';
 const wrapM=h=>h.includes('class="m"')?h:h.replace(/(\S+)$/,'<span class="m">$1</span>');
 const hdr=(eb,h,lead,act)=>`<div class="c-head"><div><div class="c-eb">${eb}</div><h1 class="c-h1">${dot(wrapM(h))}</h1>${lead?`<p class="c-lead">${lead}</p>`:''}</div>${act||''}</div>`;
-const ejemplo='<span class="c-tag">Datos de ejemplo</span>';
+const ejemplo='';
 
 function alertas(){const a=[];
- FACT.filter(f=>fest(f)==='vencida').forEach(f=>a.push(['bad','Factura '+f.n+' de '+CBY[f.c].name+' vencida hace '+(-dfrom(f.ve))+' días ('+eur(f.imp)+')','#facturacion']));
+ FACT.filter(f=>fest(f)==='vencida').forEach(f=>a.push(['bad','Factura '+f.n+' de '+cname(f.c)+' vencida hace '+(-dfrom(f.ve))+' días ('+eur(f.imp)+')','#facturacion']));
  C.forEach(c=>{const k=ct(c),d=dfrom(k.renov);if(d>=0&&d<=45)a.push(['warn',(k.pres?'El presupuesto de '+c.name+' vence en '+d+' días ('+fd(k.renov)+'): falta la firma':'Renovación de '+c.name+' en '+d+' días ('+fd(k.renov)+')'),'#clientes'])});
  const cap=Math.round(horasCli()/capTot()*100);if(cap>=85)a.push(['warn','El equipo está al '+cap+' % de su capacidad','#prevision']);
  ACC.filter(accRev).forEach(x=>a.push(['warn','Revisar quién tiene acceso a '+x.cu+(x.c?' de '+CBY[x.c].name:'')+' (última revisión: '+fd(x.rev)+')','#accesos']));
@@ -1272,14 +1268,10 @@ function applyMins(){MINS.forEach(m=>{const c=CBY[m.cli];if(!c)return;const rid=
   if(!r){r={id:rid};REU.push(r)}Object.assign(r,{c:m.cli,t:m.t,w:m.w,l:m.l,res:m.res,dec:m.dec||[],ellos:m.ellos||[],src:1});
   r.ac=(m.ac||[]).map(a=>{let ti=T.findIndex(t=>t.c===m.cli&&t.t===a.que);if(ti<0){ti=mkTask(m.cli,a.que,a.area,'Sale de la minuta de «'+m.t+'» del '+fd(m.w.slice(0,10))+' (Claude estuvo en la reunión)');const t=T[ti];t.nueva=false;if(a.alba)t.s='toca'}return {...a,ti}});
   const f=fd(m.w.slice(0,10));if(!c.min.some(x=>x[1]===m.t&&x[0]===f))c.min.unshift([f,m.t,m.res])})}
-function mtgPanel(){const head=`<div class="ph"><h2>Minutas de <span class="m">Claude</span></h2><span>Las reuniones a las que mandaste a Claude, por cliente</span></div>`;
- if(S.mtgErr==='off')return `<section class="panel">${head}<p class="note" style="margin:0">${MTG_ERR.off} Ábrela en claude.ai para conectarla.</p></section>`;
- if(!S.mtg)return `<section class="panel">${head}${S.mtgErr?`<p class="note" style="margin:0">${esc(MTG_ERR[S.mtgErr]||'No se han podido leer tus reuniones.')}</p>`:''}<div><button class="btn" data-mtg="1" ${S.mtgBusy?'disabled':''}>${S.mtgBusy?'Buscando…':'Buscar mis reuniones con Claude'}</button></div><p class="note" style="margin:0">La primera vez Claude te pedirá permiso para que la Oficina lea tus reuniones.</p></section>`;
- const L=S.mtg.filter(m=>!m.archived);
- return `<section class="panel">${head}<div class="tools"><button class="btn sec sm" data-mtg="2" ${S.mtgBusy?'disabled':''}>${S.mtgBusy?'Buscando…':'Actualizar'}</button>${S.mtgErr?`<span class="note">${esc(MTG_ERR[S.mtgErr]||'No se han podido actualizar.')}</span>`:''}</div>
- ${L.length?L.map(m=>{const id=m.project_uuid,done=MINS.find(x=>x.id===id),cl=done?done.cli:mtgCli(m),dt=m.last_meeting_at?new Date(m.last_meeting_at):null;
-  return `<div class="mtg-r"><div><b>${esc(m.title||'Reunión')}</b><small>${dt?fd(iso(dt))+' · '+String(dt.getHours()).padStart(2,'0')+':'+String(dt.getMinutes()).padStart(2,'0'):''}${m.is_live?' · en directo':''}</small></div>
-  ${done?`<span class="mtg-c">${esc(CBY[cl]?CBY[cl].name:'')}</span><span class="pill ok">Importada</span><button class="mini" data-reujump="m-${esc(id)}">Ver minuta</button>`:`<select class="sel" id="mc-${esc(id)}" aria-label="Cliente"><option value="">¿Qué cliente?</option>${C.map(c=>`<option value="${c.id}" ${cl===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select><button class="mini pri" data-mimp="${esc(id)}" ${S.mtgImp||m.is_live?'disabled':''}>${S.mtgImp===id?'Importando…':m.is_live?'Cuando acabe':'Importar minuta y tareas'}</button>`}</div>`}).join(''):'<p class="note" style="margin:0">Aún no has mandado a Claude a ninguna reunión.</p>'}</section>`}
+function mtgPanel(){askCfg();const head=`<div class="ph"><h2>Minutas de <span class="m">Claude</span></h2><span>Las reuniones a las que mandas a Claude llegan solas</span></div>`;
+ const L=[...MINS].sort((a,b)=>String(b.w).localeCompare(String(a.w))),last=MINS.reduce((a,m)=>m.importada&&m.importada>a?m.importada:a,'');
+ return `<section class="panel">${head}<p class="note" style="margin:0">Claude revisa tus reuniones de Claude Meetings tres veces al día laborable (10:13, 14:13 y 19:13), pasa aquí la minuta de cada una a su cliente y convierte los acuerdos en tareas para las chicas. ${last?'Última minuta traída: '+fd(last.slice(0,10))+' a las '+last.slice(11,16)+'.':''}${S.cn&&!S.cn.listo?' <b>Falta el conector de Claude:</b> míralo en <a href="#ajustes">Ajustes</a>.':''}</p>
+ ${L.length?L.map(m=>`<div class="mtg-r"><div><b>${esc(m.t||'Reunión')}</b><small>${esc(m.w||'')}</small></div><span class="mtg-c">${esc(cname(m.cli))}</span><span class="pill ok">${(m.ac||[]).length} tareas</span><button class="mini" data-reujump="m-${esc(m.id)}">Ver minuta</button></div>`).join(''):'<p class="note" style="margin:0">Todavía no ha llegado ninguna.</p>'}</section>`}
 function vReuniones(){const up=REU.filter(r=>!reuPast(r)).sort((a,b)=>(a.w||'9').localeCompare(b.w||'9')),pa=REU.filter(reuPast).sort((a,b)=>b.w.localeCompare(a.w));
  if(S.mtg===null&&!S.mtgBusy&&!S.mtgErr&&S.mtgAuto){S.mtgAuto=0;setTimeout(()=>mtgLoad(),0)}
  return `${hdr('Clientes '+ejemplo,'Tus reuniones','La agenda, la minuta de cada reunión y los acuerdos convertidos en tareas.')}
@@ -1389,13 +1381,19 @@ function vEquipo(){const cap=capTot(),h=horasCli();return `${hdr('Equipo '+ejemp
  <a class="o-go" href="#ajustes">Añadir o editar personas en Ajustes →</a></section>
  ${vTablero()}`}
 
-function vFact(){const vis=FACT.filter(f=>true),tot=s=>FACT.filter(f=>fest(f)===s).reduce((a,f)=>a+f.imp,0);
- return `${hdr('Dinero '+ejemplo,'Tus cobros','Facturas emitidas, cobros pendientes y pagos previstos. Las facturas legales salen de tu programa de facturación.',`<button class="btn" data-prepf="1">+ Preparar facturas de ${MES[ym(1).getMonth()]}</button>`)}
- <div class="kpis">${kp('Cobrado',eur(tot('cobrada')),'últimos dos meses')}${kp('Pendiente',eur(tot('pendiente')),'dentro de plazo')}${kp('Vencido',eur(tot('vencida')),(n=>n+(n===1?' factura':' facturas'))(FACT.filter(f=>fest(f)==='vencida').length))}${kp('Previsto',eur(tot('prevista')+tot('borrador')),'web de Ohana y borradores')}</div>
+function fMes(f){return (f.em||f.ve||'').slice(0,7)}
+function vFact(){const meses=[...new Set(FACT.map(fMes).filter(Boolean))].sort().reverse();if(S.fmes==null)S.fmes='';
+ const vis=FACT.filter(f=>S.fmes===''||(S.fmes==='sin'?!fMes(f):fMes(f)===S.fmes)),tot=st=>vis.filter(f=>fest(f)===st).reduce((a,f)=>a+(+f.imp||0),0);
+ const mLab=m=>{const [y,mm]=m.split('-');return MES[+mm-1][0].toUpperCase()+MES[+mm-1].slice(1)+' '+y};
+ const sel=`<select class="sel" data-fmes="1" aria-label="Mes">${opt(S.fmes,[['','Todos los meses'],...meses.map(m=>[m,mLab(m)]),...(FACT.some(f=>!fMes(f))?[['sin','Sin fecha']]:[])])}</select>`;
+ return `${hdr('Dinero','Tus cobros','Facturas emitidas, cobros pendientes y pagos previstos. Todo se edita en la tabla y se guarda al salir de cada casilla.',`<span class="btnrow" style="margin:0"><button class="btn sec" data-prepf="1">Preparar facturas de ${MES[ym(1).getMonth()]}</button><button class="btn" data-fadd="1">+ Añadir factura</button></span>`)}
+ ${dbNote()}
+ <div class="tools" style="margin-bottom:12px">${sel}<span class="note">${vis.length} factura${vis.length===1?'':'s'} · ${eur(vis.reduce((a,f)=>a+(+f.imp||0),0))}</span></div>
+ <div class="kpis">${kp('Cobrado',eur(tot('cobrada')),S.fmes?'en este mes':'en total')}${kp('Pendiente',eur(tot('pendiente')),'dentro de plazo')}${kp('Vencido',eur(tot('vencida')),(n=>n+(n===1?' factura':' facturas'))(vis.filter(f=>fest(f)==='vencida').length))}${kp('Previsto',eur(tot('prevista')+tot('borrador')),'previstas y borradores')}</div>
  <section class="panel"><div class="ph"><h2>Facturas</h2></div>
- <div class="scroll"><table class="tb"><thead><tr><th>Número</th><th>Cliente</th><th>Concepto</th><th>Importe</th><th>Emitida</th><th>Vence</th><th>Estado</th><th></th></tr></thead><tbody>
- ${[...FACT].reverse().map((f)=>{const k=FACT.indexOf(f),e=fest(f);return `<tr><td>${esc(f.n)}</td><td>${esc(CBY[f.c].name)}</td><td>${esc(f.con)}</td><td><b>${eur(f.imp)}</b></td><td>${fd(f.em)}</td><td>${fd(f.ve)}</td><td><span class="pill ${FST[e][0]}">${FST[e][1]}</span></td><td class="acts">${e==='borrador'?`<button class="mini pri" data-emit="${k}">Aprobar y emitir</button>`:''}${e==='pendiente'||e==='vencida'?`<button class="mini" data-cobrar="${k}">Marcar cobrada</button>`:''}${e==='vencida'?`<button class="mini pri" data-recor="${k}">Recordatorio</button>`:''}</td></tr>`}).join('')}
- </tbody></table></div><p class="note" style="margin:0">Las facturas legales se emiten en tu programa de facturación; aquí se preparan, se aprueban y se sigue el cobro.</p></section>`}
+ <div class="scroll"><table class="tb edt"><thead><tr><th>Número</th><th>Cliente</th><th>Concepto</th><th>Importe €</th><th>Emitida</th><th>Vence</th><th>Estado</th><th></th></tr></thead><tbody>
+ ${[...vis].sort((a,b)=>(b.em||b.ve||'9').localeCompare(a.em||a.ve||'9')).map(f=>{const e=fest(f),id=esc(f.id);return `<tr><td><input data-ff="${id}:n" value="${esc(f.n||'')}" aria-label="Número" placeholder="2027-001" style="width:96px"></td><td><select data-ff="${id}:c" aria-label="Cliente">${cliOpts(f.c)}</select></td><td><input data-ff="${id}:con" value="${esc(f.con||'')}" aria-label="Concepto" placeholder="Concepto"></td><td><input data-ff="${id}:imp" type="number" step="0.01" class="num" value="${esc(f.imp??'')}" aria-label="Importe"></td><td><input data-ff="${id}:em" type="date" value="${esc(f.em||'')}" aria-label="Emitida"></td><td><input data-ff="${id}:ve" type="date" value="${esc(f.ve||'')}" aria-label="Vence"></td><td><select data-ff="${id}:est" aria-label="Estado">${opt(f.est||'borrador',[['prevista','Prevista'],['borrador','Borrador'],['pendiente',e==='vencida'?'Vencida':'Pendiente'],['cobrada','Cobrada']])}</select></td><td class="acts">${e==='vencida'?`<button class="mini pri" data-recor="${id}">Recordatorio</button>`:''}<button class="mini ${S.delArm==='f:'+f.id?'pri':''}" data-fdel="${id}">${S.delArm==='f:'+f.id?'¿Borrar?':'Borrar'}</button></td></tr>`}).join('')||'<tr><td colspan="8" class="note">No hay facturas'+(S.fmes?' en este mes':'')+'. Pulsa «Añadir factura».</td></tr>'}
+ </tbody></table></div><p class="note" style="margin:0">Las facturas legales se emiten en tu programa de facturación; aquí se sigue el cobro. Una factura pendiente pasa a vencida sola cuando pasa su fecha.</p></section>`}
 
 function dbNote(){return S.dbOff?'<div class="bn new"><span><b>No se está guardando.</b> Esta vista no puede usar la base de datos: lo que cambies se perderá al recargar.</span></div>':(!S.dbReady?'<p class="note">Cargando tus datos…</p>':'')}
 const CATS=['IA','Desarrollo','Oficina','Diseño','CRM y marketing','Anuncios','Reputación','Equipo externo','Asesoría y gestoría','Otros'];
@@ -1462,10 +1460,11 @@ function erpAct(d){
  if(d.htab){S.hTab=d.htab;render();return true}
  if(d.goto){location.hash='#'+d.goto;return true}
  if(d.pvia){pvOlivia();return true}
- if(d.cobrar!==undefined){const f=FACT[+d.cobrar];f.est='cobrada';toast('Factura '+f.n+' cobrada');render();return true}
- if(d.emit!==undefined){const f=FACT[+d.emit];f.est='pendiente';toast('Factura '+f.n+' aprobada y lista para emitir');render();return true}
- if(d.prepf){const m=ym(1);if(FACT.some(f=>f.est==='borrador')){toast('Ya hay borradores preparados');return true}let n=36;C.filter(c=>ct(c).fee).forEach(c=>{FACT.push({n:'2026-0'+(n++),c:c.id,con:'Fee de '+MES[m.getMonth()],imp:ct(c).fee,em:ds(m,1),ve:ds(m,15),est:'borrador'})});agentSays('Estrategia','He preparado los borradores de las facturas de '+MES[m.getMonth()]+' ('+C.length+'). Los tienes en Facturación para aprobarlos.');notify('Olivia ha preparado las facturas de '+MES[m.getMonth()],'Estrategia',null,'chat');render();return true}
- if(d.recor!==undefined){recordatorio(FACT[+d.recor]);return true}
+ 
+ if(d.fadd){const f={id:'f'+MPAG.newId().slice(3),n:'',c:'',con:'',imp:0,em:iso(TODAY),ve:'',est:'borrador'};FACT.push(f);saveRow('facturas',f);if(S.fmes&&S.fmes!==fMes(f))S.fmes='';render();setTimeout(()=>{const e=document.querySelector('[data-ff="'+f.id+':n"]');if(e)e.focus()},50);return true}
+ if(d.fdel){if(S.delArm!=='f:'+d.fdel){S.delArm='f:'+d.fdel;render();return true}S.delArm='';const k=FACT.findIndex(x=>x.id===d.fdel);if(k>=0)FACT.splice(k,1);delRow('facturas',d.fdel);render();toast('Factura borrada');return true}
+ if(d.prepf){const m=ym(1);if(FACT.some(f=>f.est==='borrador'&&fMes(f)===iso(m).slice(0,7))){toast('Ya hay borradores de ese mes');return true}if(!C.some(c=>ct(c).fee)){toast('Pon el fee de cada cliente en Clientes y contratos');return true}C.filter(c=>ct(c).fee).forEach(c=>{{const f={id:'f'+MPAG.newId().slice(3),n:'',c:c.id,con:'Fee de '+MES[m.getMonth()],imp:ct(c).fee,em:ds(m,1),ve:ds(m,15),est:'borrador'};FACT.push(f);saveRow('facturas',f)}});agentSays('Estrategia','He preparado los borradores de las facturas de '+MES[m.getMonth()]+' ('+C.length+'). Los tienes en Facturación para aprobarlos.');notify('Olivia ha preparado las facturas de '+MES[m.getMonth()],'Estrategia',null,'chat');render();return true}
+ if(d.recor!==undefined){const f=FACT.find(x=>x.id===d.recor);if(f)recordatorio(f);return true}
  if(d.revok!==undefined){const a=ACC.find(x=>x.id===d.revok);if(a){a.rev=iso(TODAY);saveRow('accesos',a);toast('Acceso marcado como revisado')}return true}
  if(d.padd){const p={id:'p'+MPAG.newId().slice(3),n:'',rol:'',tipo:'Equipo',cap:80};PERS.push(p);saveRow('personas',p);render();setTimeout(()=>{const e=document.querySelector('[data-pf="'+p.id+':n"]');if(e)e.focus()},50);return true}
  if(d.pdel){if(S.delArm!=='p:'+d.pdel){S.delArm='p:'+d.pdel;render();return true}S.delArm='';const k=PERS.findIndex(x=>x.id===d.pdel);if(k>=0)PERS.splice(k,1);delRow('personas',d.pdel);render();toast('Persona borrada');return true}
@@ -1500,7 +1499,7 @@ Mes a mes: ${out.map(o=>MES[o.d.getMonth()]+': ingresos '+Math.round(o.ing)+' �
 Contratación: ${hire?'hace falta en '+MES[hire.d.getMonth()]+' '+hire.d.getFullYear():'no hace falta en 12 meses'}.`;
  try{const r=await sample(prompt,{modelTier:'default',cache:false});S.pvTxt=r.text.trim()}catch(e){toast(ERRS[e&&e.code]||'Error al hablar con Claude.')}
  S.pvLoad=0;render()}
-async function recordatorio(f){const sample=await getS();const c=CBY[f.c];side('Recordatorio de cobro · '+esc(f.n),'<p class="note">Nora está redactando el recordatorio…</p>','');
+async function recordatorio(f){const sample=await getS();const c=CBY[f.c]||{name:cname(f.c)};side('Recordatorio de cobro · '+esc(f.n),'<p class="note">Nora está redactando el recordatorio…</p>','');
  if(!sample){side('Recordatorio de cobro','<p class="note">Claude no está disponible en esta vista.</p>','');return}
  const prompt=`Eres Nora, la agente de CRM de Mrs. Pink Agency. Redacta un email breve y amable para recordar a ${c.name} que la factura ${f.n} (${f.con}, ${eur(f.imp)}) venció el ${fd(f.ve)}. Firma Alba, de Mrs. Pink Agency. Español de España, tono cercano y profesional, sin presionar. Incluye una línea de asunto al principio con «Asunto:». Texto plano, sin markdown.`;
  try{const r=await sample(prompt,{modelTier:'default',cache:false});const txt=r.text.trim();side('Recordatorio de cobro · '+esc(f.n),`<div class="out">${esc(txt)}</div><p class="note">Nora solo prepara el borrador: cópialo y envíalo tú desde tu correo.</p>`,`<button class="btn" id="cpy">Copiar</button>`);
@@ -1526,14 +1525,16 @@ function erpBind(){
  const sf=$('stf');if(sf)sf.addEventListener('submit',e=>{e.preventDefault();stSubmit(CBY[S.rcli])});
 
 }
-function vAjustes(){return `${hdr('Ajustes','Ajustes de la agencia','Quién forma el equipo, cuántas horas tiene cada persona al mes y cuánto cuesta una hora de trabajo. Con esto se calculan la capacidad, la rentabilidad y la previsión.',`<button class="btn" data-padd="1">+ Añadir persona</button>`)}
+function askCfg(){if(!S.gmAsk){S.gmAsk=1;fetch('/api/google/gmail/estado',{credentials:'same-origin'}).then(r=>r.json()).then(j=>{S.gm=j;soft()}).catch(()=>{S.gm={conectado:false};soft()});fetch('/api/oficina/conector',{credentials:'same-origin'}).then(r=>r.json()).then(j=>{S.cn=j;soft()}).catch(()=>{S.cn={listo:false};soft()})}}
+function vAjustes(){askCfg();
+ return `${hdr('Ajustes','Ajustes de la agencia','Quién forma el equipo, cuántas horas tiene cada persona al mes y cuánto cuesta una hora de trabajo. Con esto se calculan la capacidad, la rentabilidad y la previsión.',`<button class="btn" data-padd="1">+ Añadir persona</button>`)}
  ${dbNote()}
  <section class="panel"><div class="ph"><h2>Personas del equipo</h2><span>${PERS.length} · ${capTot()} h al mes en total · se guarda al salir de cada casilla</span></div>
  <div class="scroll"><table class="tb edt"><thead><tr><th>Nombre</th><th>Rol</th><th>Tipo</th><th>Horas al mes</th><th></th></tr></thead><tbody>
  ${PERS.map(p=>`<tr><td><input data-pf="${esc(p.id)}:n" value="${esc(p.n||'')}" placeholder="Nombre" aria-label="Nombre"></td><td><input data-pf="${esc(p.id)}:rol" value="${esc(p.rol||'')}" placeholder="Rol" aria-label="Rol"></td><td><select data-pf="${esc(p.id)}:tipo" aria-label="Tipo">${opt(p.tipo||'Equipo',[['Equipo','Equipo'],['Externo','Externo o freelance']])}</select></td><td><input data-pf="${esc(p.id)}:cap" type="number" min="0" max="300" class="num" value="${esc(p.cap??'')}" aria-label="Horas al mes"></td><td class="acts"><button class="mini ${S.delArm==='p:'+p.id?'pri':''}" data-pdel="${esc(p.id)}">${S.delArm==='p:'+p.id?'¿Borrar?':'Borrar'}</button></td></tr>`).join('')||'<tr><td colspan="5" class="note">Aún no hay personas. Pulsa «Añadir persona».</td></tr>'}
  </tbody></table></div><p class="note" style="margin:0">Las agentes de IA no cuentan aquí: su trabajo lo revisan las personas del equipo.</p></section>
  <section class="panel"><div class="ph"><h2>Gmail</h2><span class="note">${S.gm?S.gm.conectado?'Conectado'+(S.gm.email?' · '+esc(S.gm.email):''):'Sin conectar':'Comprobando…'}</span></div><div class="cfg"><label><span>Enviar emails desde tu Gmail</span><small>Los presupuestos, las mejoras del Desayuno y los avisos salen desde tu cuenta de Gmail, con el PDF adjunto. Solo pide permiso para enviar.</small></label><div class="cfgi"><a class="btn ${S.gm&&S.gm.conectado?'sec':''}" href="/api/google/gmail/connect">${S.gm&&S.gm.conectado?'Volver a conectar':'Conectar Gmail'}</a></div></div></section>${S.gm===undefined?(S.gm=null,fetch('/api/google/gmail/estado',{credentials:'same-origin'}).then(r=>r.json()).then(j=>{S.gm=j;soft()}).catch(()=>{S.gm={conectado:false};soft()}),''):''}
- <section class="panel"><div class="ph"><h2>Modo real</h2><span class="note">${S.real?'Activado':'Desactivado'}</span></div><div class="cfg"><label><span>Quitar los datos de ejemplo</span><small>Quita los clientes de prueba (Clínica Sonrisa, Taller Brasa y Lumen Estudio), sus tareas, facturas y reuniones, y los leads de ejemplo. Se aplica en todos tus dispositivos.</small></label><div class="cfgi"><button class="btn ${S.real?'sec':''}" data-realm="${S.real?0:1}">${S.real?'Volver a ver los ejemplos':'Activar modo real'}</button></div></div></section>
+ ${vConector()}
  <section class="panel"><div class="ph"><h2>Cálculos</h2></div>
  <div class="cfg"><label><span>Coste de una hora de trabajo</span><small>Se usa en la rentabilidad de cada cliente y en lo que te deja un cliente en la Previsión.</small></label><div class="cfgi"><input type="number" min="0" step="1" id="cfg-costeH" value="${COSTE_H}" aria-label="Coste por hora"><span>€/h</span></div></div></section>`}
 const VIEWS={pres:vPres,leads:vLeads,lead:vLead,portal:vPortal,revision:vRevision,revisar:vRevisar,agente:vAgente,ajustes:vAjustes,hoy:vHoy,prevision:vPrev,'clientes':vContratos,reuniones:vReuniones,equipo:vEquipo,tareas:vTareas,chat:vChat,facturacion:vFact,gastos:vGastos,accesos:vAccesos,procesos:vProcesos,informes:vInformes};
@@ -1982,32 +1983,71 @@ function tPersist(){if(!DB||!tLoaded)return;clearTimeout(tTimer);tTimer=setTimeo
  const ch=CHAT.slice(-150).map(m=>m.ti!=null&&T[m.ti]?{...m,tk:tKey(T[m.ti])}:m);let cj='';try{cj=JSON.stringify(ch)}catch(e){}if(cj&&cj!==chCache){chCache=cj;DB.doc('ajustes/chat').set({m:JSON.parse(cj)}).catch(()=>{})}},1500)}
 function tLoad(docs){const ex=new Set(S.real?[]:[]);docs.forEach(([k,v])=>{if(!v||!v.t||!v.c||!C.some(c=>c.id===v.c))return;const o={...v};delete o.origenK;if(o.d)o.d=pd(String(o.d).slice(0,10));let t=T.find(x=>tKey(x)===k);if(t)Object.assign(t,o);else{t={...o,i:T.length,reg:o.reg||[]};T.push(t)}tCache[k]=JSON.stringify(v)});
  docs.forEach(([k,v])=>{if(v&&v.origenK){const t=T.find(x=>tKey(x)===k),o=T.find(x=>tKey(x)===v.origenK);if(t&&o)t.origen=o.i}})}
+/* ---------- Conexiones MCP de cada cliente (reales, desde tu servidor) ---------- */
+const CXST={ok:['ok','Conectado'],auth:['warn','Falta autorizar'],err:['bad','Error'],por:['warn','Comprobando…']};
+const cxOf=id=>CONX.filter(x=>x.cli===id);
+function conexHTML(c){const L=cxOf(c.id),f=S.cxForm||{};
+ const pend=c.integ.filter(g=>!L.some(x=>x.n.toLowerCase()===String(g[1]).toLowerCase()));
+ return `<p class="note" style="margin:0 4px">Conecta aquí los servidores MCP de las cuentas de ${esc(c.name)} (anuncios, analítica, redes, CRM…). Las agentes usan sus herramientas de consulta cuando trabajan en sus tareas; lo que cambia algo en la cuenta del cliente no lo pueden usar.</p>
+ ${L.length?L.map(x=>{const st=CXST[x.st]||CXST.por,nt=(x.tools||[]).length,busy=S.cxBusy===x.id;return `<section class="td-card"><div style="display:flex;gap:8px;align-items:center;justify-content:space-between"><b style="font-size:15px">${esc(x.n)}</b><span class="pill ${st[0]}">${st[1]}</span></div>
+  <small style="word-break:break-all">${esc(x.url)}</small><p class="note" style="margin:6px 0">${esc(x.nota||'')}</p>
+  ${nt?`<details><summary class="note">Ver sus ${nt} herramientas</summary><ul class="mem">${x.tools.map(t=>`<li>${esc(t.name)}${t.lectura?'':' <span class="pill">cambia datos</span>'}<small>${esc(t.description||'')}</small></li>`).join('')}</ul></details>`:''}
+  <div class="btnrow" style="margin-top:8px">${x.auth==='oauth'&&x.st!=='ok'?`<a class="btn sm" href="/api/oficina/conexiones/autorizar?id=${esc(x.id)}">Autorizar la cuenta</a>`:''}<button class="btn sec sm" data-cxprobar="${esc(x.id)}" ${busy?'disabled':''}>${busy?'Comprobando…':'Comprobar'}</button><button class="mini ${S.delArm==='x:'+x.id?'pri':''}" data-cxdel="${esc(x.id)}">${S.delArm==='x:'+x.id?'¿Quitar?':'Quitar'}</button></div></section>`}).join(''):''}
+ <section class="td-card"><small>Conectar un servidor MCP</small>
+  <label class="ef"><span>Nombre</span><input id="cx-n" value="${esc(f.n||'')}" placeholder="Meta Ads, Metricool, Google Analytics…" autocomplete="off"></label>
+  <label class="ef"><span>Dirección del servidor MCP</span><input id="cx-url" value="${esc(f.url||'')}" placeholder="https://…/mcp" inputmode="url" autocomplete="off"></label>
+  <label class="ef"><span>Cómo se entra</span><select id="cx-auth">${opt(f.auth||'oauth',[['oauth','Iniciando sesión en la cuenta (OAuth)'],['token','Con una clave o token del proveedor'],['none','Sin clave (servidor público)']])}</select></label>
+  <div id="cx-tok" ${(f.auth||'oauth')==='token'?'':'hidden'}><label class="ef"><span>Cabecera</span><input id="cx-h" value="${esc(f.header||'Authorization')}" autocomplete="off"></label>
+  <label class="ef"><span>Clave</span><input id="cx-v" type="password" autocomplete="new-password" placeholder="Se guarda en el servidor y no se vuelve a mostrar"></label></div>
+  <div class="btnrow"><button class="btn sm" data-cxsave="${esc(c.id)}" ${S.cxBusy==='new'?'disabled':''}>${S.cxBusy==='new'?'Conectando…':'Conectar'}</button></div>
+  <p class="note" style="margin:4px 0 0">La dirección te la da cada proveedor en su documentación de MCP (la misma que pondrías en un conector de Claude). Si pide iniciar sesión, al conectar te sale el botón «Autorizar la cuenta».</p></section>
+ ${pend.length?`<section class="td-card"><small>Herramientas de ${esc(c.name)} sin conectar</small>${pend.map(g=>`<div class="auto"><div><b style="font-weight:600">${esc(g[1])}</b><br><small>${esc(g[2])}</small></div><button class="mini" data-cxpre="${esc(g[1])}">Conectar</button></div>`).join('')}</section>`:''}`}
+async function cxPost(body){const r=await fetch('/api/oficina/conexiones',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'No se ha podido conectar.');return j}
+async function cxRefresh(){if(!DB)return;try{const q=await DB.collection('conexiones').get();CONX.length=0;q.docs.forEach(d=>CONX.push({id:d.id,...d.data()}))}catch(e){}}
+function cxAct(d){
+ if(d.cxpre){S.cxForm={n:d.cxpre,auth:'oauth'};openPanel('conex',S.cli);setTimeout(()=>{const e=$('cx-url');if(e)e.focus()},50);return true}
+ if(d.cxsave){const cli=d.cxsave,v=id=>($(id)||{}).value||'';const body={accion:'guardar',cli,n:v('cx-n').trim(),url:v('cx-url').trim(),auth:v('cx-auth'),header:v('cx-h').trim(),valor:v('cx-v')};
+  S.cxForm={n:body.n,url:body.url,auth:body.auth,header:body.header};if(!body.url){toast('Falta la dirección del servidor');return true}
+  S.cxBusy='new';openPanel('conex',cli);cxPost(body).then(async j=>{S.cxForm={};await cxRefresh();toast(j.st==='ok'?'Conectado':j.st==='auth'?'Falta autorizar la cuenta':'No responde: revisa la dirección')}).catch(e=>toast(e.message)).finally(()=>{S.cxBusy='';if(S.cli===cli)openPanel('conex',cli);render()});return true}
+ if(d.cxprobar){const id=d.cxprobar;S.cxBusy=id;openPanel('conex',S.cli);cxPost({accion:'probar',id}).then(async j=>{await cxRefresh();toast(j.st==='ok'?'Funciona':CXST[j.st]?CXST[j.st][1]:'Error')}).catch(e=>toast(e.message)).finally(()=>{S.cxBusy='';openPanel('conex',S.cli);render()});return true}
+ if(d.cxdel){if(S.delArm!=='x:'+d.cxdel){S.delArm='x:'+d.cxdel;openPanel('conex',S.cli);return true}S.delArm='';const id=d.cxdel;cxPost({accion:'borrar',id}).then(async()=>{await cxRefresh();toast('Conexión quitada')}).catch(e=>toast(e.message)).finally(()=>{openPanel('conex',S.cli);render()});return true}
+ return false}
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='cx-auth'){const t=$('cx-tok');if(t)t.hidden=e.target.value!=='token'}});
+
+/* ---------- Claude: reuniones y tareas programadas ---------- */
+function vConector(){const cn=S.cn;
+ return `<section class="panel"><div class="ph"><h2>Conector de <span class="m">Claude</span></h2><span class="note">${!cn?'Comprobando…':cn.listo?'Listo':'Sin configurar'}</span></div>
+ <div class="cfg"><label><span>Tu software dentro de Claude</span><small>Con este conector, Claude trae las minutas de las reuniones a las que lo mandas (Claude Meetings) y hace el repaso de la mañana con tu suscripción. Añádelo una vez en claude.ai → Ajustes → Conectores → Añadir conector personalizado, con el nombre «Oficina Mrs. Pink» y esta dirección. Es como una contraseña: no la compartas.</small></label>
+ <div class="cfgi" style="flex-wrap:wrap">${cn&&cn.listo?`<input readonly id="cn-url" value="${esc(cn.url)}" aria-label="Dirección del conector" style="min-width:240px;flex:1" onfocus="this.select()"><button class="btn sec" data-cncopy="1">Copiar</button>`:'<span class="note">Falta la clave del conector en el servidor.</span>'}</div></div></section>`}
+
 function realMode(){if(S.realDone)return;S.realDone=1;const ex=new Set(C.filter(c=>c.ejemplo).map(c=>c.id));
  for(let k=C.length-1;k>=0;k--)if(ex.has(C[k].id))C.splice(k,1)
  const keep=T.filter(t=>!ex.has(t.c)),map=new Map(keep.map((t,j)=>[t.i,j]));keep.forEach((t,j)=>{t.i=j;if(t.origen!=null)t.origen=map.has(t.origen)?map.get(t.origen):null});T.length=0;keep.forEach(t=>T.push(t));
  for(let k=NOTIF.length-1;k>=0;k--){const x=NOTIF[k];if(x.ti!=null){if(map.has(x.ti))x.ti=map.get(x.ti);else NOTIF.splice(k,1)}}
  CHAT.forEach(x=>{if(x.ti!=null)x.ti=map.has(x.ti)?map.get(x.ti):null});
  [FACT,REU].forEach(L=>{for(let k=L.length-1;k>=0;k--)if(ex.has(L[k].c))L.splice(k,1)});
- PROS_EJ.length=0;for(let k=PROS.length-1;k>=0;k--)if(PROS[k].ej)PROS.splice(k,1);
+ PROS_EJ.length=0;for(let k=PROS.length-1;k>=0;k--)if(PROS[k].ej)PROS.splice(k,1);for(let k=ACC_EJ.length-1;k>=0;k--)if(ex.has(ACC_EJ[k].c))ACC_EJ.splice(k,1);
  if(!C.some(c=>c.id===S.rcli))S.rcli=C[0]&&C[0].id;const pill=document.querySelector('.mp-demo');if(pill)pill.hidden=true}
 
 /* ---------- Base de datos: gastos y accesos ---------- */
 let DB=null;
-function saveRow(col,row){const o={...row};delete o.id;if(col==='gastos')o.imp=+o.imp||0;
+function saveRow(col,row){const o={...row};delete o.id;if(col==='gastos'||col==='facturas')o.imp=+o.imp||0;
  if(DB){DB.doc(col+'/'+row.id).set(o).catch(()=>toast('No se ha podido guardar. Revisa la conexión.'))}}
 function delRow(col,id){if(DB){DB.doc(col+'/'+id).delete().catch(()=>toast('No se ha podido borrar.'))}}
 function soft(){const a=document.activeElement;if(a&&a.closest&&a.closest('.edt')){S.later=1;return}render()}
 document.addEventListener('focusout',e=>{if(S.later&&!(e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest('.edt'))){S.later=0;setTimeout(render,0)}});
 document.addEventListener('change',e=>{const el=e.target;
  if(el.id==='cfg-costeH'){COSTE_H=Math.max(0,+el.value||0);if(DB)DB.doc('ajustes/agencia').set({costeH:COSTE_H}).catch(()=>toast('No se ha podido guardar.'));toast('Coste por hora guardado');return}
- const ds=el.dataset||{},key=ds.gf||ds.af||ds.pf;if(!key)return;
- const col=ds.gf?'gastos':ds.af?'accesos':'personas',list=ds.gf?GASTOS:ds.af?ACC:PERS,[id,f]=key.split(':'),row=list.find(x=>x.id===id);if(!row)return;
+ if(el.dataset&&el.dataset.fmes){S.fmes=el.value;render();return}
+ const ds=el.dataset||{},key=ds.gf||ds.af||ds.pf||ds.ff;if(!key)return;
+ const col=ds.gf?'gastos':ds.af?'accesos':ds.ff?'facturas':'personas',list=ds.gf?GASTOS:ds.af?ACC:ds.ff?FACT:PERS,[id,f]=key.split(':'),row=list.find(x=>x.id===id);if(!row)return;
  row[f]=el.type==='number'?(el.value===''?0:+el.value):el.value;saveRow(col,row);if(!DB)render();else S.later=1});
 async function dbInit(){let db=null;try{db=window.claude?await window.claude.use('db'):null}catch(e){db=null}
  if(!db){PROS_EJ.forEach(p=>PROS.push({...p}));presRef();S.dbOff=1;S.dbReady=1;GASTOS_EJ.forEach((g,i)=>GASTOS.push({id:'ej'+i,...g}));ACC_EJ.forEach((a,i)=>ACC.push({id:'ej'+i,...a}));PERS_EJ.forEach((p,i)=>PERS.push({id:'ej'+i,...p}));render();return}
- DB=db;let n=0;const tm=setTimeout(()=>{if(!S.dbReady){S.dbReady=1;toast('Tarda en cargar: lo que veas puede no estar al día');render()}},10000);
+ DB=db;S.real=1;realMode();REU.length=0;let n=0;const tm=setTimeout(()=>{if(!S.dbReady){S.dbReady=1;toast('Tarda en cargar: lo que veas puede no estar al día');render()}},10000);
  const sub=(col,arr)=>db.collection(col).onSnapshot(q=>{arr.length=0;q.docs.forEach(d=>arr.push({id:d.id,...d.data()}));if(++n>=3||S.dbReady){clearTimeout(tm);S.dbReady=1}soft()},()=>{clearTimeout(tm);S.dbReady=1;toast('No se han podido cargar '+col);soft()});
- sub('gastos',GASTOS);sub('accesos',ACC);sub('personas',PERS);
+ sub('gastos',GASTOS);sub('accesos',ACC);sub('personas',PERS);sub('facturas',FACT);
+ db.collection('conexiones').onSnapshot(q=>{CONX.length=0;q.docs.forEach(d=>CONX.push({id:d.id,...d.data()}));soft()},()=>{});
  {db.collection('prospectos').onSnapshot(q=>{const mem=Object.fromEntries(PROS.map(p=>[p.id,p]));PROS.length=0;const gone=new Set(q.docs.filter(d=>d.data().borrado).map(d=>d.id));q.docs.forEach(d=>{if(!d.data().borrado)PROS.push({id:d.id,...d.data()})});if(!PROS.some(p=>!p.ej))PROS_EJ.forEach(e=>{if(!ldBy(e.id)&&!gone.has(e.id)&&!(S.ldGone||{})[e.id])PROS.push(mem[e.id]||{...e})});PROS.forEach(p=>{if(p.est==='prep'&&!S.ldRun[p.id])p.est=p.au?'listo':'nuevo'});soft()},()=>{PROS_EJ.forEach(p=>PROS.push({...p}));soft()})}
  db.collection('cerebros').onSnapshot(q=>{q.docs.forEach(d=>{const a=AREAS.find(x=>agSlug(x)===d.id);if(a)BRAIN_X[a]=d.data()});soft()},()=>{});
  db.collection('revisiones').onSnapshot(q=>{q.docs.forEach(d=>{REV[d.id]=d.data()});soft()},()=>{});

@@ -3,7 +3,7 @@
    con window.claude.use(nombre). Aquí cada servicio lo da el propio servidor del CRM:
    - db        → /api/oficina/db (Neon, colecciones of_*)
    - sample    → /api/oficina/ia (API de Claude por lib/ia.ts, con límites de gasto)
-   - mcp       → /api/oficina/mcp (herramientas del CRM y email con Resend)
+   - mcp       → /api/oficina/mcp (herramientas del CRM, Gmail y conexiones MCP de cada cliente)
    - downloads → descarga normal del navegador
    - assets y dictation no están (la Oficina ya funciona sin ellos). */
 (function () {
@@ -63,7 +63,7 @@
   /* ---------- sample (Claude) ---------- */
   async function ask(prompt, opts, json) {
     var o = opts || {};
-    var j = await api("/api/oficina/ia", { method: "POST", body: JSON.stringify({ prompt: String(prompt), tier: o.modelTier || "default", json: !!json }) });
+    var j = await api("/api/oficina/ia", { method: "POST", body: JSON.stringify({ prompt: String(prompt), tier: o.modelTier || "default", json: !!json, cli: o.cli || undefined }) });
     return j.text || "";
   }
   function parseJSON(t) {
