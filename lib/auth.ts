@@ -70,7 +70,13 @@ export async function getTeamUser(): Promise<AuthUser | null> {
   return u && !isClienteUser(u) ? u : null;
 }
 
-export function sessionCookieOptions() {
+/** Dominio común para que la misma sesión valga en crm.mrspinkagency.com y portal.mrspinkagency.com.
+ *  En vercel.app (previews) o local, se omite: ahí la cookie es solo del host exacto. */
+export function cookieDomainFor(host: string | null): string | undefined {
+  return host && /(^|\.)mrspinkagency\.com$/.test(host) ? ".mrspinkagency.com" : undefined;
+}
+
+export function sessionCookieOptions(host: string | null = null) {
   return {
     name: SESSION_COOKIE,
     httpOnly: true,
@@ -78,5 +84,6 @@ export function sessionCookieOptions() {
     sameSite: "lax" as const,
     path: "/",
     maxAge: SESSION_DAYS * 86400,
+    domain: cookieDomainFor(host),
   };
 }

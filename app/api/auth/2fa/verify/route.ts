@@ -31,7 +31,7 @@ export async function POST(req: Request) {
   await sql`DELETE FROM crm_2fa_challenges WHERE token = ${challenge}`;
   const token = await createSession(user.id);
   const store = await cookies();
-  store.set({ ...sessionCookieOptions(), value: token });
+  store.set({ ...sessionCookieOptions(req.headers.get("host")), value: token });
 
   return NextResponse.json({ ok: true, role: user.role });
 }

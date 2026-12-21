@@ -50,7 +50,7 @@ export async function POST(req: Request) {
 
   const token = await createSession(user.id);
   const store = await cookies();
-  store.set({ ...sessionCookieOptions(), value: token });
+  store.set({ ...sessionCookieOptions(req.headers.get("host")), value: token });
 
   // Los clientes van a su portal; el equipo, al CRM (o a la página de la que venía).
   return NextResponse.json({ ok: true, role: user.role });
