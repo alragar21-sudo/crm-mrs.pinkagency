@@ -437,7 +437,7 @@ function vCliente(){const c=CBY[S.cli],ts=T.filter(t=>t.c===c.id),cx=cxOf(c.id),
  return `<div><div class="upd">Actualizado a las 8:00 · se reordena solo cada día</div>
  <div class="ctop" style="margin-top:8px"><span class="av lg" style="background:${c.bg};color:${c.fg}">${esc(c.short)}</span><div><h1>${esc(c.name)}</h1><div class="note" style="font-size:14px">Manager: Alba · ${esc(c.sector)}${c.ejemplo?' · cliente de ejemplo':''}</div></div></div>
  <div class="oneline"><span class="sem ${health(c)[0]}" style="margin:0"><i></i>${health(c)[1]}</span><span>${esc(F1[c.id]||'')}</span></div><div style="margin-top:12px"><span class="meet ${c.meet?'':'none'}">${c.meet?'Próxima reunión · '+esc(c.meet):'Sin reunión programada'}</span></div></div>
- <div class="btnrow"><a class="btn" href="#pres-${c.id}">Presupuesto o propuesta</a><a class="btn sec" href="/plataforma?c=${c.id}#p-inicio" target="_blank" rel="noopener">Ver su panel ↗</a><button class="btn sec" data-madres="${c.id}">Tareas madre</button><button class="btn sec" data-pn="ctx">Contexto inicial</button><button class="btn sec" data-pn="min">Minutas</button><button class="btn sec" data-pn="mem">Memoria</button><button class="btn sec" data-pn="conex">Conexiones</button><button class="btn sec" data-pn="estado">Estado del cliente</button><a class="btn sec" href="#informes" data-r="${c.id}">Informe ↗</a></div>
+ <div class="btnrow"><a class="btn" href="#pres-${c.id}">Presupuesto o propuesta</a><a class="btn sec" href="/plataforma?c=${c.id}#p-inicio" target="_blank" rel="noopener">Ver su panel ↗</a><button class="btn sec" data-madres="${c.id}">Tareas madre</button><button class="btn sec" data-pn="ctx">Contexto inicial</button><button class="btn sec" data-pn="min">Minutas</button><button class="btn sec" data-pn="mem">Memoria</button><button class="btn sec" data-pn="config">⚙ Configuración</button><button class="btn sec" data-pn="estado">Estado del cliente</button><a class="btn sec" href="#informes" data-r="${c.id}">Informe ↗</a></div>
  <div class="vk"><div class="vc hot"><small>${avg!=null?'Avance medio de objetivos':'Próximo hito'}</small><div class="row"><b class="num">${avg!=null?Math.round(avg)+' %':days(...nx[2])+' días'}</b>${avg!=null?ring(avg,64,'#EEABC5'):ring(Math.max(5,100-days(...nx[2])/30*100),64,'#EEABC5',nx[1].split(' ').slice(0,2).join(' '))}</div><span class="sub">${avg!=null?pr.length+' objetivos medidos':esc(nx[0])}</span></div>
  <div class="vc"><small>Tareas</small><div class="row"><b class="num">${ts.length}</b><span class="dl ${ts.some(needs)?'down':'up'}">${ts.filter(needs).length} te necesitan</span></div>${stack(tp)}${legend(tp.filter(p=>p[1]))}</div>
  <button type="button" class="vc" data-pn="conex" style="cursor:pointer;text-align:left;font:inherit;color:inherit;width:100%"><small>Conexiones MCP</small><div class="row"><b class="num">${ok}/${cx.length}</b>${ring(cx.length?ok/cx.length*100:0,64,'var(--ok)')}</div><span class="sub">${!cx.length?'Ninguna todavía · pulsa para conectar':cx.some(i=>i.st==='err')?'Hay una con error':cx.some(i=>i.st==='auth')?'Falta autorizar alguna':'Todo conectado'}</span></button>
@@ -694,12 +694,12 @@ function openT(i){const t=T[i],c=CBY[t.c],P=ag(t.a),sm=t.sum?(Array.isArray(t.su
  $('tdate').addEventListener('change',e=>{const [y,m,d]=e.target.value.split('-').map(Number);if(!y)return;t.d=new Date(y,m-1,d);t.reg.push(['Fecha cambiada a '+d+' '+MN[m-1],'ahora']);tPersist();render();toast('Fecha cambiada')})}
 
 const MNL=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
-function cliSer(c){return {name:c.name,short:c.short,bg:c.bg,fg:c.fg,email:c.email||'',ct:CT[c.id]||null,sector:c.sector||'',meet:c.meet||'',resumen:F1[c.id]||'',
+function cliSer(c){return {name:c.name,tel:c.tel||'',web:c.web||'',sub:c.sub||'',short:c.short,bg:c.bg,fg:c.fg,email:c.email||'',ct:CT[c.id]||null,sector:c.sector||'',meet:c.meet||'',resumen:F1[c.id]||'',
  ficha:c.ficha.map(f=>({k:f[0],v:f[1]})),serv:[...c.serv],
  obj:c.obj.map(o=>({t:o[0],f:o[2]?o[2][0]+'-'+String(o[2][1]+1).padStart(2,'0')+'-'+String(o[2][2]).padStart(2,'0'):'',det:o[3]||'',pct:o[4]==null?null:o[4]})),
  mem:c.mem.map(m=>({k:m[0],v:m[1]})),brain:c.brain.map(g=>({g:g[0],items:g[1].map(m=>({t:m[0],src:m[1]||''}))})),
  integ:c.integ.map(g=>({code:g[0],n:g[1],desc:g[2],st:g[3],nota:g[4]||''}))}}
-function cliApply(c,v){if(!v)return;if(v.name)c.name=v.name;if(v.short)c.short=v.short;if(v.bg)c.bg=v.bg;if(v.fg)c.fg=v.fg;if('email' in v)c.email=v.email;if(v.ct&&typeof v.ct==='object')CT[c.id]={...(CT[c.id]||{}),...v.ct};
+function cliApply(c,v){if(!v)return;if(v.name)c.name=v.name;if(v.short)c.short=v.short;if(v.bg)c.bg=v.bg;if(v.fg)c.fg=v.fg;if('email' in v)c.email=v.email;if('tel' in v)c.tel=v.tel;if('web' in v)c.web=v.web;if('sub' in v)c.sub=v.sub;if(v.ct&&typeof v.ct==='object')CT[c.id]={...(CT[c.id]||{}),...v.ct};
  if(v.archivado){const k=C.indexOf(c);if(k>=0)C.splice(k,1);if(S.cli===c.id&&S.view==='cliente')location.hash='#clientes'}if('sector' in v)c.sector=v.sector;if('meet' in v)c.meet=v.meet;if('resumen' in v)F1[c.id]=v.resumen;
  if(Array.isArray(v.ficha))c.ficha=v.ficha.map(f=>[f.k||'',f.v||'']);if(Array.isArray(v.serv))c.serv=v.serv.map(String);
  if(Array.isArray(v.obj))c.obj=v.obj.filter(o=>o.t).map(o=>{const [y,m,d]=(o.f||iso(TODAY)).split('-').map(Number);return [o.t,d+' '+MNL[m-1]+' '+y,[y,m-1,d],o.det||'',o.pct==null||o.pct===''?null:+o.pct]});
@@ -728,7 +728,7 @@ function editRead(k,c){const dw=$('dr');const rd=box=>[...box.querySelectorAll('
  if(k==='mem'){const bx=dw.querySelectorAll('.er-box');v.mem=rd(bx[0]).filter(f=>f.k||f.v);v.brain=[...dw.querySelectorAll('[data-bg]')].map(sec=>{const old=v.brain[+sec.dataset.bg]||{items:[]};const items=rd(sec.querySelector('.er-box')).filter(x=>x.t).map(x=>({t:x.t,src:(old.items.find(o=>o.t===x.t)||{}).src||'Añadido por ti'}));return {g:sec.querySelector('.er-gt').value.trim()||'Sin nombre',items}})}
  if(k==='conex'){const prev=v.integ;v.integ=rd(dw.querySelector('.er-box')).filter(g=>g.n).map(g=>({...g,code:(prev.find(p=>p.n===g.n)||{}).code||g.n.slice(0,3).toUpperCase()}))}
  return v}
-function openPanel(k,cid){const c=CBY[cid];let b='',ti='';const EDT=['ctx','mem'].includes(k);
+function openPanel(k,cid){S.panelK=k;const c=CBY[cid];let b='',ti='';const EDT=['ctx','mem'].includes(k);
  if(EDT&&S.edp===k+':'+cid){ti={ctx:'Contexto inicial',mem:'Memoria',conex:'Conexiones'}[k];side(ti,`<p class="note" style="margin:0 4px">Editando · los cambios se guardan al pulsar «Guardar cambios».</p>`+editBody(k,c),`<button class="btn" id="e-save">Guardar cambios</button><button class="btn sec" id="e-cancel">Cancelar</button>`);
   const dw=$('dr');if(!dw._er){dw._er=1;dw.addEventListener('click',e=>{if(!S.edp)return;const a=e.target.closest('[data-radd]');if(a){const bx=a.previousElementSibling;bx.insertAdjacentHTML('beforeend',ROWT[a.dataset.radd]());const n=bx.lastElementChild.querySelector('input');if(n)n.focus();return}const x=e.target.closest('[data-rdel]');if(x)x.closest('[data-row]').remove()})}
   $('e-cancel').addEventListener('click',()=>{S.edp='';openPanel(k,cid)});$('e-save').addEventListener('click',()=>{const v=editRead(k,c);cliApply(c,v);S.edp='';cliSave(c);render();openPanel(k,cid)});return}
@@ -737,6 +737,7 @@ function openPanel(k,cid){const c=CBY[cid];let b='',ti='';const EDT=['ctx','mem'
   <form class="addmem td-card" id="memf"><input id="memi" placeholder="Añade algo que Claude deba recordar" aria-label="Nuevo recuerdo"><button class="btn sm">Guardar</button></form>
   <section class="est"><div class="sec" style="margin:0;color:var(--ok)">SE PUEDE AUTOMATIZAR</div><p class="note">Lo que se repite empieza en «Lo revisas tú». Cuando veas que sale bien, pásalo a automático y Claude lo hace, lo archiva y deja el historial.</p>${c.autom.map((a,j)=>`<div class="auto"><div><b style="font-weight:600">${esc(a[0])}</b><br><small>${esc(a[1])} · ${esc(a[2])}</small></div><button class="mini ${a[3]==='auto'?'pri':''}" data-aut="${j}">${a[3]==='auto'?'Automático':'Lo revisas tú'}</button></div>`).join('')}</section>`}
  if(k==='conex'){ti='Conexiones';b=conexHTML(c)}
+ if(k==='config'){ti='Configuración de '+esc(c.name);b=configHTML(c)}
  if(k==='estado'){ti=esc(c.name)+' · en qué estamos';const ts=T.filter(t=>t.c===c.id),g=s=>ts.filter(t=>s.includes(t.s));const grp=(h,col,list)=>`<section class="est"><h3 style="color:${col}">${h} · ${list.length}</h3>${list.length?list.map(t=>`<div class="r"><b>${esc(t.a)}</b><span>${esc(t.t)}</span></div>`).join(''):'<div class="note">Nada</div>'}</section>`;
   b=`<p class="td-card" style="margin:0;font-size:14.5px">${ts.length} tareas con ${esc(c.name)}: ${g(['curso']).length} en marcha, ${g(['pendiente','aprobar','toca']).length} pendientes (${g(['aprobar','toca']).length} te necesitan) y ${g(['hecha']).length} hechas.${c.meet?' Próxima reunión: '+esc(c.meet)+'.':''}</p>${grp('En qué estamos ahora','light-dark(#B83A78,#EEABC5)',g(['curso']))}${grp('Qué nos queda','var(--warn)',g(['pendiente','aprobar','toca']))}${grp('Hecho','var(--ok)',g(['hecha']))}`}
  if(k==='ctx'){ti='Contexto inicial';b=`<section class="td-card"><small>Ficha de ${esc(c.name)}</small><dl class="nd-dl">${c.ficha.map(f=>`<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join('')}<dt>Servicios</dt><dd><div class="tags">${c.serv.map(s=>`<span class="pill rosa">${esc(s)}</span>`).join('')}</div></dd></dl></section><section class="td-card"><small>Objetivos</small>${objsList(c.obj)}</section>`}
@@ -785,7 +786,7 @@ function act(b){const d=b.dataset;
  if(d.gmcli){const id=($('gm-id')||{}).value||'',sec=($('gm-sec')||{}).value||'';fetch('/api/google/gmail/cliente',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({client_id:id,client_secret:sec})}).then(r=>r.json().then(j=>{if(!r.ok)throw new Error(j.error||'No se ha podido guardar');S.gmCli=0;S.gmAsk=0;S.gm=null;toast('Guardado. Ahora pulsa «Conectar Gmail».');askCfg();render()})).catch(e=>toast(e.message));return true}
  if(d.cadd){newClient();return true}
  if(d.cdel){if(S.delArm!=='c:'+d.cdel){S.delArm='c:'+d.cdel;render();return true}S.delArm='';const c=CBY[d.cdel];if(c){const k=C.indexOf(c);if(k>=0)C.splice(k,1);if(DB)DB.doc('clientes/'+c.id).set({...(c._base?{...cliSer(c),base:c._base}:cliSer(c)),archivado:true}).then(()=>toast(c.name+' quitado'),()=>toast('No se ha podido guardar.'))}render();return true}
- if(ldAct(d)||prAct(d)||elAct(d)||cxAct(d))return true;
+ if(ldAct(d)||prAct(d)||elAct(d)||cxAct(d)||cfgAct(d))return true;
  if(d.cncopy){const e=$('cn-url');if(e){navigator.clipboard.writeText(e.value).then(()=>toast('Copiada'),()=>{e.select();toast('Cópiala con Ctrl+C')})}return true}
  if(d.realm!=null){const on=d.realm==='1';if(!DB){toast('Aquí no se puede guardar');return true}DB.doc('ajustes/agencia').set({costeH:COSTE_H,real:on}).then(()=>{if(on){S.real=1;realMode();toast('Modo real activado');render()}else{toast('Recargando con los ejemplos…');setTimeout(()=>location.reload(),600)}},()=>toast('No se ha podido guardar.'));return true}
  if(d.czfix){const t=T[+d.czfix];if(t&&t.cruz){t.reg.push(['Indicación de Alba: aplica los cambios que propone '+ag(t.cruz.a)[0]+': '+t.cruz.cambios.join('; '),'ahora']);t.cruz=null;t.s='curso';t.p=1;t.rehacer=1;toast(ag(t.a)[0]+' aplica los cambios');render();openT(t.i);if(!LIVE)AGRUN(t)}return true}
@@ -842,7 +843,7 @@ function act(b){const d=b.dataset;
  if(d.madres){openMadres(d.madres);return true}
  if(d.pn){openPanel(d.pn,S.cli);return true}
  return false}
-document.getElementById('dr').addEventListener('click',e=>{const b=e.target.closest('[data-x],[data-ok],[data-no],[data-done],[data-run],[data-send],[data-ck],[data-t],[data-cxsave],[data-cxprobar],[data-cxdel],[data-cxpre]');if(b)act(b)});
+document.getElementById('dr').addEventListener('click',e=>{const b=e.target.closest('[data-x],[data-ok],[data-no],[data-done],[data-run],[data-send],[data-ck],[data-t],[data-cxsave],[data-cxprobar],[data-cxdel],[data-cxpre],[data-cfgsave],[data-cfgsub],[data-cfgnew],[data-cfgsync]');if(b)act(b)});
 const V=$('view');
 V.addEventListener('click',e=>{const b=e.target.closest('button,a,.tk2');if(!b)return;const d=b.dataset;
  if(d.pc){e.preventDefault();openPC(d.pc);return}
@@ -2108,19 +2109,42 @@ function conexHTML(c){const L=cxOf(c.id),f=S.cxForm||{};
   <div class="btnrow"><button class="btn sm" data-cxsave="${esc(c.id)}" ${S.cxBusy==='new'?'disabled':''}>${S.cxBusy==='new'?'Conectando…':'Conectar'}</button></div>
   <p class="note" style="margin:4px 0 0">La dirección te la da cada proveedor en su documentación de MCP (la misma que pondrías en un conector de Claude). Si pide iniciar sesión, al conectar te sale el botón «Autorizar la cuenta».</p></section>
  ${pend.length?`<section class="td-card"><small>Herramientas de ${esc(c.name)} sin conectar</small>${pend.map(g=>`<div class="auto"><div><b style="font-weight:600">${esc(g[1])}</b><br><small>${esc(g[2])}</small></div><button class="mini" data-cxpre="${esc(g[1])}">Conectar</button></div>`).join('')}</section>`:''}`}
-function cxReopen(){if(/^#ajustes/.test(location.hash))render();else openPanel('conex',S.cli)}
+function cxReopen(){if(/^#ajustes/.test(location.hash))render();else openPanel(S.panelK==='config'?'config':'conex',S.cli)}
 async function cxPost(body){const r=await fetch('/api/oficina/conexiones',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'No se ha podido conectar.');return j}
 async function cxRefresh(){if(!DB)return;try{const q=await DB.collection('conexiones').get();CONX.length=0;q.docs.forEach(d=>CONX.push({id:d.id,...d.data()}))}catch(e){}}
 function cxAct(d){
  if(d.cxpre){S.cxForm={n:d.cxpre,auth:'oauth'};cxReopen();setTimeout(()=>{const e=$('cx-url');if(e)e.focus()},50);return true}
  if(d.cxsave){const cli=d.cxsave,v=id=>($(id)||{}).value||'';const body={accion:'guardar',cli,n:v('cx-n').trim(),url:v('cx-url').trim(),auth:v('cx-auth'),header:v('cx-h').trim(),valor:v('cx-v'),app_id:v('cx-aid').trim(),app_secret:v('cx-asec')};
   S.cxForm={n:body.n,url:body.url,auth:body.auth,header:body.header,app_id:body.app_id};if(!body.url){toast('Falta la dirección del servidor');return true}
-  S.cxBusy='new';if(cli!=='agencia')openPanel('conex',cli);else render();cxPost(body).then(async j=>{S.cxForm={};await cxRefresh();toast(j.st==='ok'?'Conectado':j.st==='auth'?'Falta autorizar la cuenta':'No responde: revisa la dirección')}).catch(e=>toast(e.message)).finally(()=>{S.cxBusy='';if(cli!=='agencia'&&S.cli===cli)openPanel('conex',cli);render()});return true}
+  S.cxBusy='new';if(cli!=='agencia')cxReopen();else render();cxPost(body).then(async j=>{S.cxForm={};await cxRefresh();toast(j.st==='ok'?'Conectado':j.st==='auth'?'Falta autorizar la cuenta':'No responde: revisa la dirección')}).catch(e=>toast(e.message)).finally(()=>{S.cxBusy='';if(cli!=='agencia'&&S.cli===cli)cxReopen();render()});return true}
  if(d.cxprobar){const id=d.cxprobar;S.cxBusy=id;cxReopen();cxPost({accion:'probar',id}).then(async j=>{await cxRefresh();toast(j.st==='ok'?'Funciona':CXST[j.st]?CXST[j.st][1]:'Error')}).catch(e=>toast(e.message)).finally(()=>{S.cxBusy='';cxReopen();render()});return true}
  if(d.cxdel){if(S.delArm!=='x:'+d.cxdel){S.delArm='x:'+d.cxdel;cxReopen();return true}S.delArm='';const id=d.cxdel;cxPost({accion:'borrar',id}).then(async()=>{await cxRefresh();toast('Conexión quitada')}).catch(e=>toast(e.message)).finally(()=>{cxReopen();render()});return true}
  return false}
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='cx-auth'){const t=$('cx-tok'),a=$('cx-app');if(t)t.hidden=e.target.value!=='token';if(a)a.hidden=e.target.value!=='oauth'}});
 
+/* ---------- Configuración del cliente: datos, subcuenta del CRM y conexiones MCP (sincronizado con su CRM) ---------- */
+async function cfgPost(b){const r=await fetch('/api/oficina/config',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'No se ha podido.');return j}
+function configHTML(c){if(!S.subs){S.subs='…';cfgPost({accion:'subcuentas'}).then(j=>{S.subs=j.subcuentas||[];if(S.cli===c.id)openPanel('config',c.id)}).catch(()=>{S.subs=[]})}
+ const subs=Array.isArray(S.subs)?S.subs.filter(x=>!x.interna):[],v=x=>esc(c[x]||''),cur=subs.find(x=>x.id===c.sub);
+ return `<section class="td-card"><small>Datos del cliente</small>
+  <label class="ef"><span>Nombre</span><input id="cf-n" value="${v('name')}"></label>
+  <label class="ef"><span>Sector y zona</span><input id="cf-s" value="${v('sector')}"></label>
+  <label class="ef"><span>Email de contacto</span><input id="cf-e" type="email" value="${v('email')}"></label>
+  <label class="ef"><span>Teléfono</span><input id="cf-t" value="${v('tel')}"></label>
+  <label class="ef"><span>Web</span><input id="cf-w" value="${v('web')}" placeholder="https://"></label>
+  <div class="btnrow"><button class="btn sm" data-cfgsave="${esc(c.id)}">Guardar datos</button></div></section>
+ <section class="td-card"><small>Su CRM</small>${!Array.isArray(S.subs)?'<p class="note">Cargando subcuentas…</p>':`
+  <p class="note" style="margin:0 0 6px">${cur?`Vinculado a la subcuenta <b>${esc(cur.nombre)}</b>. Los datos y las conexiones de aquí se copian a su CRM (Integraciones).`:'Todavía no tiene subcuenta en el CRM. Vincúlalo a una o créala: así sus datos y conexiones salen también en su CRM.'}</p>
+  <label class="ef"><span>Subcuenta</span><select id="cf-sub"><option value="">— Sin vincular —</option>${subs.map(x=>`<option value="${esc(x.id)}" ${x.id===c.sub?'selected':''}>${esc(x.nombre)}</option>`).join('')}</select></label>
+  <div class="btnrow"><button class="btn sec sm" data-cfgsub="${esc(c.id)}">Vincular</button><button class="btn sec sm" data-cfgnew="${esc(c.id)}">Crear su subcuenta en el CRM</button>${c.sub?`<button class="btn sm" data-cfgsync="${esc(c.id)}">Sincronizar ahora</button><a class="btn sec sm" href="/crm" target="_blank" rel="noopener">Abrir el CRM ↗</a>`:''}</div>`}</section>
+ <section class="td-card"><small>Conexiones MCP de ${esc(c.name)}</small></section>${conexHTML(c)}`}
+function cfgAct(d){
+ if(d.cfgsave){const c=CBY[d.cfgsave];if(!c)return true;const g=id=>($(id)||{}).value||'';c.name=g('cf-n').trim()||c.name;c.sector=g('cf-s').trim();c.email=g('cf-e').trim();c.tel=g('cf-t').trim();c.web=g('cf-w').trim();
+  cliSave(c).then(()=>c.sub?cfgPost({accion:'sincronizar',cli:c.id}):null).then(()=>{toast(c.sub?'Guardado y copiado a su CRM':'Guardado');openPanel('config',c.id);render()}).catch(e=>toast(e.message));return true}
+ if(d.cfgsub){const c=CBY[d.cfgsub],sub=($('cf-sub')||{}).value||'';cfgPost({accion:'vincular',cli:c.id,sub}).then(()=>{c.sub=sub;toast(sub?'Vinculado y sincronizado con su CRM':'Desvinculado');openPanel('config',c.id)}).catch(e=>toast(e.message));return true}
+ if(d.cfgnew){const c=CBY[d.cfgnew];cliSave(c).then(()=>cfgPost({accion:'crear-sub',cli:c.id,nombre:c.name,sector:c.sector||'',email:c.email||''})).then(j=>{c.sub=j.sub;S.subs=null;toast('Subcuenta creada en el CRM y sincronizada');openPanel('config',c.id)}).catch(e=>toast(e.message));return true}
+ if(d.cfgsync){const c=CBY[d.cfgsync];cfgPost({accion:'sincronizar',cli:c.id}).then(j=>toast(j.ok?'Sincronizado con su CRM':'No se ha podido sincronizar')).catch(e=>toast(e.message));return true}
+ return false}
 /* ---------- Claude: reuniones y tareas programadas ---------- */
 function vConector(){const cn=S.cn;
  return `<section class="panel"><div class="ph"><h2>Conector de <span class="m">Claude</span></h2><span class="note">${!cn?'Comprobando…':cn.listo?'Listo':'Sin configurar'}</span></div>

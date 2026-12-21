@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
 import { getTeamUser } from "@/lib/auth";
 import { borrarCon, guardarCon, leerCon, llamarHerramienta, probar, type Con } from "@/lib/mcp-remoto";
+import { sincronizarCliente } from "@/lib/sync-crm";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -42,13 +43,14 @@ export async function POST(req: Request) {
     if (auth === "token" && !c.valor) return NextResponse.json({ error: "Falta la clave." }, { status: 400 });
     await guardarCon(acc, c);
     const r = await probar(acc, c);
+    await sincronizarCliente(acc, c.cli).catch(() => null);
     return NextResponse.json({ id, ...r });
   }
 
   const c = b.id && ID.test(b.id) ? await leerCon(acc, b.id) : null;
   if (!c) return NextResponse.json({ error: "Conexión no encontrada." }, { status: 404 });
-  if (accion === "probar") return NextResponse.json({ id: c.id, ...(await probar(acc, c)) });
-  if (accion === "borrar") { await borrarCon(acc, c.id); return NextResponse.json({ ok: true }); }
+  if (accion === "probar") { const r = await probar(acc, c); await sincronizarCliente(acc, c.cli).catch(() => null); return NextResponse.json({ id: c.id, ...r }); }
+  if (accion === "borrar") { await borrarCon(acc, c.id); await sincronizarCliente(acc, c.cli).catch(() => null); return NextResponse.json({ ok: true }); }
   if (accion === "herramienta") {
     const t = (c.tools || []).find((x) => x.name === b.tool);
     if (!t) return NextResponse.json({ error: "Herramienta no encontrada." }, { status: 400 });

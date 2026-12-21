@@ -1,0 +1,60 @@
+import { sql } from "./db";
+import { uid } from "./account";
+import { setDoc } from "./records";
+import { conexionesDe } from "./mcp-remoto";
+
+/* Sincroniza lo que se configura de un cliente en la Oficina con su subcuenta del CRM:
+   datos (nombre, sector, email) y conexiones MCP (Meta y Google aparecen en Integraciones del CRM;
+   el resto queda en la lista «mcp» de la subcuenta). */
+
+type Doc = Record<string, any>;
+const get = async (acc: string, col: string, id: string) =>
+  ((await sql`SELECT data FROM crm_records WHERE account_id = ${acc} AND collection = ${col} AND id = ${id}`) as Array<{ data: Doc }>)[0]?.data || null;
+
+export async function subcuentas(acc: string) {
+  const r = (await sql`SELECT data FROM crm_records WHERE account_id = ${acc} AND collection = 'subcuentas' ORDER BY id`) as Array<{ data: Doc }>;
+  return r.map((x) => ({ id: x.data.id, nombre: x.data.nombre, interna: !!x.data.interna }));
+}
+
+export async function crearSubcuenta(acc: string, d: { nombre: string; sector?: string; email?: string }) {
+  const id = uid("s");
+  await setDoc(acc, "subcuentas", id, {
+    nombre: d.nombre, sector: d.sector || "", email: d.email || "", interna: false, creada: new Date().toISOString(),
+    etapas: ["Nuevo", "Contactado", "Cita", "Propuesta", "Ganado", "Perdido"],
+  });
+  return id;
+}
+
+const plataforma = (n: string, url: string) => {
+  const x = (n + " " + url).toLowerCase();
+  return /facebook|meta|instagram/.test(x) ? "meta" : /google ads|googleads|adwords/.test(x) ? "google" : "";
+};
+
+export async function sincronizarCliente(acc: string, cli: string): Promise<{ ok: boolean; sub?: string; motivo?: string }> {
+  const c = await get(acc, "of_clientes", cli);
+  const sub = c?.sub ? String(c.sub) : "";
+  if (!sub) return { ok: false, motivo: "sin_subcuenta" };
+  const s = await get(acc, "subcuentas", sub);
+  if (!s) return { ok: false, motivo: "subcuenta_no_existe" };
+  // Datos del cliente → subcuenta
+  const base = (c.base || {}) as Doc;
+  const nombre = c.name || base.name || s.nombre;
+  await setDoc(acc, "subcuentas", sub, { ...s, nombre, sector: c.sector || s.sector || "", email: c.email || s.email || "", telefono: c.tel || s.telefono || "", web: c.web || s.web || "", clienteOficina: cli });
+  // Conexiones MCP → integraciones de la subcuenta
+  const cons = await conexionesDe(acc, cli);
+  const ig = (await get(acc, "integraciones", sub)) || { sub };
+  const lista: Doc[] = [];
+  for (const k of ["meta", "google"]) if (ig[k]?.mcp?.oficina) { ig[k] = { ...ig[k] }; delete ig[k].mcp; }
+  for (const x of cons) {
+    const meta = (await get(acc, "of_conexiones", x.id)) || {};
+    const st = String(meta.st || "");
+    const item = { nombre: x.n, url: x.url, herramientas: (x.tools || []).length, estado: st === "ok" ? "conectado" : st === "auth" ? "falta autorizar" : "con error", oficina: x.id };
+    lista.push(item);
+    const k = plataforma(x.n, x.url);
+    if (k) ig[k] = { ...(ig[k] || {}), estado: st === "ok" ? "conectada" : ig[k]?.estado || "desconectada", cuentaNombre: ig[k]?.cuentaNombre || nombre, mcp: item, ultimaSync: new Date().toISOString() };
+  }
+  ig.mcp = lista;
+  ig.sub = sub;
+  await setDoc(acc, "integraciones", sub, ig);
+  return { ok: true, sub };
+}
