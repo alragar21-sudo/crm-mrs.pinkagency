@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { randomBytes } from "node:crypto";
 import { getTeamUser } from "@/lib/auth";
-import { GMAIL_SCOPE, redirectUri } from "@/lib/gmail";
+import { GMAIL_SCOPE, clienteGmail, redirectUri } from "@/lib/gmail";
 
 export const dynamic = "force-dynamic";
 
@@ -9,11 +9,12 @@ export const dynamic = "force-dynamic";
 export async function GET(req: Request) {
   const user = await getTeamUser();
   if (!user) return NextResponse.redirect(new URL("/login?next=/api/google/gmail/connect", req.url));
-  if (!process.env.GOOGLE_OAUTH_CLIENT_ID) return new NextResponse("Falta GOOGLE_OAUTH_CLIENT_ID en Vercel.", { status: 500 });
+  const cli = await clienteGmail(user.account_id);
+  if (!cli) return NextResponse.redirect(new URL("/oficina#ajustes", req.url));
   const state = randomBytes(16).toString("hex");
   const u = new URL("https://accounts.google.com/o/oauth2/v2/auth");
   u.search = new URLSearchParams({
-    client_id: process.env.GOOGLE_OAUTH_CLIENT_ID,
+    client_id: cli.id,
     redirect_uri: redirectUri(req),
     response_type: "code",
     scope: GMAIL_SCOPE,

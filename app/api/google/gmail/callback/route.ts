@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getTeamUser } from "@/lib/auth";
-import { guardarGmail, redirectUri } from "@/lib/gmail";
+import { clienteGmail, guardarGmail, redirectUri } from "@/lib/gmail";
 
 export const dynamic = "force-dynamic";
 
@@ -13,16 +13,18 @@ export async function GET(req: Request) {
   const cookie = req.headers.get("cookie") || "";
   const esperado = /(?:^|;\s*)gmail_oauth_state=([a-f0-9]+)/.exec(cookie)?.[1];
   if (!code || !state || state !== esperado) return new NextResponse("No se ha podido conectar Gmail (permiso cancelado o caducado). Vuelve a intentarlo.", { status: 400 });
+  const cli = await clienteGmail(user.account_id);
+  if (!cli) return NextResponse.redirect(new URL("/oficina#ajustes", req.url));
   const r = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
-      code, client_id: process.env.GOOGLE_OAUTH_CLIENT_ID!, client_secret: process.env.GOOGLE_OAUTH_CLIENT_SECRET!,
+      code, client_id: cli.id, client_secret: cli.secret,
       redirect_uri: redirectUri(req), grant_type: "authorization_code",
     }),
   });
   const j = await r.json();
-  if (!r.ok || !j.refresh_token) return new NextResponse("Google no ha devuelto el permiso de envío. Vuelve a intentarlo desde /api/google/gmail/connect.", { status: 400 });
+  if (!r.ok || !j.refresh_token) return new NextResponse("Google no ha devuelto el permiso de envío. Vuelve a la Oficina → Ajustes → Gmail e inténtalo otra vez.", { status: 400, headers: { "Content-Type": "text/plain; charset=utf-8" } });
   let email = "";
   try {
     const me = await fetch("https://www.googleapis.com/oauth2/v2/userinfo", { headers: { Authorization: `Bearer ${j.access_token}` } }).then((x) => x.json());

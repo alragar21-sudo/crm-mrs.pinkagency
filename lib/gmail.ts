@@ -1,12 +1,30 @@
 import { sql } from "./db";
 
 /* Enviar emails desde el Gmail de la agencia (Gmail API, permiso gmail.send).
-   Usa el mismo cliente OAuth de Google que el panel de SEO (GOOGLE_OAUTH_CLIENT_ID/SECRET).
+   Usa un cliente OAuth de Google de tipo «Aplicación web» (el del panel de SEO es de escritorio y no sirve):
+   se guarda desde Oficina → Ajustes → Gmail (colección privada «secretos», id «gmail_cliente»)
+   o con GMAIL_OAUTH_CLIENT_ID / GMAIL_OAUTH_CLIENT_SECRET en Vercel.
    El permiso se da una vez en /api/google/gmail/connect; el token de refresco se guarda en
    crm_records (colección privada «secretos», que no sale por ninguna API). */
 
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 export const GMAIL_SCOPE = "https://www.googleapis.com/auth/gmail.send https://www.googleapis.com/auth/userinfo.email";
+
+export async function clienteGmail(accountId: string): Promise<{ id: string; secret: string } | null> {
+  const rows = (await sql`SELECT data FROM crm_records WHERE account_id = ${accountId} AND collection = 'secretos' AND id = 'gmail_cliente'`) as Array<{ data: { client_id?: string; client_secret?: string } }>;
+  const d = rows[0]?.data;
+  if (d?.client_id && d?.client_secret) return { id: d.client_id, secret: d.client_secret };
+  if (process.env.GMAIL_OAUTH_CLIENT_ID && process.env.GMAIL_OAUTH_CLIENT_SECRET) return { id: process.env.GMAIL_OAUTH_CLIENT_ID, secret: process.env.GMAIL_OAUTH_CLIENT_SECRET };
+  return null;
+}
+
+export async function guardarClienteGmail(accountId: string, client_id: string, client_secret: string) {
+  await sql`
+    INSERT INTO crm_records (account_id, collection, id, data, updated_at)
+    VALUES (${accountId}, 'secretos', 'gmail_cliente', ${JSON.stringify({ client_id, client_secret })}::jsonb, now())
+    ON CONFLICT (account_id, collection, id) DO UPDATE SET data = EXCLUDED.data, updated_at = now()
+  `;
+}
 
 export function redirectUri(req: Request): string {
   const u = new URL(req.url);
@@ -21,22 +39,25 @@ export async function guardarGmail(accountId: string, data: { refresh_token: str
   `;
 }
 
-export async function estadoGmail(accountId: string): Promise<{ conectado: boolean; email?: string }> {
+export async function estadoGmail(accountId: string): Promise<{ conectado: boolean; email?: string; cliente: boolean }> {
+  const cliente = !!(await clienteGmail(accountId));
   const rows = (await sql`SELECT data FROM crm_records WHERE account_id = ${accountId} AND collection = 'secretos' AND id = 'gmail'`) as Array<{ data: { refresh_token?: string; email?: string } }>;
   const d = rows[0]?.data;
-  return d?.refresh_token ? { conectado: true, email: d.email } : { conectado: false };
+  return d?.refresh_token ? { conectado: true, email: d.email, cliente } : { conectado: false, cliente };
 }
 
 async function accessToken(accountId: string): Promise<{ token: string; email: string }> {
   const rows = (await sql`SELECT data FROM crm_records WHERE account_id = ${accountId} AND collection = 'secretos' AND id = 'gmail'`) as Array<{ data: { refresh_token?: string; email?: string } }>;
   const d = rows[0]?.data;
-  if (!d?.refresh_token) throw Object.assign(new Error("Gmail no está conectado. Entra en /api/google/gmail/connect para conectarlo."), { code: "server_not_connected" });
+  if (!d?.refresh_token) throw Object.assign(new Error("Gmail no está conectado: Oficina → Ajustes → Gmail."), { code: "server_not_connected" });
+  const cli = await clienteGmail(accountId);
+  if (!cli) throw Object.assign(new Error("Falta el cliente de Google para Gmail: Oficina → Ajustes → Gmail."), { code: "server_not_connected" });
   const res = await fetch(TOKEN_URL, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
-      client_id: process.env.GOOGLE_OAUTH_CLIENT_ID!,
-      client_secret: process.env.GOOGLE_OAUTH_CLIENT_SECRET!,
+      client_id: cli.id,
+      client_secret: cli.secret,
       refresh_token: d.refresh_token,
       grant_type: "refresh_token",
     }),
