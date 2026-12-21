@@ -16,7 +16,7 @@ export async function leerDrive(acc: string, fileId: string): Promise<ArchivoDri
   const H = { Authorization: `Bearer ${token}` };
   const g = async (u: string) => {
     const r = await fetch(u, { headers: H, cache: "no-store" });
-    if (r.status === 403 || r.status === 401) throw Object.assign(new Error("Falta permiso para leer Drive: vuelve a conectar Google en Ajustes."), { code: "sin_permiso" });
+    if (r.status === 403 || r.status === 401) { const t = (await r.text()).slice(0, 200); throw Object.assign(new Error("Google no deja leer Drive (" + r.status + "): " + t), { code: "sin_permiso" }); }
     if (r.status === 404) throw new Error("No encuentro ese archivo en el Drive de la agencia (¿está compartido con info@mrspinkagency.com?).");
     if (!r.ok) throw new Error(`Drive respondió ${r.status}.`);
     return r;
