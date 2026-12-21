@@ -50,13 +50,12 @@ export async function sincronizarCliente(acc: string, cli: string): Promise<{ ok
   for (const x of cons) {
     const meta = (await get(acc, "of_conexiones", x.id)) || {};
     const st = String(meta.st || "");
-    const item = { nombre: x.n, url: x.url, herramientas: (x.tools || []).length, estado: st === "ok" ? "conectado" : st === "auth" ? "falta autorizar" : "con error", oficina: x.id };
+    const item = { nombre: x.n, url: x.url, herramientas: (x.tools || []).length, estado: st === "ok" ? "conectada" : st === "auth" ? "pendiente" : "error", oficina: x.id };
     lista.push(item);
     const k = plataforma(x.n, x.url);
     if (k) {
       const cuenta = k === "meta" && st === "ok" ? await cuentaMeta(acc, x, nombre).catch(() => null) : null;
-      ig[k] = { ...(ig[k] || {}), estado: st === "ok" ? "conectada" : ig[k]?.estado || "desconectada", metodo: ig[k]?.metodo || "mcp",
-        cuentaNombre: cuenta?.nombre || ig[k]?.cuentaNombre || nombre, cuentaId: cuenta?.id || ig[k]?.cuentaId || "", mcp: item, ultimaSync: new Date().toISOString() };
+      ig[k] = { ...(ig[k] || {}), estado: st === "ok" ? "conectada" : ig[k]?.estado || "desconectada", cuentaNombre: cuenta?.nombre || ig[k]?.cuentaNombre || nombre, cuentaId: cuenta?.id || ig[k]?.cuentaId || "", mcp: item, ultimaSync: new Date().toISOString() };
     }
   }
   ig.mcp = lista;
@@ -68,7 +67,7 @@ export async function sincronizarCliente(acc: string, cli: string): Promise<{ ok
 /* La cuenta publicitaria de Meta que encaja con el nombre de la subcuenta (o la primera activa). Solo lectura. */
 async function cuentaMeta(acc: string, con: Parameters<typeof llamarHerramienta>[1], nombre: string): Promise<{ id: string; nombre: string } | null> {
   const t = await llamarHerramienta(acc, con, "ads_get_ad_accounts", {});
-  const ids = [...t.matchAll(/act_\d+/g)].map((m) => m[0]);
+  const ids = [...new Set([...t.matchAll(/(?:act_|"(?:account_)?id"\s*:\s*"?)(\d{6,})/g)].map((m) => "act_" + m[1]))];
   if (!ids.length) return null;
   let lista: Array<{ id: string; nombre: string }> = [];
   try {
