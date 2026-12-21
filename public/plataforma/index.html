@@ -728,10 +728,10 @@ function portal(accion,data){return fetch('/api/plataforma/portal',{method:'POST
 function render(){const v=$('view');const P=S.mode==='portal';document.body.classList.toggle('portal',P);
  $('m-ag').setAttribute('aria-current',P?'false':'page');$('m-cl').setAttribute('aria-current',P?'page':'false');$('agside').hidden=P;$('pside').hidden=!P||CLI();$('m-ag').parentNode.style.display=CLI()?'none':'';document.querySelector('.wm small').textContent=CLI()?'Portal del cliente':'Panel de agentes';$('wm-of').style.display=CLI()?'none':'';
  const AN=[['tablero','Hoy','hoy',T.filter(needs).length],['informes','Informes','inf'],['facturacion','Facturación','fact',Object.values(BILL).filter(b=>b.hist[0][2]==='fallida').length],['accesos','Accesos','acc'],['mails','Mails','mail'],['avisos','Notificaciones','bell',AV.filter(a=>!a.r).length]];
- $('nav').innerHTML=P?PNAV.filter(p=>!(CLI()&&p[0]==='crm')).map(p=>`<a href="#p-${p[0]}" aria-current="${S.view===p[0]?'page':'false'}">${ico(p[2])}${p[1]}</a>`).join(''):AN.map(p=>`<a href="#${p[0]}" aria-current="${S.view===p[0]?'page':'false'}">${ico(p[2])}${p[1]}${p[3]?`<span class="bd">${p[3]}</span>`:''}</a>`).join('')+`<a href="#crm" aria-current="${S.view==='crm'?'page':'false'}">${ico('crm')}CRM</a>`;
+ $('nav').innerHTML=P?PNAV.filter(p=>!(CLI()&&(p[0]==='crm'||(CBY[S.pcli]&&(CBY[S.pcli].ocultar||[]).includes(p[0]))))).map(p=>`<a href="#p-${p[0]}" aria-current="${S.view===p[0]?'page':'false'}">${ico(p[2])}${p[1]}</a>`).join(''):AN.map(p=>`<a href="#${p[0]}" aria-current="${S.view===p[0]?'page':'false'}">${ico(p[2])}${p[1]}${p[3]?`<span class="bd">${p[3]}</span>`:''}</a>`).join('')+`<a href="#crm" aria-current="${S.view==='crm'?'page':'false'}">${ico('crm')}CRM</a>`;
  $('pcli').innerHTML=C.map(c=>`<option value="${c.id}" ${c.id===S.pcli?'selected':''}>${esc(c.name)}</option>`).join('');
  $('whome').innerHTML=(CLI()?`${esc(ME.email)}<br>Portal de ${esc(CBY[S.pcli].name)}`:P?`<span class="pulse"></span>Así ve el portal ${esc(CBY[S.pcli].name)}.<br>Solo ve lo suyo y nada interno.`:`<span class="pulse"></span>${esc(ME.email)}<br>Repasan cada cliente a las 8:00. Funcionan con Claude.`)+'<br><a href="#" id="logout" style="color:#EEABC5">Cerrar sesión</a>';
- if(P){const c=CBY[S.pcli];v.innerHTML={inicio:pInicio,tareas:pTareas,evolucion:pEvol,estrategia:pEstr,minutas:pMin,entregables:pDocs,reuniones:pReun,pagos:pPagos,accesos:pAcc,crm:pCrm}[S.view](c);if(S.view==='evolucion'){drawChart();loadKpis(c)}if(S.view==='pagos')loadPagos(c);return}
+ if(P){const c=CBY[S.pcli];v.innerHTML=(CLI()?'':`<div style="display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#F6DCE6;color:#530F0E;border-radius:14px;padding:10px 14px;margin-bottom:14px;font-size:14px"><span>Así lo ve <b>${esc(c.name)}</b>${(c.ocultar||[]).length?' · ocultas para el cliente: '+(c.ocultar||[]).map(k=>(PNAV.find(p=>p[0]===k)||[k,k])[1]).join(', '):''}</span><button class="btn" data-pedit="1" style="background:#530F0E;color:#F6F5EC;border:0;border-radius:999px;padding:8px 16px;font:inherit;font-weight:600;cursor:pointer">✎ Editar el panel</button></div>`)+{inicio:pInicio,tareas:pTareas,evolucion:pEvol,estrategia:pEstr,minutas:pMin,entregables:pDocs,reuniones:pReun,pagos:pPagos,accesos:pAcc,crm:pCrm}[S.view](c);if(S.view==='evolucion'){drawChart();loadKpis(c)}if(S.view==='pagos')loadPagos(c);return}
  $('team').innerHTML=AREAS.map(a=>{const n=T.filter(t=>t.a===a&&t.s==='curso').length;return `<div class="tm">${agav(a,'md')}<span><b>${ag(a)[0]}</b> · ${esc(a)}</span>${n?'<i>trabajando</i>':''}</div>`}).join('');
  $('clist').innerHTML=C.map(c=>{const n=T.filter(t=>t.c===c.id&&needs(t)).length;return `<a href="#c-${c.id}" aria-current="${S.view==='cliente'&&S.cli===c.id?'page':'false'}"><span class="av sm" style="background:${c.bg};color:${c.fg}">${esc(c.short)}</span>${esc(c.name)}${n?`<span class="n">${n}</span>`:''}</a>`}).join('');
  v.innerHTML=S.view==='tablero'?vTablero():S.view==='cliente'?vCliente():S.view==='facturacion'?vFact():S.view==='accesos'?vAccAg():S.view==='mails'?vMails():S.view==='avisos'?vAvisos():S.view==='crm'?crmFrame('CRM de la agencia · demo'):vInformes();
@@ -854,7 +854,7 @@ function pCrm(c){return crmFrame('',CRMURL+'?sub=s-'+c.id+'&cliente=1','#p-inici
 
 function route(){const h=location.hash.slice(1);close();
  S.mode=CLI()||h.startsWith('p-')?'portal':'agencia';
- if(S.mode==='portal'){S.view=PNAV.some(p=>p[0]===h.slice(2)&&!(CLI()&&p[0]==='crm'))?h.slice(2):'inicio';if(!CBY[S.pcli])S.pcli=C[0].id}
+ if(S.mode==='portal'){S.view=PNAV.some(p=>p[0]===h.slice(2)&&!(CLI()&&(p[0]==='crm'||((CBY[S.pcli]||{}).ocultar||[]).includes(p[0]))))?h.slice(2):'inicio';if(!CBY[S.pcli])S.pcli=C[0].id}
  else if(h.startsWith('c-')&&CBY[h.slice(2)]){S.view='cliente';if(S.cli!==h.slice(2))S.day='todos';S.cli=h.slice(2)}
  else S.view=['informes','facturacion','accesos','mails','avisos','crm'].includes(h)?h:'tablero';render();window.scrollTo(0,0)}
 window.addEventListener('hashchange',route);
@@ -884,10 +884,57 @@ function act(b){const d=b.dataset;
  if(d.pn){openPanel(d.pn,d.cid||S.cli);return true}
  return false}
 document.getElementById('dr').addEventListener('click',e=>{const b=e.target.closest('[data-x],[data-ok],[data-no],[data-done],[data-run],[data-send],[data-ck],[data-t],[data-rev],[data-rsend],[data-rch],[data-rok],[data-wait],[data-new1],[data-pn]');if(b){if(b.tagName==='A')e.preventDefault();act(b)}});
+
+/* ---------- Editar el panel del cliente (solo equipo) ---------- */
+function pEdit(c){if(!c||CLI())return;const old=$('pe');if(old)old.remove();
+ const MESC=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
+ const dIso=a=>Array.isArray(a)&&a.length>=3?`${a[0]}-${String(a[1]+1).padStart(2,'0')}-${String(a[2]).padStart(2,'0')}`:'';
+ const ts=T.filter(t=>t.c===c.id).sort((a,b)=>(b.d||0)-(a.d||0));
+ const inp='width:100%;box-sizing:border-box;border:1px solid #30150E33;border-radius:10px;padding:8px 10px;font:inherit;background:#fff;color:#30150E';
+ const row=(cells,del)=>`<div class="pe-row" style="display:grid;grid-template-columns:${cells.map(x=>x[1]).join(' ')} auto;gap:6px;align-items:start;margin:6px 0">${cells.map(x=>x[0]).join('')}<button type="button" data-pe-del="1" title="Quitar" style="border:0;background:#30150E14;border-radius:8px;padding:8px 10px;cursor:pointer">✕</button></div>`;
+ const hito=h=>row([[`<input data-k="t" value="${esc(h[0]||'')}" placeholder="Hito" style="${inp}">`,'2fr'],[`<input data-k="f" type="date" value="${dIso(h[2])}" style="${inp}">`,'150px'],[`<input data-k="x" value="${esc(h[3]||'')}" placeholder="Qué incluye" style="${inp}">`,'3fr']]);
+ const acc=g=>row([[`<input data-k="n" value="${esc(g[1]||'')}" placeholder="Plataforma" style="${inp}"><input type="hidden" data-k="id" value="${esc(g[0]||'')}">`,'1.4fr'],[`<input data-k="x" value="${esc(g[2]||'')}" placeholder="Para qué" style="${inp}">`,'2fr'],[`<select data-k="s" style="${inp}">${[['por','Falta darnos acceso'],['ok','Ya tenemos acceso'],['err','Hay un problema']].map(o=>`<option value="${o[0]}" ${g[3]===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select>`,'170px'],[`<input data-k="nota" value="${esc(g[4]||'')}" placeholder="Nota" style="${inp}">`,'1.4fr']]);
+ const tarea=t=>`<div class="pe-t" data-id="${esc(t.id)}" style="display:grid;grid-template-columns:3fr 150px 170px auto;gap:6px;margin:6px 0"><input data-k="t" value="${esc(t.t||'')}" style="${inp}"><input data-k="d" type="date" value="${t.d?isoD(t.d):''}" style="${inp}"><select data-k="s" style="${inp}">${Object.entries(PST2).map(([k,l])=>`<option value="${k}" ${t.s===k?'selected':''}>${l}</option>`).join('')}</select><label style="display:flex;gap:4px;align-items:center;font-size:13px;white-space:nowrap"><input type="checkbox" data-k="borrar"> Borrar</label></div>`;
+ const sec=(t,b,add)=>`<section style="background:#F6F5EC;border-radius:16px;padding:14px 16px;margin:12px 0"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:16px">${t}</b>${add?`<button type="button" data-pe-add="${add}" style="border:0;background:#530F0E;color:#F6F5EC;border-radius:999px;padding:6px 12px;cursor:pointer;font:inherit;font-size:13px">+ Añadir</button>`:''}</div><div data-list="${add||''}">${b}</div></section>`;
+ const oc=c.ocultar||[];
+ const el=document.createElement('div');el.id='pe';el.setAttribute('role','dialog');el.setAttribute('aria-label','Editar el panel de '+c.name);
+ el.style.cssText='position:fixed;inset:0;z-index:9999;background:#30150E66;display:flex;justify-content:flex-end';
+ el.innerHTML=`<div style="width:min(980px,100%);height:100%;overflow:auto;background:#fff;color:#30150E;padding:22px 24px 90px;box-sizing:border-box;font-family:inherit">
+  <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0;font-size:24px">Editar el panel de ${esc(c.name)}</h2><button type="button" data-pe-close="1" style="border:0;background:none;font-size:26px;cursor:pointer" aria-label="Cerrar">×</button></div>
+  <p style="margin:6px 0 0;opacity:.75;font-size:14px">Lo que cambies aquí es lo que ve el cliente al entrar. Se guarda al pulsar «Guardar».</p>
+  ${sec('Mensaje de inicio',`<textarea data-f="f1" rows="3" style="${inp}">${esc(c.f1||'')}</textarea><label style="display:block;margin-top:8px;font-size:13px">Próxima reunión<input data-f="meet" value="${esc(c.meet||'')}" placeholder="Por ejemplo: jueves 8 de enero, 10:00" style="${inp};margin-top:4px"></label>`)}
+  ${sec('Lo que necesitamos de vosotros <small style="font-weight:400;opacity:.7">(una línea por cosa)</small>',`<textarea data-f="need" rows="5" style="${inp}">${esc((c.need||[]).join('\n'))}</textarea>`)}
+  ${sec('Hitos',(c.obj||[]).map(hito).join(''),'hito')}
+  ${sec('Accesos',(c.integ||[]).map(acc).join(''),'acc')}
+  ${sec('Servicios contratados <small style="font-weight:400;opacity:.7">(separados por comas)</small>',`<input data-f="serv" value="${esc((c.serv||[]).join(', '))}" style="${inp}">`)}
+  ${sec('Secciones que ve el cliente',`<div style="display:flex;flex-wrap:wrap;gap:8px 18px">${PNAV.filter(p=>p[0]!=='inicio'&&p[0]!=='crm').map(p=>`<label style="display:flex;gap:6px;align-items:center"><input type="checkbox" data-vis="${p[0]}" ${oc.includes(p[0])?'':'checked'}> ${p[1]}</label>`).join('')}</div>`)}
+  ${sec('Tareas que ve el cliente',ts.length?ts.map(tarea).join(''):'<p style="opacity:.7">No hay tareas.</p>')}
+  <div style="position:sticky;bottom:-90px;background:#fff;padding:14px 0;display:flex;gap:10px;justify-content:flex-end"><button type="button" data-pe-close="1" style="border:1px solid #30150E33;background:#fff;border-radius:999px;padding:10px 18px;font:inherit;cursor:pointer">Cancelar</button><button type="button" data-pe-save="1" style="border:0;background:#530F0E;color:#F6F5EC;border-radius:999px;padding:10px 22px;font:inherit;font-weight:600;cursor:pointer">Guardar</button></div></div>`;
+ document.body.appendChild(el);
+ el.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b){if(e.target===el)el.remove();return}const d=b.dataset;
+  if(d.peClose){el.remove();return}
+  if(d.peDel){b.closest('.pe-row').remove();return}
+  if(d.peAdd){const L=el.querySelector(`[data-list="${d.peAdd}"]`);L.insertAdjacentHTML('beforeend',d.peAdd==='hito'?hito(['','',null,'',null]):acc(['','','','por','']));return}
+  if(d.peSave){b.disabled=true;b.textContent='Guardando…';
+   try{const F=k=>el.querySelector(`[data-f="${k}"]`).value;
+    c.f1=F('f1').trim();c.meet=F('meet').trim()||null;c.need=F('need').split('\n').map(x=>x.trim()).filter(Boolean);
+    c.serv=F('serv').split(',').map(x=>x.trim()).filter(Boolean);
+    c.obj=[...el.querySelectorAll('[data-list="hito"] .pe-row')].map(r=>{const g=k=>r.querySelector(`[data-k="${k}"]`).value.trim(),f=g('f');let arr=null,txt='';if(f){const [y,m,dd]=f.split('-').map(Number);arr=[y,m-1,dd];txt=dd+' '+MESC[m-1]+' '+y}return [g('t'),txt,arr,g('x'),null]}).filter(h=>h[0]);
+    c.integ=[...el.querySelectorAll('[data-list="acc"] .pe-row')].map(r=>{const g=k=>r.querySelector(`[data-k="${k}"]`).value.trim();const n=g('n');return [g('id')||n.replace(/[^A-Za-z0-9]/g,'').slice(0,6).toUpperCase()||'X',n,g('x'),g('s'),g('nota')]}).filter(g=>g[1]);
+    c.ocultar=[...el.querySelectorAll('[data-vis]')].filter(x=>!x.checked).map(x=>x.dataset.vis);
+    const r=await saveC(c);if(r&&r.ok===false)throw 0;
+    for(const row of el.querySelectorAll('.pe-t')){const t=T.find(x=>x.id===row.dataset.id);if(!t)continue;const g=k=>row.querySelector(`[data-k="${k}"]`);
+     if(g('borrar').checked){await fetch('/api/plataforma/ptareas/'+encodeURIComponent(t.id),{method:'DELETE'});continue}
+     const nt=g('t').value.trim(),nd=g('d').value,ns=g('s').value;
+     if(nt!==t.t||ns!==t.s||(nd&&nd!==isoD(t.d))){t.t=nt||t.t;t.s=ns;if(nd)t.d=parseD(nd);await saveT(t)}}
+    el.remove();toast('Panel guardado');await refresh()}
+   catch(err){b.disabled=false;b.textContent='Guardar';toast('No se ha podido guardar. Prueba otra vez.')}}});
+}
 const V=$('view');
 V.addEventListener('click',e=>{const b=e.target.closest('button,a,.tk2');if(!b)return;const d=b.dataset;
  if(b.tagName==='BUTTON'&&b.closest('.tk2')&&!d.t){e.stopPropagation();act(b);return}
  if(act(b))return;
+ if(d.pedit){pEdit(CBY[S.pcli]);return}
  if(d.proto){toast(d.proto+' (en el prototipo no pasa nada)');return}
  if(d.tpl){S.tpl=+d.tpl;render();return}
  if(b.id==='msend'){const c=CBY[$('mto').value];MAILS.unshift([new Date(TODAY),c.id,TPL[S.tpl][1],$('msub').value,'Enviado']);toast('Mail enviado a '+c.name+' (en el prototipo no sale)');render();return}
