@@ -838,7 +838,7 @@ V.addEventListener('click',e=>{const b=e.target.closest('button,a,.tk2');if(!b)r
  else if(d.latefix){const list=(S.view==='cliente'?T.filter(t=>t.c===S.cli):T).filter(late);list.forEach(t=>{t.d=new Date(TODAY);t.reg.push(['Aceptada la propuesta de Claude: pasa a hoy','ahora'])});toast(list.length+' retrasadas pasan a hoy con la propuesta de Claude');render()}
  else if(d.shownew){S.day='todos';S.only=false;render();toast('Las nuevas llevan la etiqueta «Nueva · propuesta por Claude»')}
  else if(d.newok){const list=(S.view==='cliente'?T.filter(t=>t.c===S.cli):T).filter(t=>t.nueva);list.forEach(t=>{t.nueva=false;t.reg.push(['Aprobada para el tablero','ahora'])});toast(list.length+' tareas nuevas aprobadas');render()}
- else if(b.id==='plan'){const cid=S.view==='cliente'?S.cli:'nuc';T.push({i:T.length,c:cid,t:cid==='nuc'?'Carrusel de preguntas frecuentes con las 5 objeciones':'Ideas para el objetivo más atrasado',a:cid==='nuc'?'Diseño':'Estrategia',s:'pendiente',d:dd(4),p:0,k:'auto',nueva:true,sum:null,out:'',reg:[['Propuesta por Claude al pulsar + Claude','ahora']]});toast('Claude ha propuesto una tarea nueva');render()}});
+ else if(b.id==='plan'){newTask(S.view==='cliente'?S.cli:'')}});
 V.addEventListener('keydown',e=>{const c=e.target.closest('.tk2');if(c&&e.target===c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openT(+c.dataset.t)}});
 V.addEventListener('change',e=>{if(e.target.id==='rv-cli'){S.rvC=e.target.value;render();return}if(e.target.id==='rcli'){S.rcli=e.target.value;S.crmErr='';render()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
@@ -1475,6 +1475,19 @@ function erpAct(d){
  if(d.pck){S.pck[d.pck]=!S.pck[d.pck];render();return true}
  if(d.acue){const [rid,k]=d.acue.split(':');const r=REU.find(x=>x.id===rid),a=r.ac[+k];a.ti=mkTask(r.c,a.que,a.area,'Sale de la reunión «'+r.t+'»');render();openT(a.ti);return true}
  return false}
+/* ---------- Crear una tarea a mano ---------- */
+function newTask(cid){const hoyIso=iso(dd(3));
+ side('Nueva tarea',`<form id="nt-f" class="td-card" style="display:grid;gap:10px">
+  <label class="ef"><span>Cliente</span><select id="nt-c" required>${C.map(c=>`<option value="${c.id}" ${c.id===(cid||(C[0]||{}).id)?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
+  <label class="ef"><span>Qué hay que hacer</span><input id="nt-t" required maxlength="160" placeholder="Por ejemplo: carrusel con las 5 objeciones de NUC" autocomplete="off"></label>
+  <label class="ef"><span>Quién la hace</span><select id="nt-a">${AREAS.map(a=>`<option value="${esc(a)}">${esc(ag(a)[0])} · ${esc(a)}</option>`).join('')}<option value="__alba">Yo (Alba)</option></select></label>
+  <label class="ef"><span>Para cuándo</span><input id="nt-d" type="date" value="${hoyIso}" required></label>
+  <label class="ef"><span>Detalles (opcional)</span><textarea id="nt-x" class="ld-ta" rows="4" maxlength="3000" placeholder="Contexto, enlaces, lo que tiene que tener en cuenta"></textarea></label>
+  <div class="btnrow"><button class="btn" type="submit">Crear tarea</button></div></form>`,'');
+ const f=$('nt-f');if(!f)return;setTimeout(()=>{const t=$('nt-t');if(t)t.focus()},50);
+ f.addEventListener('submit',e=>{e.preventDefault();const c=$('nt-c').value,tt=$('nt-t').value.trim(),av=$('nt-a').value,dv=$('nt-d').value,x=$('nt-x').value.trim();if(!c||!tt)return;
+  const yo=av==='__alba',ti=mkTask(c,tt,yo?'Estrategia':av,'Creada a mano por Alba');const t=T[ti];t.nueva=false;if(x)t.desc=x;if(dv){const d=pd(dv);if(d&&!isNaN(d))t.d=d}if(yo)t.s='toca';
+  close();tPersist();render();toast('Tarea creada');openT(ti)})}
 function mkTask(cid,tt,area,origen){const a=AREAS.includes(area)?area:'Estrategia',ti=T.length;T.push({i:ti,c:cid,t:tt,a,s:'pendiente',d:dd(2),p:0,k:'apr',nueva:true,sum:null,out:'',reg:[[origen,'ahora']]});return ti}
 async function resumenOlivia(){const sample=await getS();if(!sample){toast('Claude no está disponible en esta vista');return}S.resLoad=1;render();
  const al=alertas().map(x=>'- '+x[1]).join('\n')||'- Ninguna';
