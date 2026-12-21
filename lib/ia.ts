@@ -93,7 +93,8 @@ export async function pedirIA(o: {
     const resp = await cliente.messages.create({
       model: modelo,
       max_tokens: Math.min(o.maxTokens || MAX_TOKENS[nivel], 4000),
-      thinking: { type: "disabled" },
+      // Sin pensar antes de responder: Haiku usa «disabled»; Sonnet 5.5 pide «between_tools».
+      thinking: modelo.includes("haiku") ? { type: "disabled" } : { type: "between_tools" },
       system: [{ type: "text", text: o.system, cache_control: { type: "ephemeral" } }],
       ...(tools ? { tools, tool_choice: ultima ? { type: "none" } : { type: "auto" } } : {}),
       ...(o.schema ? { output_config: { format: { type: "json_schema", schema: o.schema } } } : {}),
