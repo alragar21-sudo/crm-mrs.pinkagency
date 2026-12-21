@@ -3,6 +3,7 @@ import { sql } from "@/lib/db";
 import { setDoc } from "@/lib/records";
 import { DEFAULT_ACCOUNT_ID, uid } from "@/lib/account";
 import { ensureSchema } from "@/lib/schema";
+import { subAgencia } from "@/lib/leads-crm";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,7 @@ const clientIp = (req: Request) =>
    1. Desde un servidor o una herramienta (Zapier, Make, WordPress): POST con ?token=WEBHOOK_SECRET
       o cabecera x-webhook-token, y el campo "sub" con la subcuenta destino.
    2. Desde el navegador en las webs de LEAD_ORIGINS (por ejemplo https://mrspinkagency.com):
-      sin token, y el lead entra siempre en la subcuenta de la agencia (LEAD_SUB, por defecto s-mrspink).
+      sin token, y el lead entra siempre en la subcuenta de la agencia (LEAD_SUB, por defecto s-mrspink-agency; «s-mrspink» se lee como la de la agencia).
       Nunca pongas WEBHOOK_SECRET en el código de una web: lo vería cualquiera.
    Campos: nombre, email, tel, empresa, web, landing, respuestas {pregunta: respuesta}, cita (fecha y hora),
    etiquetas, notas. "website" es un campo trampa para bots: si viene relleno, se ignora el envío. */
@@ -66,7 +67,7 @@ export async function POST(req: Request) {
   }
   if (str(payload.website)) return NextResponse.json({ ok: true }, { headers }); // trampa para bots
 
-  const sub = desdeWeb && !conToken ? process.env.LEAD_SUB || "s-mrspink" : str(payload.sub, 60);
+  const sub = subAgencia(desdeWeb && !conToken ? process.env.LEAD_SUB || "" : str(payload.sub, 60));
   const nombre = str(payload.nombre || payload.name, 120);
   if (!sub) return NextResponse.json({ error: 'Falta "sub" (subcuenta destino).' }, { status: 400, headers });
   if (!nombre) return NextResponse.json({ error: 'Falta "nombre".' }, { status: 400, headers });

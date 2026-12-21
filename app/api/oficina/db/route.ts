@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { getTeamUser } from "@/lib/auth";
+import { leadAlCRM, leadPerdido } from "@/lib/leads-crm";
 
 export const dynamic = "force-dynamic";
 
@@ -38,6 +39,8 @@ export async function POST(req: Request) {
     VALUES (${user.account_id}, ${"of_" + col}, ${id}, ${body}::jsonb, now())
     ON CONFLICT (account_id, collection, id) DO UPDATE SET data = EXCLUDED.data, updated_at = now()
   `;
+  // Cada lead de la Oficina se copia al CRM (subcuenta de la agencia): si falla, el lead queda guardado igual.
+  if (col === "prospectos") await leadAlCRM(user.account_id, id, (b.data || {}) as Record<string, unknown>).catch((e) => console.error("leadAlCRM", e));
   return NextResponse.json({ ok: true });
 }
 
@@ -47,5 +50,6 @@ export async function DELETE(req: Request) {
   const u = new URL(req.url), col = u.searchParams.get("col") || "", id = u.searchParams.get("id") || "";
   if (!COL.test(col) || !ID.test(id)) return NextResponse.json({ error: "Colección o id no válidos." }, { status: 400 });
   await sql`DELETE FROM crm_records WHERE account_id = ${user.account_id} AND collection = ${"of_" + col} AND id = ${id}`;
+  if (col === "prospectos") await leadPerdido(user.account_id, id).catch(() => {});
   return NextResponse.json({ ok: true });
 }

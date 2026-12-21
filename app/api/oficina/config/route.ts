@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getTeamUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
+import { leadAlCRM, SUB_AGENCIA } from "@/lib/leads-crm";
 import { crearSubcuenta, sincronizarCliente, subcuentas } from "@/lib/sync-crm";
 
 export const dynamic = "force-dynamic";
@@ -22,6 +23,15 @@ export async function POST(req: Request) {
   const b = await req.json().catch(() => ({}));
   const cli = String(b.cli || "");
   if (b.accion === "subcuentas") return NextResponse.json({ subcuentas: await subcuentas(acc) });
+  if (b.accion === "leads-crm") {
+    // Pasa al CRM todos los leads de la Oficina y mueve a la subcuenta de la agencia los que entraron con «s-mrspink».
+    await sql`UPDATE crm_records SET data = jsonb_set(data, '{sub}', to_jsonb(${SUB_AGENCIA}::text)), updated_at = now()
+      WHERE account_id = ${acc} AND collection IN ('contactos','oportunidades','citas','tareas') AND data->>'sub' = 's-mrspink'`;
+    const rows = (await sql`SELECT id, data FROM crm_records WHERE account_id = ${acc} AND collection = 'of_prospectos'`) as Array<{ id: string; data: Record<string, unknown> }>;
+    let n = 0;
+    for (const r of rows) if (await leadAlCRM(acc, r.id, r.data).catch(() => "")) n++;
+    return NextResponse.json({ ok: true, leads: n });
+  }
   if (!CLI.test(cli)) return NextResponse.json({ error: "Cliente no válido." }, { status: 400 });
   if (b.accion === "vincular") {
     const sub = String(b.sub || "");
