@@ -56,6 +56,7 @@ export async function POST(req: Request) {
     if (e instanceof LimiteIA) return NextResponse.json({ error: e.message, code: "limit_reached" }, { status: 429 });
     const msg = e instanceof Error ? e.message : String(e);
     console.error("oficina/ia", msg);
+    if (/credit balance/i.test(msg)) return NextResponse.json({ error: "Falta saldo en la cuenta de la API de Claude.", code: "no_credit" }, { status: 402 });
     return NextResponse.json({ error: "No se ha podido hablar con Claude: " + msg.slice(0, 300), code: "upstream_error" }, { status: 502 });
   }
 }
