@@ -99,4 +99,6 @@
 
   var SVC = { db: db, sample: sample, mcp: mcp, downloads: downloads };
   window.claude = { use: function (name) { return Promise.resolve(SVC[name] || null); } };
+  // Algunas partes de la Oficina (leads, presupuestos, cerebros) llaman a «sample» directamente.
+  window.sample = sample;
 })();
