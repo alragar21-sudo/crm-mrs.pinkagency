@@ -32,6 +32,8 @@ export async function POST(req: Request) {
     return NextResponse.json({ text: r.texto, usd: r.usd, modelo: r.modelo });
   } catch (e) {
     if (e instanceof LimiteIA) return NextResponse.json({ error: e.message, code: "limit_reached" }, { status: 429 });
-    return NextResponse.json({ error: "No se ha podido hablar con Claude.", code: "upstream_error" }, { status: 502 });
+    const msg = e instanceof Error ? e.message : String(e);
+    console.error("oficina/ia", msg);
+    return NextResponse.json({ error: "No se ha podido hablar con Claude: " + msg.slice(0, 300), code: "upstream_error" }, { status: 502 });
   }
 }
