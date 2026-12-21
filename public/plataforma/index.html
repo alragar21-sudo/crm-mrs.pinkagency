@@ -722,7 +722,7 @@ function load(j){ME=j.me||ME;C=j.clientes||[];CBY=Object.fromEntries(C.map(c=>[c
  T=(j.tareas||[]).filter(t=>CBY[t.c]).sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0).map((t,i)=>({...t,i,d:parseD(t.d),coms:t.coms||[],reg:t.reg||[],chat:t.chat||[],o:t.o||['p','Tareas del mes']}));
  AV=(j.avisos||[]).filter(a=>CBY[a.c]).sort((a,b)=>String(b.ts||'').localeCompare(String(a.ts||'')));
  REV=Object.fromEntries((j.revisiones||[]).map(r=>[r.id,r]));USERS=j.usuarios||[];
- if(CLI())S.pcli=ME.cliente;else if(!CBY[S.pcli])S.pcli=(C[0]||{}).id;
+ if(CLI())S.pcli=ME.cliente;else{const q=!S.qDone&&new URLSearchParams(location.search).get('c');S.qDone=1;if(q&&CBY[q])S.pcli=q;else if(!CBY[S.pcli])S.pcli=(C[0]||{}).id}
  if(!CBY[S.rcli])S.rcli=(C[0]||{}).id}
 function refresh(){return fetch('/api/plataforma',{cache:'no-store'}).then(r=>{if(r.status===401){relogin();throw 0}if(!r.ok)throw 0;return r.json()}).then(j=>{load(j);render()})}
 /* Acciones del cliente: las valida el servidor y devuelve su estado */
