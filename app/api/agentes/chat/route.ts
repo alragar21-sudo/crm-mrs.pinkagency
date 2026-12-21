@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
-import Anthropic from "@anthropic-ai/sdk";
 import { getTeamUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { uid } from "@/lib/account";
 import { setDoc } from "@/lib/records";
 import { AREAS, ag, af, areaOf, equipoSystemPrompt } from "@/lib/agentes";
+import { pedirIA, LimiteIA } from "@/lib/ia";
 
 export const dynamic = "force-dynamic";
 
@@ -90,14 +90,14 @@ export async function POST(req: Request) {
   const estadoTxt =
     [...agtareas]
       .sort((a, b) => String(b.creado || "").localeCompare(String(a.creado || "")))
-      .slice(0, 8)
-      .map((t) => `- ${t.a} (${t.c}): «${t.t}» — ${t.s}${t.out ? ": " + String(t.out).slice(0, 200) : ""}`)
+      .slice(0, 6)
+      .map((t) => `- ${t.a} (${t.c}): «${t.t}» — ${t.s}${t.out ? ": " + String(t.out).slice(0, 140) : ""}`)
       .join("\n") || "(todavía no han hecho nada)";
 
   const historialTxt = [...historial]
     .sort((a, b) => String(a.en || "").localeCompare(String(b.en || "")))
-    .slice(-14)
-    .map((m) => `${m.de}: ${m.texto}`)
+    .slice(-10)
+    .map((m) => `${m.de}: ${String(m.texto || "").slice(0, 400)}`)
     .join("\n");
 
   const userPrompt = `Clientes (id: nombre): ${clientesTxt}
@@ -110,20 +110,13 @@ ${historialTxt}
 
 Responde al último mensaje de Alba como el equipo, según las reglas que tienes.`;
 
-  const client = new Anthropic();
+  // Chat del equipo con Haiku (el modelo más barato): el texto fijo del equipo va cacheado.
   let out: { respuestas?: Array<{ agente: string; texto: string; tarea: { area: string; cliente: string; titulo: string } | null }> };
   try {
-    const resp = await client.messages.create({
-      model: "claude-sonnet-5",
-      max_tokens: 1500,
-      thinking: { type: "disabled" },
-      system: [{ type: "text", text: equipoSystemPrompt(), cache_control: { type: "ephemeral" } }],
-      output_config: { format: { type: "json_schema", schema: RESPUESTA_SCHEMA } },
-      messages: [{ role: "user", content: userPrompt }],
-    });
-    const textBlock = resp.content.find((b): b is Anthropic.TextBlock => b.type === "text");
-    out = JSON.parse(textBlock?.text || "{}");
+    const r = await pedirIA({ accountId, nivel: "rapido", system: equipoSystemPrompt(), user: userPrompt, maxTokens: 900, schema: RESPUESTA_SCHEMA });
+    out = (r.json as typeof out) || {};
   } catch (e) {
+    if (e instanceof LimiteIA) return NextResponse.json({ error: e.message }, { status: 429 });
     return NextResponse.json({ error: "No se ha podido hablar con Claude: " + (e instanceof Error ? e.message : "error") }, { status: 502 });
   }
 
