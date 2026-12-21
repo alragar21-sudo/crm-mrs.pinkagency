@@ -44,8 +44,8 @@ export default async function CrmPage() {
       <div id="toast" className="toast" hidden></div>
 
       {/* Botón de salir (añadido; no estaba en el prototipo) */}
-      {/* Toda la IA corre en la Oficina (artefacto de claude.ai): el CRM solo enlaza */}
-      <a href={OFICINA_URL} target="_blank" rel="noopener noreferrer" className="mp-agentes">
+      {/* La Oficina (agentes, leads, presupuestos) vive en /oficina, dentro del propio software */}
+      <a href={OFICINA_URL} className="mp-agentes">
         Ir a la Oficina
       </a>
       <a href="/cuenta/seguridad" className="mp-seguridad">
