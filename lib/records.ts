@@ -24,6 +24,7 @@ export const COLS = [
   "agentes",
   "agtareas",
   "memorias",
+  "agchat",
 ] as const;
 
 export type Col = (typeof COLS)[number];
