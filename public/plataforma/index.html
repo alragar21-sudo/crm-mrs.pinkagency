@@ -34,6 +34,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .side{background:var(--gside);color:#F6F5EC;padding:24px 16px;display:flex;flex-direction:column;gap:24px;position:sticky;top:0;height:100vh}
 .wm{font-weight:600;letter-spacing:-.035em;font-size:21px;color:var(--rosa);padding-inline:10px;line-height:1}
 .wm small{display:block;font-size:12px;letter-spacing:0;color:rgba(246,245,236,.64);font-weight:500;margin-top:6px}
+.wm-of{display:inline-flex;align-items:center;gap:4px;margin:2px 10px 0;padding:5px 11px;border-radius:999px;background:rgba(238,171,197,.14);color:var(--rosa);text-decoration:none;font-size:12px;font-weight:600;width:fit-content}
+.wm-of:hover{background:rgba(238,171,197,.24)}
 .nav{display:flex;flex-direction:column;gap:2px}
 .nav a{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;color:#F6F5EC;text-decoration:none;font-weight:500;font-size:14.5px;min-height:44px}
 .nav a:hover{background:#3F0B0A}
@@ -455,6 +457,7 @@ body.portal .wm{color:#8CC7D1}
 <div class="app">
 <aside class="side">
   <div class="wm">mrs. pink<small>Panel de agentes</small></div>
+  <a href="https://claude.ai/artifact/7UsbPG8y6PVkVipTNmbjSw" target="_blank" rel="noopener" id="wm-of" class="wm-of">Ir a la Oficina ↗</a>
   <div class="modesw" role="group" aria-label="Qué lado ver"><a href="#tablero" id="m-ag">Agencia</a><a href="#p-inicio" id="m-cl">Portal cliente</a></div>
   <nav class="nav" id="nav" aria-label="Vistas"></nav>
   <div id="agside" class="agside"><div class="slab">Clientes</div>
@@ -721,7 +724,7 @@ function portal(accion,data){return fetch('/api/plataforma/portal',{method:'POST
 
 /* ---------- Render y eventos ---------- */
 function render(){const v=$('view');const P=S.mode==='portal';document.body.classList.toggle('portal',P);
- $('m-ag').setAttribute('aria-current',P?'false':'page');$('m-cl').setAttribute('aria-current',P?'page':'false');$('agside').hidden=P;$('pside').hidden=!P||CLI();$('m-ag').parentNode.style.display=CLI()?'none':'';document.querySelector('.wm small').textContent=CLI()?'Portal del cliente':'Panel de agentes';
+ $('m-ag').setAttribute('aria-current',P?'false':'page');$('m-cl').setAttribute('aria-current',P?'page':'false');$('agside').hidden=P;$('pside').hidden=!P||CLI();$('m-ag').parentNode.style.display=CLI()?'none':'';document.querySelector('.wm small').textContent=CLI()?'Portal del cliente':'Panel de agentes';$('wm-of').style.display=CLI()?'none':'';
  const AN=[['tablero','Hoy','hoy',T.filter(needs).length],['informes','Informes','inf'],['facturacion','Facturación','fact',Object.values(BILL).filter(b=>b.hist[0][2]==='fallida').length],['accesos','Accesos','acc'],['mails','Mails','mail'],['avisos','Notificaciones','bell',AV.filter(a=>!a.r).length]];
  $('nav').innerHTML=P?PNAV.filter(p=>!(CLI()&&p[0]==='crm')).map(p=>`<a href="#p-${p[0]}" aria-current="${S.view===p[0]?'page':'false'}">${ico(p[2])}${p[1]}</a>`).join(''):AN.map(p=>`<a href="#${p[0]}" aria-current="${S.view===p[0]?'page':'false'}">${ico(p[2])}${p[1]}${p[3]?`<span class="bd">${p[3]}</span>`:''}</a>`).join('')+`<a href="#crm" aria-current="${S.view==='crm'?'page':'false'}">${ico('crm')}CRM</a>`;
  $('pcli').innerHTML=C.map(c=>`<option value="${c.id}" ${c.id===S.pcli?'selected':''}>${esc(c.name)}</option>`).join('');
