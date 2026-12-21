@@ -1542,6 +1542,18 @@ function newTask(cid){const hoyIso=iso(dd(3));
  f.addEventListener('submit',e=>{e.preventDefault();const c=$('nt-c').value,tt=$('nt-t').value.trim(),av=$('nt-a').value,dv=$('nt-d').value,x=$('nt-x').value.trim();if(!c||!tt)return;
   const yo=av==='__alba',ti=mkTask(c,tt,yo?'Estrategia':av,'Creada a mano por Alba');const t=T[ti];t.nueva=false;if(x)t.desc=x;if(dv){const d=pd(dv);if(d&&!isNaN(d))t.d=d}if(yo)t.s='toca';
   close();tPersist();render();toast('Tarea creada');openT(ti)})}
+/* ---------- Lo que dicen los clientes: aviso en la campana y tarea para hacerlo ---------- */
+function areaDe(txt){const x=String(txt||'').toLowerCase();return /v[ií]deo|vsl|spot|pel[ií]cula|imagen|render|dise[ñn]o|logo|brandbook/.test(x)?'Diseño':/instagram|redes|carrusel|reel|post|contenido|linkedin|story/.test(x)?'CM':/landing|web|formulario|p[áa]gina/.test(x)?'Web':/anuncio|meta ads|campa[ñn]a|google ads/.test(x)?'Ads':/crm|whatsapp|ghl/.test(x)?'CRM':'Estrategia'}
+async function avisosLoad(){if(!tLoaded)return setTimeout(avisosLoad,3000);let j;try{j=await (await fetch('/api/oficina/avisos',{credentials:'same-origin'})).json()}catch(e){return}
+ for(const a of (j.avisos||[])){const c=CBY[a.c];let ti=null;
+  if(c&&a.t==='drive'){const ab=T.findIndex(t=>t.drive===a.drive&&t.c===a.c&&t.s!=='hecha'&&t.deDrive);
+   if(ab>=0){ti=ab;const t=T[ab];t.desc=(t.desc?t.desc+'\n':'')+'• '+a.x;t.reg.push(['Nuevo comentario del cliente en Drive','ahora']);if(t.s==='hecha')t.s='pendiente'}
+   else{ti=mkTask(a.c,'Aplicar los comentarios de '+c.name+' en «'+(a.archivo||'el archivo')+'»',areaDe(a.archivo+' '+a.x),'Sale de los comentarios del cliente en Drive');const t=T[ti];t.drive=a.drive;t.deDrive=1;t.nueva=false;t.d=dd(1);t.desc='Comentarios del cliente (la agente lee el archivo y todos los comentarios abiertos):\n• '+a.x}}
+  else if(c&&(a.t==='coment'||a.t==='acceso')){ti=mkTask(a.c,a.t==='acceso'?'Acceso nuevo que pide '+c.name:'Atender el comentario de '+c.name,a.t==='acceso'?'Estrategia':areaDe(a.x),'Sale del portal del cliente');const t=T[ti];t.nueva=false;t.d=dd(1);t.desc=a.x;if(a.t==='acceso')t.s='toca'}
+  if(c)notify((c.short||c.name)+' · '+a.x.replace(/^Comentó en /,'comentó en ').slice(0,220),ti!=null?T[ti].a:null,ti,'cliente');
+  fetch('/api/oficina/avisos',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:a.id,tarea:ti!=null?tKey(T[ti]):''})}).catch(()=>{})}
+ if((j.avisos||[]).length){tPersist();render();toast((j.avisos.length===1?'1 novedad':j.avisos.length+' novedades')+' de clientes')}}
+setTimeout(avisosLoad,6000);setInterval(avisosLoad,8*60000);
 function mkTask(cid,tt,area,origen){const a=AREAS.includes(area)?area:'Estrategia',ti=T.length;T.push({i:ti,c:cid,t:tt,a,s:'pendiente',d:dd(2),p:0,k:'apr',nueva:true,sum:null,out:'',reg:[[origen,'ahora']]});return ti}
 async function resumenOlivia(){const sample=await getS();if(!sample){toast('Claude no está disponible en esta vista');return}S.resLoad=1;render();
  const al=alertas().map(x=>'- '+x[1]).join('\n')||'- Ninguna';
