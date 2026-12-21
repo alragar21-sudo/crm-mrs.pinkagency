@@ -74,7 +74,7 @@
   }
   var sample = async function (prompt, opts) { return { text: await ask(prompt, opts, false) }; };
   sample.json = async function (prompt, opts) { return parseJSON(await ask(prompt, opts, true)); };
-  sample.limits = async function () { return { webSearch: false, images: false }; };
+  sample.limits = async function () { return { webSearch: true, images: false }; };
 
   /* ---------- mcp ---------- */
   var mcp = {

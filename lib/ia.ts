@@ -61,7 +61,9 @@ async function apuntar(accountId: string, modelo: string, usd: number) {
 function coste(modelo: string, u: Anthropic.Usage): number {
   const p = PRECIO[modelo] || PRECIO["claude-sonnet-5-5"];
   const lee = u.cache_read_input_tokens || 0, escribe = u.cache_creation_input_tokens || 0;
-  return (u.input_tokens * p.in + lee * p.cacheLee + escribe * p.cacheEscribe + u.output_tokens * p.out) / 1e6;
+  // Cada búsqueda en internet cuesta 0,01 $ aparte de los tokens.
+  const busquedas = (u as { server_tool_use?: { web_search_requests?: number } }).server_tool_use?.web_search_requests || 0;
+  return (u.input_tokens * p.in + lee * p.cacheLee + escribe * p.cacheEscribe + u.output_tokens * p.out) / 1e6 + busquedas * 0.01;
 }
 
 let cliente: Anthropic | null = null;
@@ -74,6 +76,7 @@ export async function pedirIA(o: {
   adjuntos?: Anthropic.ContentBlockParam[]; // PDF o imagen de Drive para que lo vea
   maxTokens?: number;
   schema?: Record<string, unknown>; // salida JSON estructurada
+  internet?: boolean; // buscar y leer páginas en internet (herramientas de servidor de Anthropic)
   herramientas?: { defs: Anthropic.Tool[]; run: (name: string, input: Record<string, unknown>) => Promise<string> };
 }): Promise<{ texto: string; json: unknown; usd: number; modelo: string }> {
   if (!process.env.ANTHROPIC_API_KEY) throw new Error("Falta configurar ANTHROPIC_API_KEY.");
@@ -84,13 +87,20 @@ export async function pedirIA(o: {
   if (g.hoy >= g.limiteDia) throw new LimiteIA(`Se ha llegado al límite de gasto de hoy (${g.limiteDia} $). Mañana vuelve a funcionar.`);
 
   cliente = cliente || new Anthropic();
-  const tools = o.herramientas?.defs?.length ? o.herramientas.defs : undefined;
-  if (tools) tools[tools.length - 1] = { ...tools[tools.length - 1], cache_control: { type: "ephemeral" } } as Anthropic.Tool;
+  const propias = o.herramientas?.defs?.length ? [...o.herramientas.defs] : [];
+  if (propias.length) propias[propias.length - 1] = { ...propias[propias.length - 1], cache_control: { type: "ephemeral" } } as Anthropic.Tool;
+  const web = o.internet
+    ? ([
+        { type: "web_search_20260209", name: "web_search", max_uses: nivel === "rapido" ? 3 : 6 },
+        { type: "web_fetch_20260209", name: "web_fetch", max_uses: nivel === "rapido" ? 3 : 6, max_content_tokens: 12000 },
+      ] as unknown as Anthropic.Tool[])
+    : [];
+  const tools = propias.length || web.length ? [...propias, ...web] : undefined;
   const messages: Anthropic.MessageParam[] = [{ role: "user", content: o.adjuntos?.length ? [...o.adjuntos, { type: "text", text: o.user }] : o.user }];
-  let usd = 0, texto = "";
+  let usd = 0, texto = "", previo = "";
   // Con herramientas del cliente: hasta 6 vueltas de consulta antes de responder.
-  for (let vuelta = 0; vuelta < 7; vuelta++) {
-    const ultima = vuelta === 6;
+  for (let vuelta = 0; vuelta < 9; vuelta++) {
+    const ultima = vuelta === 8;
     const resp = await cliente.messages.create({
       model: modelo,
       max_tokens: Math.min(o.maxTokens || MAX_TOKENS[nivel], 8000),
@@ -102,7 +112,10 @@ export async function pedirIA(o: {
       messages,
     } as Anthropic.MessageCreateParamsNonStreaming);
     usd += coste(modelo, resp.usage);
-    texto = resp.content.filter((b): b is Anthropic.TextBlock => b.type === "text").map((b) => b.text).join("");
+    texto = previo + resp.content.filter((b): b is Anthropic.TextBlock => b.type === "text").map((b) => b.text).join("");
+    // Búsquedas largas en internet: la API pausa el turno y hay que dejarla seguir.
+    if (resp.stop_reason === "pause_turn") { previo = texto; messages.push({ role: "assistant", content: resp.content }); continue; }
+    previo = "";
     const usos = resp.content.filter((b): b is Anthropic.ToolUseBlock => b.type === "tool_use");
     if (!tools || !usos.length || resp.stop_reason !== "tool_use") break;
     messages.push({ role: "assistant", content: resp.content });
