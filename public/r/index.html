@@ -100,6 +100,9 @@ function apply(j){ME=j.me;c=null;it=null;for(const x of j.clientes||[]){const f=
 const coms=()=>R.coms||[];
 const isCli=()=>ME&&ME.role==='cliente';
 function view(v){
+ // Archivo de Google Drive: vista previa real (vídeo, PDF, documento o imagen).
+ const tb=tabs[tab]||{},dm=/\/d\/([\w-]{20,})/.exec(String(tb.url||it.url||'')),did=tb.drive||(dm?dm[1]:'');
+ if(did)return `<div style="border-radius:18px;overflow:hidden;background:#000"><iframe src="https://drive.google.com/file/d/${did}/preview" title="${esc(it.t)}" allow="autoplay; fullscreen" allowfullscreen style="width:100%;height:min(72vh,640px);border:0;display:block"></iframe></div>`;
  if(v==='video'||v==='video1'){const S=v==='video'?SC:SC1;return `<div class="vid"><div class="board">${S.map((x,i)=>`<button class="sc" data-sc="${i}" aria-pressed="${scene===i}" style="background:${x[3]};color:${x[4]}" aria-label="Escena ${x[0]}: ${esc(x[1])}"><span class="n">Escena ${x[0]}</span><b>${esc(x[1])}</b><small>${esc(x[2])}</small></button>`).join('')}</div><div class="bar"><span>▶</span><span class="tr"><i style="width:${scene==null?2:(scene+1)*20}%"></i></span><span>0:${String(scene==null?0:scene*8).padStart(2,'0')} / 0:40</span></div></div>`}
  if(v==='rrss')return `<div class="rr">${POSTS.map(x=>`<div class="po" style="background:${x[2]};color:${x[3]}"><span class="ty">${x[0]==='Reel'?'▶ Reel':'▭ Carrusel'}</span><b>${esc(x[1])}</b></div>`).join('')}</div>`;
  if(v==='linkedin')return `<div class="li"><div class="lh"><span class="lg">NUC</span><span><b>NUC components</b><small>Página · ahora</small></span></div><p>En NUC no vendemos un catálogo de casas. Vendemos componentes: eliges entre 3 baños y 2 cocinas, y la fábrica los monta con precio y plazo cerrados.</p><div class="im">3 baños. Tú eliges.</div></div>`;
@@ -112,7 +115,7 @@ function render(){const v=tabs[tab].v,isV=v==='video'||v==='video1',st=R.estado,
   <p class="lead">${isV?'Míralo con calma y déjanos tus comentarios en el panel de Comentarios. Si quieres señalar una escena concreta, tócala antes de escribir.':'Míralo con calma y déjanos tus comentarios en el panel de Comentarios. Los recibimos al momento.'}</p>
   ${tabs.length>1?`<div class="tabs" role="group" aria-label="Versiones">${tabs.map((t,i)=>`<button data-tab="${i}" aria-pressed="${i===tab}">${esc(t.n)}</button>`).join('')}</div>`:''}
   <div class="stage">${view(v)}</div>
-  <div class="under"><span>${esc(tabs[tab].n)} · ${esc(it.f)}</span>${it.url&&v!=='rec'&&v!=='doc'?`<a class="btn sec" href="${it.url}" target="_blank" rel="noopener">Abrir original</a>`:''}</div>
+  <div class="under"><span>${esc(tabs[tab].n)} · ${esc(it.f)}</span>${(tabs[tab].url||it.url)?`<a class="btn sec" href="${tabs[tab].url||it.url}" target="_blank" rel="noopener">${/drive\.google/.test(tabs[tab].url||it.url)?'Abrir en Google Drive':'Abrir original'}</a>`:''}</div>
  </section>
  <aside class="side" aria-label="Comentarios">
   <h2>Comentarios</h2><p class="note">Los recibe el equipo de Mrs. Pink al momento.</p>
