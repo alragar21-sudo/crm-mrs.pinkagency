@@ -1545,7 +1545,7 @@ function newTask(cid){const hoyIso=iso(dd(3));
 /* ---------- Lo que dicen los clientes: aviso en la campana y tarea para hacerlo ---------- */
 function areaDe(txt){const x=String(txt||'').toLowerCase();return /v[ií]deo|vsl|spot|pel[ií]cula|imagen|render|dise[ñn]o|logo|brandbook/.test(x)?'Diseño':/instagram|redes|carrusel|reel|post|contenido|linkedin|story/.test(x)?'CM':/landing|web|formulario|p[áa]gina/.test(x)?'Web':/anuncio|meta ads|campa[ñn]a|google ads/.test(x)?'Ads':/crm|whatsapp|ghl/.test(x)?'CRM':'Estrategia'}
 async function avisosLoad(){if(!tLoaded)return setTimeout(avisosLoad,3000);let j;try{j=await (await fetch('/api/oficina/avisos',{credentials:'same-origin'})).json()}catch(e){return}
- for(const a of (j.avisos||[])){const c=CBY[a.c];let ti=null;
+ for(const a of (j.avisos||[])){const c=C.find(x=>x.id===a.c);let ti=null;
   if(c&&a.t==='drive'){const ab=T.findIndex(t=>t.drive===a.drive&&t.c===a.c&&t.s!=='hecha'&&t.deDrive);
    if(ab>=0){ti=ab;const t=T[ab];t.desc=(t.desc?t.desc+'\n':'')+'• '+a.x;t.reg.push(['Nuevo comentario del cliente en Drive','ahora']);if(t.s==='hecha')t.s='pendiente'}
    else{ti=mkTask(a.c,'Aplicar los comentarios de '+c.name+' en «'+(a.archivo||'el archivo')+'»',areaDe(a.archivo+' '+a.x),'Sale de los comentarios del cliente en Drive');const t=T[ti];t.drive=a.drive;t.deDrive=1;t.nueva=false;t.d=dd(1);t.desc='Comentarios del cliente (la agente lee el archivo y todos los comentarios abiertos):\n• '+a.x}}
