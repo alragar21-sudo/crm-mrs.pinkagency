@@ -250,7 +250,7 @@ function viewAgentesIA(){
   }).join(""):`<div class="empty" style="padding:40px">Todavía no hay tareas de las agentes aquí. Las que vaya creando la Oficina aparecerán solas.</div>`;
   return headHTML("Agentes","Lo que están haciendo <span class=\"m\">tus agentes.</span>",
     "Tareas y resultados que guarda la Oficina para cada cliente. Para hablar con ellas o pedirles algo nuevo, entra en la Oficina.",
-    `<a class="btn sec" href="${OFICINA_URL}" target="_blank" rel="noopener">${I.bot}Abrir la Oficina</a> <a class="btn" href="/plataforma" target="_blank" rel="noopener">Ver proyectos</a>`)
+    `<a class="btn sec" href="${OFICINA_URL}">${I.bot}Abrir la Oficina</a> <a class="btn" href="/plataforma" target="_blank" rel="noopener">Ver proyectos</a>`)
     + body;
 }
 function viewAgencia(){
@@ -1709,7 +1709,7 @@ function viewAgente(){
         <div class="msgs ag-msgs" id="ag-msgs">${agSimHTML(A)}</div>
         <form class="ag-comp" id="ag-comp"><input id="ag-in" placeholder="Escribe como si fueras un cliente…" autocomplete="off" aria-label="Mensaje de prueba"><button type="button" class="x" data-ag-audio title="Mandarlo como si fuera un audio" aria-label="Mandarlo como audio">${I.mic}</button><button class="btn" type="submit" style="padding:8px 14px">Enviar</button></form>
       </div>
-      <div class="actions"><button class="btn ghost" data-ag-reset type="button">Empezar de nuevo</button><a class="btn sec" href="${OFICINA_URL}" target="_blank" rel="noopener">Abrir la Oficina</a></div>
+      <div class="actions"><button class="btn ghost" data-ag-reset type="button">Empezar de nuevo</button><a class="btn sec" href="${OFICINA_URL}">Abrir la Oficina</a></div>
       <p class="muted" id="ag-note" style="margin:0;font-size:12.5px">Esta ventana solo escribe el guion de prueba. Para que Claude conteste de verdad como ${esc(d.nombre||"la asistente")}, pégalo en la Oficina: ahí corre la IA, con tu cuenta de Claude.</p>
     </section>
     <section class="panel"><div class="ph"><h2>Cómo funciona</h2></div>
@@ -1734,7 +1734,7 @@ function agSimHTML(A){
 const durAudio = t => { const s=Math.max(3,Math.round(String(t||"").split(/\s+/).length/2.5)); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); };
 function agRedrawSim(){ const el=$("#ag-msgs"); if(el){ el.innerHTML=agSimHTML(S.ag); el.scrollTop=el.scrollHeight; } }
 
-const OFICINA_URL="https://claude.ai/artifact/7UsbPG8y6PVkVipTNmbjSw";
+const OFICINA_URL="/oficina";
 function agSend(texto,audio){
   const A=S.ag, s=sub(); if(!A||!texto.trim()) return;
   // El CRM ya no llama a Claude (no hay ANTHROPIC_API_KEY): la prueba de verdad se hace en la Oficina.
