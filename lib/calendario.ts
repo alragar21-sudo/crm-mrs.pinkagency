@@ -56,6 +56,7 @@ export async function reunionesCalendario(acc: string, opts: { cliente?: string;
       for (const [id, c] of cs) if (c.claves.some((k) => new RegExp(`[^a-z0-9]${k}[^a-z0-9]`).test(t))) { cli = id; break; }
     }
     if (!cli || (opts.cliente && cli !== opts.cliente)) continue;
+    if (out.some((x) => x.cli === cli && x.ini === String(ev.start.dateTime))) continue; // dos series a la misma hora
     out.push({
       id: String(ev.id), cli, t: titulo.trim() || "Reunión",
       ini: String(ev.start.dateTime), fin: String(ev.end?.dateTime || ev.start.dateTime),
