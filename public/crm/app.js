@@ -72,13 +72,13 @@ const ETAPAS_AGENCIA = ["Lead","El Desayuno reservado","Propuesta enviada","Nego
 const CANALES = ["Email","WhatsApp","SMS","Instagram"];
 const TIPOS_CAMP = ["Email","SMS","WhatsApp"];
 const ESTADOS_CAMP = ["Borrador","Programada","Enviada"];
-const COLS = ["subcuentas","contactos","oportunidades","conversaciones","campanas","integraciones","anuncios","campanasAds","briefs","usuarios","flujos","embudos","citas","tareas","facturas","productos","suscripciones","resenas","agentes","agtareas"];
+const COLS = ["subcuentas","contactos","oportunidades","conversaciones","campanas","integraciones","anuncios","campanasAds","briefs","usuarios","flujos","embudos","citas","tareas","facturas","productos","suscripciones","resenas","agentes","agtareas","agchat"];
 let eur = new Intl.NumberFormat(LOC,{style:"currency",currency:"EUR",maximumFractionDigits:0});
 let nf = new Intl.NumberFormat(LOC);
 
 /* ---------- Estado ---------- */
 const S = {
-  data:{subcuentas:[],contactos:[],oportunidades:[],conversaciones:[],campanas:[],integraciones:[],anuncios:[],campanasAds:[],briefs:[],usuarios:[],flujos:[],embudos:[],citas:[],tareas:[],facturas:[],productos:[],suscripciones:[],resenas:[],agentes:[]},
+  data:{subcuentas:[],contactos:[],oportunidades:[],conversaciones:[],campanas:[],integraciones:[],anuncios:[],campanasAds:[],briefs:[],usuarios:[],flujos:[],embudos:[],citas:[],tareas:[],facturas:[],productos:[],suscripciones:[],resenas:[],agentes:[],agtareas:[],agchat:[]},
   loaded:{}, mode:"cargando", readOnly:false,
   view:"agencia", subId:null, tab:"inicio", agTab:"citas", calWeek:0, calHidden:[], payTab:"facturas", revF:"todas", convQ:"", convCanal:"", atab:"subcuentas", periodo:12, verComo:null, autoTab:"flujos", flow:null, fun:null, flowIns:null, camp:null, brief:null, subDraft:null, adsFiltro:"",
   q:"", tag:"", convSel:null, draft:"", draftCanal:"WhatsApp", menu:false
@@ -225,16 +225,48 @@ function renderMain(){
   el.innerHTML = vcBanner()+bannerHTML()+html;
   if(aid){ const n=document.getElementById(aid); if(n){ n.focus(); try{ if(sel!=null) n.setSelectionRange(sel,sel); }catch(e){} } }
   if(S.view==="sub" && S.tab==="conversaciones"){ const m=$("#msgs"); if(m) m.scrollTop=m.scrollHeight; }
+  if(S.view==="agencia" && S.atab==="agentes"){ const m=$("#ag-team-msgs"); if(m) m.scrollTop=m.scrollHeight; }
   if(S.view==="sub" && S.tab==="oportunidades") wireBoard();
   wireCharts();
 }
 
 /* ---------- Vista de agencia ---------- */
-/* Lo que han hecho las agentes de la Oficina: solo lectura, no llama a Claude.
-   Para hablar con las agentes o pedirles algo nuevo, se entra en la Oficina. */
-function nombreDeCliente(cid){ const s=S.data.subcuentas.find(x=>x.oficina===cid); return (s&&s.nombre)||cid; }
+/* Chat de equipo con las 9 agentes: corre en el propio servidor del CRM, llamando
+   a Claude directamente (ANTHROPIC_API_KEY). Ya no depende de la Oficina de claude.ai. */
+function nombreDeCliente(cid){ const s=S.data.subcuentas.find(x=>x.id===cid)||S.data.subcuentas.find(x=>x.oficina===cid); return (s&&s.nombre)||cid; }
 const AGST={curso:"En marcha",hecha:"Hecha",pendiente:"Pendiente"};
+const AG_UI={
+  Estrategia:["Olivia","#530F0E","#F6DCE6"],"Diseño":["Frida","#EEABC5","#30150E"],CM:["Lola","#E492B4","#30150E"],
+  Copywriting:["Clara","#224E55","#F6F5EC"],Ads:["Vera","#C98A1E","#30150E"],CRM:["Nora","#7A5A52","#F6F5EC"],
+  Web:["Ada","#30150E","#F6F5EC"],"SEO y reputación":["Greta","#3D5A80","#F6F5EC"],Datos:["Iris","#6E5A8E","#F6F5EC"]};
+function agChatMsgHTML(m){
+  if(m.de==="Alba") return `<div class="msg out">${esc(m.texto)}</div>`;
+  const col=AG_UI[m.area]||["","var(--surface-2)",""];
+  return `<div class="msg ia" style="background:${col[1]};color:${col[2]}"><span class="ia-tag">${esc(m.de||"")}</span>${esc(m.texto)}${m.tareaId?'<div class="note" style="margin-top:6px;opacity:.85">Tarea nueva creada · se ve abajo</div>':""}</div>`;
+}
+async function agChatSend(texto){
+  const v=String(texto||"").trim(); if(!v||S.agChatBusy) return;
+  S.agChatBusy=true; renderMain();
+  try{
+    const r=await fetch("/api/agentes/chat",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({mensaje:v})});
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok||j.error) toast(j.error||"No se ha podido enviar el mensaje.");
+    else (j.mensajes||[]).forEach(m=>{ if(!S.data.agchat.find(x=>x.id===m.id)) S.data.agchat.push(m); });
+  }catch(e){ toast("No se ha podido enviar el mensaje."); }
+  S.agChatBusy=false; renderMain();
+}
 function viewAgentesIA(){
+  const msgs=[...S.data.agchat].sort((a,b)=>String(a.en||"").localeCompare(String(b.en||"")));
+  const chatBody=(msgs.length?msgs.map(agChatMsgHTML).join(""):'<div class="chat-empty" style="padding:20px">Escríbeles algo, por ejemplo «Olivia, ¿cómo vamos con Ohana Diving?».</div>')
+    +(S.agChatBusy?'<div class="msg ia typing"><span class="ia-tag">Equipo</span>escribiendo…</div>':"");
+  const chat=`<section class="panel" style="margin-bottom:16px;display:flex;flex-direction:column">
+    <div class="ph"><h2>Chat de equipo</h2><span class="note">Tus 9 agentes, con memoria de lo que ya hacen</span></div>
+    <div class="msgs" id="ag-team-msgs">${chatBody}</div>
+    <form id="ag-team-comp" style="display:flex;gap:8px;align-items:center;padding:10px 16px 16px">
+      <input id="ag-team-in" placeholder="Escribe a tu equipo…" autocomplete="off" aria-label="Mensaje al equipo" style="flex:1;border:1px solid var(--line-strong);border-radius:999px;padding:9px 14px;background:var(--bg)" ${S.agChatBusy?"disabled":""}>
+      <button class="btn" type="submit" ${S.agChatBusy?"disabled":""}>Enviar</button>
+    </form></section>`;
+
   const rows=[...S.data.agtareas].sort((a,b)=>new Date(b.creado||0)-new Date(a.creado||0));
   const byC={};
   rows.forEach(t=>{ (byC[t.c]=byC[t.c]||[]).push(t); });
@@ -247,11 +279,10 @@ function viewAgentesIA(){
       <td><b style="font-weight:600">${esc(t.t||"")}</b>${t.out?`<div class="note" style="margin-top:4px;white-space:pre-wrap">${esc(t.out)}</div>`:""}</td>
       <td><span class="pill">${esc(AGST[t.s]||t.s||"")}</span></td>
       <td>${t.creado?rel(t.creado):""}</td></tr>`).join("")}</tbody></table></div></section>`;
-  }).join(""):`<div class="empty" style="padding:40px">Todavía no hay tareas de las agentes aquí. Las que vaya creando la Oficina aparecerán solas.</div>`;
-  return headHTML("Agentes","Lo que están haciendo <span class=\"m\">tus agentes.</span>",
-    "Tareas y resultados que guarda la Oficina para cada cliente. Para hablar con ellas o pedirles algo nuevo, entra en la Oficina.",
-    `<a class="btn sec" href="${OFICINA_URL}" target="_blank" rel="noopener">${I.bot}Abrir la Oficina</a> <a class="btn" href="/plataforma" target="_blank" rel="noopener">Ver proyectos</a>`)
-    + body;
+  }).join(""):`<div class="empty" style="padding:40px">Todavía no hay tareas de las agentes. Las que acepten en el chat aparecerán solas.</div>`;
+  return headHTML("Agentes","Habla con <span class=\"m\">tu equipo.</span>",
+    "Las 9 agentes de Mrs. Pink, con sus criterios y memoria de cada cliente. Pídeles algo y, si hace falta trabajo nuevo, crean la tarea ellas mismas.")
+    + chat + body;
 }
 function viewAgencia(){
   const subs=[...S.data.subcuentas].sort((a,b)=>(b.interna?1:0)-(a.interna?1:0)||String(a.nombre).localeCompare(b.nombre,"es"));
@@ -1704,13 +1735,13 @@ function viewAgente(){
     </section>
     ${canEdit()?`<div class="actions" style="justify-content:space-between;align-items:center"><span class="save-ind">${A.dirty?"Cambios sin guardar":d.actualizado?"Guardado "+rel(d.actualizado):"Sin guardar todavía"}</span><button class="btn" data-ag-save>Guardar agente</button></div>`:""}
   </div>`;
-  const sim=`<aside class="ag-side"><section class="panel ag-sim"><div class="ph"><h2>Pruébalo</h2><span>desde la Oficina</span></div>
+  const sim=`<aside class="ag-side"><section class="panel ag-sim"><div class="ph"><h2>Pruébalo</h2><span>guion de prueba</span></div>
       <div class="ag-phone"><div class="ag-top">${I.wa.replace('<svg','<svg width="16" height="16"')}<b>${esc(s.nombre)}</b><small>WhatsApp · prueba</small></div>
         <div class="msgs ag-msgs" id="ag-msgs">${agSimHTML(A)}</div>
         <form class="ag-comp" id="ag-comp"><input id="ag-in" placeholder="Escribe como si fueras un cliente…" autocomplete="off" aria-label="Mensaje de prueba"><button type="button" class="x" data-ag-audio title="Mandarlo como si fuera un audio" aria-label="Mandarlo como audio">${I.mic}</button><button class="btn" type="submit" style="padding:8px 14px">Enviar</button></form>
       </div>
-      <div class="actions"><button class="btn ghost" data-ag-reset type="button">Empezar de nuevo</button><a class="btn sec" href="${OFICINA_URL}" target="_blank" rel="noopener">Abrir la Oficina</a></div>
-      <p class="muted" id="ag-note" style="margin:0;font-size:12.5px">Esta ventana solo escribe el guion de prueba. Para que Claude conteste de verdad como ${esc(d.nombre||"la asistente")}, pégalo en la Oficina: ahí corre la IA, con tu cuenta de Claude.</p>
+      <div class="actions"><button class="btn ghost" data-ag-reset type="button">Empezar de nuevo</button></div>
+      <p class="muted" id="ag-note" style="margin:0;font-size:12.5px">Esta ventana solo escribe el guion de prueba: todavía no llama a Claude de verdad. Habla con el equipo (pestaña Agentes) si quieres probar algo real.</p>
     </section>
     <section class="panel"><div class="ph"><h2>Cómo funciona</h2></div>
       <div class="sim">
@@ -1734,12 +1765,11 @@ function agSimHTML(A){
 const durAudio = t => { const s=Math.max(3,Math.round(String(t||"").split(/\s+/).length/2.5)); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); };
 function agRedrawSim(){ const el=$("#ag-msgs"); if(el){ el.innerHTML=agSimHTML(S.ag); el.scrollTop=el.scrollHeight; } }
 
-const OFICINA_URL="https://claude.ai/artifact/7UsbPG8y6PVkVipTNmbjSw";
 function agSend(texto,audio){
   const A=S.ag, s=sub(); if(!A||!texto.trim()) return;
-  // El CRM ya no llama a Claude (no hay ANTHROPIC_API_KEY): la prueba de verdad se hace en la Oficina.
+  // Esta ventana aún no llama a Claude: es un guion de prueba para revisar la configuración.
   A.sim.push({de:"in",texto:texto.trim(),audio:!!audio});
-  A.sim.push({de:"sys",texto:"Pega esto en la Oficina para ver cómo respondería "+(A.d.nombre||"la asistente")+": "+OFICINA_URL});
+  A.sim.push({de:"sys",texto:"Guion de prueba: así vería "+(A.d.nombre||"la asistente")+" este mensaje. Para una respuesta real, habla con el equipo en la pestaña Agentes."});
   agRedrawSim();
 }
 function agSet(path,val){ const A=agState(); const ks=path.split("."); let o=A.d; ks.slice(0,-1).forEach(k=>{ o[k]=Object.assign({},o[k]||{}); o=o[k]; }); o[ks[ks.length-1]]=val; A.dirty=true; const i=document.querySelector(".ag-form .save-ind"); if(i) i.textContent="Cambios sin guardar"; }
@@ -3155,6 +3185,7 @@ document.addEventListener("submit",async e=>{
   catch(err){ S.draft=txt; renderMain(); }
 });
 document.addEventListener("keydown",e=>{ if(e.target.id==="draft" && e.key==="Enter" && (e.metaKey||e.ctrlKey)){ e.preventDefault(); $("#composer").requestSubmit(); } });
+document.addEventListener("submit",e=>{ if(e.target.id!=="ag-team-comp") return; e.preventDefault(); const i=$("#ag-team-in"); if(!i) return; const v=i.value; i.value=""; agChatSend(v); });
 
 document.documentElement.lang=LANG;
 i18nObs.observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:I18N_ATTR});
