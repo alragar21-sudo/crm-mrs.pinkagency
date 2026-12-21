@@ -68,7 +68,7 @@ export async function POST(req: Request) {
       system: SYSTEM,
       user: prompt + extra + (b.json ? "\n\nDevuelve solo JSON válido." : ""),
       adjuntos,
-      maxTokens: fid ? 7000 : complex ? 3000 : 1400,
+      maxTokens: fid ? 7000 : complex ? 6500 : 1400,
       herramientas,
     });
     return NextResponse.json({ text: r.texto, usd: r.usd, modelo: r.modelo });
