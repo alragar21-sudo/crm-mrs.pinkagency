@@ -82,7 +82,7 @@ textarea{min-height:96px;resize:vertical}
 </style>
 </head>
 <body>
-<header class="top"><div class="brand">mrs. <span>pink</span><small>· Revisión</small></div><div class="cli" id="cli"></div></header>
+<header class="top"><div class="brand">mrs. <span>pink</span><small>· Revisión</small></div><div style="display:flex;align-items:center;gap:14px"><div class="cli" id="cli"></div><a id="volver" href="/plataforma#p-entregables" style="display:inline-flex;align-items:center;gap:6px;border:1px solid currentColor;border-radius:999px;padding:7px 14px;color:inherit;text-decoration:none;font-weight:600;font-size:14px;white-space:nowrap">← Volver al panel</a></div></header>
 <main id="app"></main>
 <div class="toast" id="toast" hidden></div>
 <script>
@@ -96,7 +96,7 @@ const miss=t=>{$('app').innerHTML='<div class="miss"><h1>'+t+'</h1><p class="lea
 function apply(j){ME=j.me;c=null;it=null;for(const x of j.clientes||[]){const f=(x.entregables||[]).find(e=>e.id===id);if(f){c=x;it=f;break}}
  if(!it)return false;R=(j.revisiones||[]).find(r=>r.id===id)||{id,coms:[],estado:null};
  const v=c.vis||{};SC=(v.video||{}).sc||[];SC1=(v.video1||{}).sc||[];POSTS=(v.rrss||{}).posts||[];
- tabs=it.tabs||[{n:it.k,v:it.v||(/Vídeo/.test(it.k)?'rec':'doc')}];$('cli').textContent=c.name;document.title='Revisión · '+it.t+' · Mrs. Pink';return true}
+ tabs=it.tabs||[{n:it.k,v:it.v||(/Vídeo/.test(it.k)?'rec':'doc')}];$('cli').textContent=c.name;{const v=$('volver');if(v)v.href=(ME&&ME.role==='cliente'?'/plataforma':'/plataforma?c='+encodeURIComponent(c.id))+(document.referrer.includes('#p-tareas')?'#p-tareas':'#p-entregables')}document.title='Revisión · '+it.t+' · Mrs. Pink';return true}
 const coms=()=>R.coms||[];
 const isCli=()=>ME&&ME.role==='cliente';
 function view(v){
