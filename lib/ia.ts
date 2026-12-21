@@ -1,0 +1,99 @@
+import Anthropic from "@anthropic-ai/sdk";
+import { sql } from "./db";
+
+/* Puerta única a la API de Claude, pensada para gastar lo mínimo:
+   - Haiku para lo rápido (chat, clasificar, resumir); Sonnet solo para el trabajo de fondo.
+   - El texto fijo (personalidades, cerebros, reglas) va en «system» con caché de prompt:
+     las siguientes llamadas lo leen a un 10 % del precio.
+   - Respuestas cortas (max_tokens bajo) y sin «thinking».
+   - Límite de gasto diario y mensual: si se pasa, no llama y avisa.
+   - Cada llamada se apunta en crm_records (colección «iauso») con su coste.
+   Lo pesado (repaso de la mañana, auditorías de leads, informes) NO pasa por aquí:
+   lo hacen las tareas programadas de Claude con la suscripción, por el MCP. */
+
+export type Nivel = "rapido" | "normal";
+
+const MODELO: Record<Nivel, string> = {
+  rapido: process.env.IA_MODELO_RAPIDO || "claude-haiku-5-5",
+  normal: process.env.IA_MODELO_NORMAL || "claude-sonnet-5-5",
+};
+// USD por millón de tokens (platform.claude.com/docs/en/about-claude/pricing, diciembre de 2026).
+const PRECIO: Record<string, { in: number; out: number; cacheLee: number; cacheEscribe: number }> = {
+  "claude-haiku-5-5": { in: 0.1, out: 0.5, cacheLee: 0.01, cacheEscribe: 0.125 },
+  "claude-sonnet-5-5": { in: 2, out: 10, cacheLee: 0.1, cacheEscribe: 2.5 },
+};
+const MAX_TOKENS: Record<Nivel, number> = { rapido: 700, normal: 1500 };
+const LIMITE_MES = () => Number(process.env.IA_LIMITE_MES_USD || 40);
+const LIMITE_DIA = () => Number(process.env.IA_LIMITE_DIA_USD || 4);
+
+export class LimiteIA extends Error {
+  constructor(msg: string) { super(msg); this.name = "LimiteIA"; }
+}
+
+type Uso = { usd: number; llamadas: number; dias: Record<string, number>; porModelo: Record<string, number> };
+const mesDe = (d = new Date()) => d.toISOString().slice(0, 7);
+const diaDe = (d = new Date()) => d.toISOString().slice(0, 10);
+
+export async function gastoIA(accountId: string, mes = mesDe()): Promise<Uso & { limiteMes: number; limiteDia: number; hoy: number }> {
+  const rows = (await sql`
+    SELECT data FROM crm_records WHERE account_id = ${accountId} AND collection = 'iauso' AND id = ${mes}
+  `) as Array<{ data: Uso }>;
+  const u: Uso = rows[0]?.data || { usd: 0, llamadas: 0, dias: {}, porModelo: {} };
+  return { ...u, limiteMes: LIMITE_MES(), limiteDia: LIMITE_DIA(), hoy: u.dias?.[diaDe()] || 0 };
+}
+
+async function apuntar(accountId: string, modelo: string, usd: number) {
+  const mes = mesDe(), dia = diaDe();
+  const u = await gastoIA(accountId, mes);
+  const nuevo: Uso = {
+    usd: +(u.usd + usd).toFixed(6),
+    llamadas: u.llamadas + 1,
+    dias: { ...u.dias, [dia]: +((u.dias?.[dia] || 0) + usd).toFixed(6) },
+    porModelo: { ...u.porModelo, [modelo]: +((u.porModelo?.[modelo] || 0) + usd).toFixed(6) },
+  };
+  await sql`
+    INSERT INTO crm_records (account_id, collection, id, data, updated_at)
+    VALUES (${accountId}, 'iauso', ${mes}, ${JSON.stringify({ ...nuevo, id: mes })}::jsonb, now())
+    ON CONFLICT (account_id, collection, id) DO UPDATE SET data = EXCLUDED.data, updated_at = now()
+  `;
+}
+
+function coste(modelo: string, u: Anthropic.Usage): number {
+  const p = PRECIO[modelo] || PRECIO["claude-sonnet-5-5"];
+  const lee = u.cache_read_input_tokens || 0, escribe = u.cache_creation_input_tokens || 0;
+  return (u.input_tokens * p.in + lee * p.cacheLee + escribe * p.cacheEscribe + u.output_tokens * p.out) / 1e6;
+}
+
+let cliente: Anthropic | null = null;
+
+export async function pedirIA(o: {
+  accountId: string;
+  nivel?: Nivel;
+  system: string;          // texto fijo: se cachea
+  user: string;            // lo que cambia en cada llamada
+  maxTokens?: number;
+  schema?: Record<string, unknown>; // salida JSON estructurada
+}): Promise<{ texto: string; json: unknown; usd: number; modelo: string }> {
+  if (!process.env.ANTHROPIC_API_KEY) throw new Error("Falta configurar ANTHROPIC_API_KEY.");
+  const nivel = o.nivel || "rapido";
+  const modelo = MODELO[nivel];
+  const g = await gastoIA(o.accountId);
+  if (g.usd >= g.limiteMes) throw new LimiteIA(`Se ha llegado al límite de gasto del mes (${g.limiteMes} $). Súbelo en Vercel (IA_LIMITE_MES_USD) o espera al mes que viene.`);
+  if (g.hoy >= g.limiteDia) throw new LimiteIA(`Se ha llegado al límite de gasto de hoy (${g.limiteDia} $). Mañana vuelve a funcionar.`);
+
+  cliente = cliente || new Anthropic();
+  const resp = await cliente.messages.create({
+    model: modelo,
+    max_tokens: Math.min(o.maxTokens || MAX_TOKENS[nivel], 4000),
+    thinking: { type: "disabled" },
+    system: [{ type: "text", text: o.system, cache_control: { type: "ephemeral" } }],
+    ...(o.schema ? { output_config: { format: { type: "json_schema", schema: o.schema } } } : {}),
+    messages: [{ role: "user", content: o.user }],
+  } as Anthropic.MessageCreateParamsNonStreaming);
+  const usd = coste(modelo, resp.usage);
+  await apuntar(o.accountId, modelo, usd).catch(() => {});
+  const texto = resp.content.filter((b): b is Anthropic.TextBlock => b.type === "text").map((b) => b.text).join("");
+  let json: unknown = null;
+  if (o.schema) { try { json = JSON.parse(texto); } catch { json = null; } }
+  return { texto, json, usd, modelo };
+}
