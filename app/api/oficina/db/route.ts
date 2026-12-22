@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
 import { getTeamUser } from "@/lib/auth";
-import { leadAlCRM, leadPerdido } from "@/lib/leads-crm";
+import { leadAlCRM, leadBorrar, leadPerdido } from "@/lib/leads-crm";
 
 export const dynamic = "force-dynamic";
 
@@ -50,6 +50,6 @@ export async function DELETE(req: Request) {
   const u = new URL(req.url), col = u.searchParams.get("col") || "", id = u.searchParams.get("id") || "";
   if (!COL.test(col) || !ID.test(id)) return NextResponse.json({ error: "Colección o id no válidos." }, { status: 400 });
   await sql`DELETE FROM crm_records WHERE account_id = ${user.account_id} AND collection = ${"of_" + col} AND id = ${id}`;
-  if (col === "prospectos") await leadPerdido(user.account_id, id).catch(() => {});
+  if (col === "prospectos") await (new URL(req.url).searchParams.get("purge") ? leadBorrar : leadPerdido)(user.account_id, id).catch(() => {});
   return NextResponse.json({ ok: true });
 }

@@ -53,7 +53,7 @@
       return {
         id: p.id,
         set: async function (data) { await api("/api/oficina/db", { method: "POST", body: JSON.stringify({ col: p.col, id: p.id, data: data }) }); refresh(p.col); },
-        delete: async function () { await api("/api/oficina/db?col=" + encodeURIComponent(p.col) + "&id=" + encodeURIComponent(p.id), { method: "DELETE" }); refresh(p.col); },
+        delete: async function (o) { await api("/api/oficina/db?col=" + encodeURIComponent(p.col) + "&id=" + encodeURIComponent(p.id) + (o && o.purge ? "&purge=1" : ""), { method: "DELETE" }); refresh(p.col); },
         get: async function () { var j = await api("/api/oficina/db?col=" + encodeURIComponent(p.col) + "&id=" + encodeURIComponent(p.id)); return { id: p.id, exists: !!j.doc, data: function () { return j.doc || undefined; } }; },
         onSnapshot: function (cb, e) { return listen(p.col, { cb: cb, err: e, id: p.id }); },
       };

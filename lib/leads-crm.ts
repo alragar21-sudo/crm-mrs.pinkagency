@@ -64,3 +64,10 @@ export async function leadPerdido(acc: string, id: string): Promise<void> {
   await sql`UPDATE crm_records SET data = data || ${JSON.stringify({ etapa: "Perdido", actualizado: new Date().toISOString() })}::jsonb, updated_at = now()
     WHERE account_id = ${acc} AND collection = 'oportunidades' AND data->>'contactoId' = ${cid}`;
 }
+
+/** Lead borrado del todo (pruebas): fuera de la Oficina y del CRM, con su contacto y sus oportunidades. */
+export async function leadBorrar(acc: string, id: string): Promise<void> {
+  const cid = id.startsWith("c-") ? id : "c-of-" + id;
+  await sql`DELETE FROM crm_records WHERE account_id = ${acc} AND collection = 'oportunidades' AND data->>'contactoId' = ${cid}`;
+  await sql`DELETE FROM crm_records WHERE account_id = ${acc} AND collection = 'contactos' AND id = ${cid}`;
+}
