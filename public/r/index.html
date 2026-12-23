@@ -102,6 +102,9 @@ const isCli=()=>ME&&ME.role==='cliente';
 function view(v){
  // Archivo de Google Drive: vista previa real (vídeo, PDF, documento o imagen).
  const tb=tabs[tab]||{},dm=/\/d\/([\w-]{20,})/.exec(String(tb.url||it.url||'')),did=tb.drive||(dm?dm[1]:'');
+ if(tb.web&&/^\/previas\//.test(tb.web))return tb.movil
+  ?`<div style="display:grid;place-items:center;padding:18px;border-radius:18px;background:#E2DFD7"><div style="width:390px;max-width:100%;border:10px solid #192328;border-radius:36px;overflow:hidden;background:#fff"><iframe src="${esc(tb.web)}" title="${esc(it.t)} · móvil" style="width:100%;height:min(76vh,780px);border:0;display:block"></iframe></div></div>`
+  :`<div class="web" style="border-radius:14px"><div class="wb"><i></i><i></i><i></i><span>${esc(it.t)}</span></div><iframe src="${esc(tb.web)}" title="${esc(it.t)}" style="width:100%;height:min(78vh,820px);border:0;display:block;background:#fff"></iframe></div>`;
  if(did)return `<div style="border-radius:18px;overflow:hidden;background:#000"><iframe src="https://drive.google.com/file/d/${did}/preview" title="${esc(it.t)}" allow="autoplay; fullscreen" allowfullscreen style="width:100%;height:min(72vh,640px);border:0;display:block"></iframe></div>`;
  if(v==='video'||v==='video1'){const S=v==='video'?SC:SC1;return `<div class="vid"><div class="board">${S.map((x,i)=>`<button class="sc" data-sc="${i}" aria-pressed="${scene===i}" style="background:${x[3]};color:${x[4]}" aria-label="Escena ${x[0]}: ${esc(x[1])}"><span class="n">Escena ${x[0]}</span><b>${esc(x[1])}</b><small>${esc(x[2])}</small></button>`).join('')}</div><div class="bar"><span>▶</span><span class="tr"><i style="width:${scene==null?2:(scene+1)*20}%"></i></span><span>0:${String(scene==null?0:scene*8).padStart(2,'0')} / 0:40</span></div></div>`}
  if(v==='rrss')return `<div class="rr">${POSTS.map(x=>`<div class="po" style="background:${x[2]};color:${x[3]}"><span class="ty">${x[0]==='Reel'?'▶ Reel':'▭ Carrusel'}</span><b>${esc(x[1])}</b></div>`).join('')}</div>`;
@@ -115,13 +118,13 @@ function render(){const v=tabs[tab].v,isV=v==='video'||v==='video1',st=R.estado,
   <p class="lead">${isV?'Míralo con calma y déjanos tus comentarios en el panel de Comentarios. Si quieres señalar una escena concreta, tócala antes de escribir.':'Míralo con calma y déjanos tus comentarios en el panel de Comentarios. Los recibimos al momento.'}</p>
   ${tabs.length>1?`<div class="tabs" role="group" aria-label="Versiones">${tabs.map((t,i)=>`<button data-tab="${i}" aria-pressed="${i===tab}">${esc(t.n)}</button>`).join('')}</div>`:''}
   <div class="stage">${view(v)}</div>
-  <div class="under"><span>${esc(tabs[tab].n)} · ${esc(it.f)}</span>${(tabs[tab].url||it.url)?`<a class="btn sec" href="${tabs[tab].url||it.url}" target="_blank" rel="noopener">${/drive\.google/.test(tabs[tab].url||it.url)?'Abrir en Google Drive':'Abrir original'}</a>`:''}</div>
+  <div class="under"><span>${esc(tabs[tab].n)} · ${esc(it.f)}</span>${(tabs[tab].url||it.url)?`<a class="btn sec" href="${tabs[tab].url||it.url}" target="_blank" rel="noopener">${/drive\.google/.test(tabs[tab].url||it.url)?'Abrir en Google Drive':/^\/previas\//.test(tabs[tab].url||it.url)?'Abrir la web en otra pestaña':'Abrir original'}</a>`:''}</div>
  </section>
  <aside class="side" aria-label="Comentarios">
   <h2>Comentarios</h2><p class="note">Los recibe el equipo de Mrs. Pink al momento.</p>
   <div class="state ${st?'ok':''}"><i></i>${st?esc(st):'Pendiente de vuestra aprobación'}</div>
   <form id="f"><p class="note">Comentas como <b>${isCli()?'Equipo '+esc(c.short):'Mrs. Pink'}</b> · ${esc(ME.email)}</p>
-  <label for="tx" style="display:block;margin-top:10px">Comentario</label><textarea id="tx" placeholder="${isV?'Por ejemplo: en esta escena prefiero los paneles blancos':'Por ejemplo: cambiaría el titular, la foto sale oscura…'}" required></textarea>
+  <label for="tx" style="display:block;margin-top:10px">Comentario</label><textarea id="tx" placeholder="${isV?'Por ejemplo: en esta escena prefiero los paneles blancos':tabs[tab].web?'Dinos la página y qué cambiarías. Por ejemplo: en Tarifas, el precio del bautizo es 75 €':'Por ejemplo: cambiaría el titular, la foto sale oscura…'}" required></textarea>
   ${isV?`<label class="chk" style="margin-top:8px"><input type="checkbox" id="atsc" ${scene!=null?'checked':''} ${scene==null?'disabled':''}> ${scene==null?'Toca una escena para señalarla':'Sobre la escena '+(scene+1)+' · '+esc((v==='video'?SC:SC1)[scene][1])}</label>`:''}
   <div class="apr" style="margin-top:12px"><button class="btn" type="submit">Enviar comentario</button></div></form>
   ${st||!isCli()?'':`<div class="apr"><button class="btn sec" id="ok">Aprobar tal cual</button></div>`}

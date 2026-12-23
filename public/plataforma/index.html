@@ -557,6 +557,8 @@ const vOf=t=>(CBY[t.c].vis||{})[t.vis]||{k:'Archivo',t:t.t,notes:[]};
 function prevT(t,big){return t.drive?drivePrev(t.drive,big,t.t):prev(t.vis,big,CBY[t.c])}
 function prev(k,big,c){const v=((c||{}).vis||{})[k];if(!v)return'';const cls='pv '+(big?'big':'sm');
  if(v.drive)return drivePrev(v.drive,big,v.t);
+ if(v.url&&/^\/previas\//.test(v.url))return big?`<div class="pv big" style="padding:0;overflow:hidden;background:#F1EFE9"><iframe src="${esc(v.url)}" title="${esc(v.t)}" loading="lazy" style="width:100%;aspect-ratio:16/10;border:0;display:block"></iframe></div>`
+  :`<div class="pv sm" style="padding:0;overflow:hidden;position:relative;background:#F1EFE9"><iframe src="${esc(v.url)}" title="${esc(v.t)}" loading="lazy" tabindex="-1" aria-hidden="true" style="width:400%;height:400%;transform:scale(.25);transform-origin:0 0;border:0;pointer-events:none"></iframe></div>`;
  if(k==='video')return `<div class="${cls} pvv" role="img" aria-label="${esc(v.t)}">${v.sc.map(x=>`<div class="sc" style="background:${x[3]};color:${x[4]}"><span class="n">${x[0]}</span><b>${esc(x[1])}</b>${big?`<small>${esc(x[2])}</small>`:''}</div>`).join('')}<span class="play" aria-hidden="true">▶</span></div>`;
  if(k==='rrss')return `<div class="${cls} pvr" role="img" aria-label="${esc(v.t)}">${v.posts.map(x=>`<div class="po" style="background:${x[2]};color:${x[3]}"><span class="ty">${x[0]==='Reel'?'▶ Reel':'▭ Carrusel'}</span><b>${esc(x[1])}</b></div>`).join('')}</div>`;
  if(k==='linkedin')return `<div class="${cls} pvl" role="img" aria-label="${esc(v.t)}"><div class="lh"><span class="lg2">NUC</span><span><b>NUC components</b><small>Página · ahora</small></span></div><p>${esc(v.txt)}</p><div class="li" style="background:#224E55;color:#F1EFE9"><b>3 baños. Tú eliges.</b></div></div>`;
@@ -565,7 +567,8 @@ function prev(k,big,c){const v=((c||{}).vis||{})[k];if(!v)return'';const cls='pv
 function openRev(i){const t=T[i],v=vOf(t),P=S.mode==='portal';
  const body=`<div class="tools"><span class="st ${P&&(t.s==='toca'||t.s==='aprobar')?'curso':t.s}">${P?PST2[t.s]:ST[t.s]}</span><span class="pill">${esc(v.k)}</span><span class="dchip">${dlabel(t.d)}</span></div>
  ${prevT(t,1)}
- ${!v.drive&&!t.drive&&{video:'nuc-video',rrss:'nuc-enero',linkedin:'nuc-enero',web:'nuc-noche-e2'}[t.vis]?`<a class="btn sm sec" href="/r/${{video:'nuc-video',rrss:'nuc-enero',linkedin:'nuc-enero',web:'nuc-noche-e2'}[t.vis]}" target="_blank" rel="noopener" style="align-self:flex-start">Abrir página de revisión</a>`:''}
+ ${t.rev||v.rev?`<a class="btn sm" href="/r/${esc(t.rev||v.rev)}" target="_blank" rel="noopener" style="align-self:flex-start">Ver la web entera y dejar comentarios</a>`:''}
+ ${!t.rev&&!v.rev&&!v.drive&&!t.drive&&{video:'nuc-video',rrss:'nuc-enero',linkedin:'nuc-enero',web:'nuc-noche-e2'}[t.vis]?`<a class="btn sm sec" href="/r/${{video:'nuc-video',rrss:'nuc-enero',linkedin:'nuc-enero',web:'nuc-noche-e2'}[t.vis]}" target="_blank" rel="noopener" style="align-self:flex-start">Abrir página de revisión</a>`:''}
  ${(v.notes||[]).length?'<div class="sec">QUÉ HEMOS CAMBIADO</div>':''}<ul class="chg">${(v.notes||[]).map(n=>`<li>${esc(n)}</li>`).join('')}</ul>
  <div class="sec">COMENTARIOS · ${t.coms.length}</div><div class="coms">${t.coms.length?t.coms.map(c=>`<div class="com ${c[0]==='Mrs. Pink'?'mp':''}"><b>${esc(c[0])}</b><span>${esc(c[1])}</span><small>${esc(c[2])}</small></div>`).join(''):'<div class="empty">Aún no hay comentarios.</div>'}</div>
  <textarea id="rcm" placeholder="${P?'Déjanos tu comentario: «en la escena 3 prefiero los paneles blancos»':'Responde al cliente'}" aria-label="Comentario"></textarea><button class="btn sm sec" data-rsend="${t.i}" style="align-self:flex-start">Enviar comentario</button>`;

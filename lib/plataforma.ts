@@ -91,7 +91,7 @@ const CLIENTE_VISIBLE = [
   "id", "name", "short", "bg", "fg", "sector", "lema", "serv", "obj", "integ", "rep",
   "ejemplo", "meet", "min", "f1", "need", "vis", "entregables", "ocultar",
 ];
-const TAREA_VISIBLE = ["id", "c", "t", "a", "s", "d", "p", "vis", "coms", "nota", "drive"];
+const TAREA_VISIBLE = ["id", "c", "t", "a", "s", "d", "p", "vis", "coms", "nota", "drive", "rev"];
 
 const pick = (o: Doc, keys: string[]) => Object.fromEntries(keys.filter((k) => k in o).map((k) => [k, o[k]]));
 

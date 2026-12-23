@@ -13,6 +13,8 @@ const nextConfig = {
   },
   async headers() {
     return [
+      // Webs de clientes en revisión: solo se ven desde su portal, nunca en buscadores.
+      { source: "/previas/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] },
       {
         source: "/:path*",
         headers: [
