@@ -74,7 +74,9 @@ export async function leadBorrar(acc: string, id: string): Promise<void> {
 }
 
 export type LeadEntrante = {
-  sub: string; nombre: string; email: string; tel: string; empresa: string; web: string;
+  sub: string;
+  /** Vacío si no lo ha dado: se conserva el que ya hubiera. */
+  nombre: string; email: string; tel: string; empresa: string; web: string;
   landing: string; cita: string; notas: string; fuente: string;
   respuestas: Record<string, string>; etiquetas: string[];
   creado?: string;
@@ -96,7 +98,7 @@ export async function guardarLead(acc: string, l: LeadEntrante, nuevoId?: string
   const ahora = new Date().toISOString();
   const contacto: Record<string, any> = {
     ...old,
-    id, sub: l.sub, nombre: l.nombre,
+    id, sub: l.sub, nombre: l.nombre || old.nombre || l.email || "Sin nombre",
     email: l.email || old.email || "", tel: l.tel || old.tel || "",
     empresa: l.empresa || old.empresa || "", web: l.web || old.web || "",
     landing: l.landing || old.landing || "", respuestas: { ...(old.respuestas || {}), ...l.respuestas }, cita: l.cita || old.cita || "",
@@ -115,7 +117,7 @@ export async function guardarLead(acc: string, l: LeadEntrante, nuevoId?: string
     for (const o of ops) if (l.cita && (o.data.etapa === "Lead" || !o.data.etapa)) await setDoc(acc, "oportunidades", o.id, { ...o.data, etapa, actualizado: ahora });
   } else {
     await setDoc(acc, "oportunidades", nuevoId ? "o-" + nuevoId : uid("o"), {
-      sub: l.sub, contactoId: id, titulo: "El Desayuno · " + (contacto.empresa || l.nombre), etapa,
+      sub: l.sub, contactoId: id, titulo: "El Desayuno · " + (contacto.empresa || contacto.nombre), etapa,
       valor: 0, notas: "", creado: contacto.creado, actualizado: ahora,
     });
   }

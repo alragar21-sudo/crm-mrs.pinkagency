@@ -47,11 +47,22 @@ async function graph(ruta: string, k: Cred, datos: Record<string, string> = {}, 
   return j;
 }
 
+/** Solo un servidor de la propia Meta: a la Graph API no puede ir la clave de otro proveedor. */
+function esDeMeta(x: { url: string; auth: string }): boolean {
+  try { return x.auth === "oauth" && /(^|\.)(facebook|meta)\.com$/.test(new URL(x.url).hostname); } catch { return false; }
+}
+
+/** Los tokens que se copian del panel de Meta duran un par de horas: se cambia por uno largo. Los que no caducan se quedan igual. */
+async function tokenLargo(k: Cred & { app_id: string }): Promise<string> {
+  const j = await graph("oauth/access_token", { token: k.token, secreto: "" }, { grant_type: "fb_exchange_token", client_id: k.app_id, client_secret: k.secreto, fb_exchange_token: k.token }).catch(() => null);
+  return String(j?.access_token || k.token);
+}
+
 /** App y token: lo escrito a mano manda; lo que falte sale de la conexión MCP de Meta de la agencia. */
 async function credencial(acc: string, c: Cfg): Promise<Cred & { app_id: string }> {
   let { app_id = "", app_secret = "", token = "" } = c;
   if (!app_id || !token) {
-    const con = (await conexionesDe(acc, "agencia")).find((x) => /facebook|meta/i.test(x.n + " " + x.url));
+    const con = (await conexionesDe(acc, "agencia")).find(esDeMeta);
     if (con && !app_id && con.oauth?.manual) { app_id = con.oauth.client_id || ""; app_secret = con.oauth.client_secret || ""; }
     if (con && !token) token = await tokenDe(acc, con);
   }
@@ -91,6 +102,7 @@ export async function conectar(acc: string, origen: string, d: { app_id?: string
   Object.assign(c, nuevo);
 
   const k = await credencial(acc, c);
+  if (d.token) { k.token = await tokenLargo(k); await guardarCfg(acc, { token: k.token }); }
   const per = await graph("me/permissions", k).catch(() => null);
   if (per?.data?.length) {
     const dados = new Set((per.data as J[]).filter((p) => p.status === "granted").map((p) => p.permission));
@@ -117,6 +129,11 @@ export async function conectar(acc: string, origen: string, d: { app_id?: string
 
   await guardarCfg(acc, { firma: k.secreto, page_id: p.id, page_name: p.name, page_token: p.access_token, at: new Date().toISOString(), error: "" });
   return { ok: true };
+}
+
+/** Olvida lo escrito a mano: se vuelve a usar la conexión MCP de Meta. Los avisos ya conectados siguen entrando. */
+export async function olvidar(acc: string) {
+  await guardarCfg(acc, { app_id: "", app_secret: "", token: "" });
 }
 
 export function firmaValida(cuerpo: string, cabecera: string | null, secreto?: string): boolean {
@@ -172,7 +189,7 @@ export function leerCampos(lead: J, form: J | null) {
     respuestas[txt(q?.label || legible(k), 200)] = txt(op?.value || (/\s/.test(val) ? val : legible(val)), 500);
   }
   const email = toma(EMAIL);
-  return { nombre: txt(nombre || email || "Sin nombre", 120), email: txt(email, 160), tel: txt(toma(TEL), 40), empresa: txt(toma(EMPRESA), 160), web: txt(toma(WEB), 200), respuestas };
+  return { nombre: txt(nombre, 120), email: txt(email, 160), tel: txt(toma(TEL), 40), empresa: txt(toma(EMPRESA), 160), web: txt(toma(WEB), 200), respuestas };
 }
 
 const evento = (leadId: string) => "meta-" + leadId;
@@ -229,14 +246,19 @@ export async function recibir(acc: string, c: Cfg, aviso: J): Promise<number> {
     .map((ch) => String(ch.value.leadgen_id));
   if (!ids.length) return 0;
   return apuntando(acc, c, async () => {
-    let n = 0;
-    for (const id of ids) {
+    let n = 0, fallo: ErrorMeta | Error | null = null;
+    for (const id of ids) try {
       if (((await sql`SELECT 1 FROM crm_inbound_events WHERE account_id = ${acc} AND id = ${evento(id)}`) as unknown[]).length) continue;
       const lead = await pedirLeads(acc, c, id);
       const form = lead.form_id ? await conPagina(acc, c, String(lead.form_id), { fields: "id,name,questions" }).catch(() => null) : null;
       await entrar(acc, lead, form);
       n++;
+    } catch (e) {
+      // Un lead que falla no frena a los demás del mismo aviso. Si Meta dice que no existe (100), reintentar no sirve.
+      console.error("meta-leads", id, (e as Error).message);
+      if ((e as ErrorMeta).code !== 100) fallo = e as Error;
     }
+    if (fallo) throw fallo;
     return n;
   });
 }

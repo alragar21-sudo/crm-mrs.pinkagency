@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getTeamUser } from "@/lib/auth";
-import { buscar, conectar, ErrorMeta, estado } from "@/lib/meta-leads";
+import { buscar, conectar, ErrorMeta, estado, olvidar } from "@/lib/meta-leads";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -20,6 +20,7 @@ export async function POST(req: Request) {
   const s = (k: string) => String(b[k] || "").trim();
   try {
     if (b.accion === "buscar") return NextResponse.json({ ok: true, nuevos: await buscar(user.account_id) });
+    if (b.accion === "olvidar") { await olvidar(user.account_id); return NextResponse.json({ ok: true }); }
     if (b.accion !== "conectar") return NextResponse.json({ error: "Acción no válida." }, { status: 400 });
     if (s("app_id") && !/^\d{5,30}$/.test(s("app_id"))) return NextResponse.json({ error: "El ID de la app no es válido: son solo números." }, { status: 400 });
     // Siempre la dirección de producción: Meta no puede entrar en las vistas previas de Vercel.

@@ -2162,19 +2162,22 @@ function cfgAct(d){
 /* Formularios instantáneos de Meta: Meta avisa al servidor de cada lead y entra en el CRM y en Leads. */
 function mfAsk(){if(S.mfAsk)return;S.mfAsk=1;fetch('/api/integrations/meta',{credentials:'same-origin'}).then(r=>r.json()).then(j=>{S.mf=j;soft()}).catch(()=>{S.mf={};soft()})}
 const mfHora=s=>new Date(s).toLocaleString('es-ES',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
-function vMetaForms(){mfAsk();const m=S.mf,b=S.mfBusy,er=S.mfErr||(m&&m.error);
+/* Lo que se escribe se guarda en S.mfF: la Oficina se repinta sola cada pocos segundos y se perdería. */
+document.addEventListener('input',e=>{const k={'mf-id':'app_id','mf-sec':'app_secret','mf-tok':'token','mf-pag':'pagina'}[e.target&&e.target.id];if(k)(S.mfF=S.mfF||{})[k]=e.target.value});
+document.addEventListener('toggle',e=>{if(e.target.id==='mf-det'&&e.target.isConnected)S.mfOpen=e.target.open},true);
+function vMetaForms(){mfAsk();const m=S.mf,b=S.mfBusy,f=S.mfF||{},er=S.mfErr||(m&&m.error);
  return `<section class="panel"><div class="ph"><h2>Formularios de <span class="m">Meta</span></h2><span class="note">${!m?'Comprobando…':m.conectado?'Conectado · '+esc(m.pagina||''):'Sin conectar'}</span></div>
  <div class="cfg"><label><span>Leads de los formularios instantáneos</span><small>Cada persona que rellena un formulario en Facebook o Instagram entra sola en tu CRM (fuente «Meta Ads», con su campaña y su anuncio) y en Leads.${m&&m.ultimo?' Último lead: '+esc(mfHora(m.ultimo))+'.':''}</small></label>
  <div class="cfgi" style="flex-wrap:wrap;gap:8px"><button class="btn ${m&&m.conectado?'sec':''}" data-mfgo="conectar" ${b?'disabled':''}>${b==='conectar'?'Conectando…':m&&m.conectado?'Volver a conectar':'Conectar formularios'}</button>${m&&m.conectado?`<button class="btn sec" data-mfgo="buscar" ${b?'disabled':''}>${b==='buscar'?'Buscando…':'Traer los que falten (30 días)'}</button>`:''}</div></div>
  ${er?`<div class="bn new"><span>${esc(er)}</span></div>`:''}
- ${S.mfPags?`<label class="ef"><span>Tu página de Facebook</span><select id="mf-pag">${opt('',[['','Elige la página'],...S.mfPags.map(p=>[p.id,p.nombre])])}</select></label>`:''}
- <details ${er?'open':''}><summary class="note">Datos de la app de Meta</summary><p class="note">Lo que dejes vacío se coge de tu conexión MCP de Meta de aquí arriba. Se guarda en el servidor y no se vuelve a mostrar.</p>
- <label class="ef"><span>ID de la app</span><input id="mf-id" value="${esc(S.mfId||(m&&m.app_id)||'')}" autocomplete="off"></label>
- <label class="ef"><span>Clave secreta de la app</span><input id="mf-sec" type="password" autocomplete="new-password" placeholder="${m&&m.con_secreto?'Guardada':''}"></label>
- <label class="ef"><span>Token de acceso</span><input id="mf-tok" type="password" autocomplete="new-password" placeholder="${m&&m.con_token?'Guardado':''}"></label></details></section>`}
-function mfPost(accion){const v=id=>($(id)||{}).value||'';const body={accion,app_id:v('mf-id').trim(),app_secret:v('mf-sec').trim(),token:v('mf-tok').trim(),pagina:v('mf-pag')};S.mfId=body.app_id;S.mfBusy=accion;S.mfErr='';render();
+ ${S.mfPags?`<label class="ef"><span>Tu página de Facebook</span><select id="mf-pag">${opt(f.pagina||'',[['','Elige la página'],...S.mfPags.map(p=>[p.id,p.nombre])])}</select></label>`:''}
+ <details ${er||S.mfOpen||f.app_id||f.app_secret||f.token?'open':''} id="mf-det"><summary class="note">Datos de la app de Meta</summary><p class="note">Lo que dejes vacío se coge de tu conexión MCP de Meta de aquí arriba. Se guarda en el servidor y no se vuelve a mostrar.</p>
+ <label class="ef"><span>ID de la app</span><input id="mf-id" value="${esc(f.app_id??((m&&m.app_id)||''))}" autocomplete="off"></label>
+ <label class="ef"><span>Clave secreta de la app</span><input id="mf-sec" value="${esc(f.app_secret||'')}" type="password" autocomplete="new-password" placeholder="${m&&m.con_secreto?'Guardada':''}"></label>
+ <label class="ef"><span>Token de acceso</span><input id="mf-tok" value="${esc(f.token||'')}" type="password" autocomplete="new-password" placeholder="${m&&m.con_token?'Guardado':''}"></label>${m&&(m.app_id||m.con_token)?`<div class="btnrow"><button class="mini" data-mfgo="olvidar" ${b?'disabled':''}>Quitar estos datos y usar la conexión MCP</button></div>`:''}</details></section>`}
+function mfPost(accion){const v=id=>($(id)||{}).value||'';const body={accion,app_id:v('mf-id').trim(),app_secret:v('mf-sec').trim(),token:v('mf-tok').trim(),pagina:v('mf-pag')};S.mfBusy=accion;S.mfErr='';render();
  fetch('/api/integrations/meta',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(r=>r.json().then(j=>{if(j.paginas){S.mfPags=j.paginas;S.mfErr='Elige tu página y vuelve a pulsar «Conectar formularios».';return}
-  if(!r.ok)throw new Error(j.error||'No se ha podido conectar.');S.mfPags=null;S.mfAsk=0;toast(accion==='conectar'?'Formularios de Meta conectados':(j.nuevos?j.nuevos+(j.nuevos===1?' lead nuevo':' leads nuevos'):'No hay leads nuevos'))})).catch(e=>{S.mfErr=e.message}).finally(()=>{S.mfBusy='';render()})}
+  if(!r.ok)throw new Error(j.error||'No se ha podido conectar.');S.mfPags=null;S.mfF=null;S.mfOpen=0;S.mfAsk=0;toast(accion==='olvidar'?'Datos quitados':accion==='conectar'?'Formularios de Meta conectados':(j.nuevos?j.nuevos+(j.nuevos===1?' lead nuevo':' leads nuevos'):'No hay leads nuevos'))})).catch(e=>{S.mfErr=e.message}).finally(()=>{S.mfBusy='';render()})}
 function vConector(){const cn=S.cn;
  return `<section class="panel"><div class="ph"><h2>Conector de <span class="m">Claude</span></h2><span class="note">${!cn?'Comprobando…':cn.listo?'Listo':'Sin configurar'}</span></div>
  <div class="cfg"><label><span>Tu software dentro de Claude</span><small>Con este conector, Claude trae las minutas de las reuniones a las que lo mandas (Claude Meetings) y hace el repaso de la mañana con tu suscripción. Añádelo una vez en claude.ai → Ajustes → Conectores → Añadir conector personalizado, con el nombre «Oficina Mrs. Pink» y esta dirección. Es como una contraseña: no la compartas.</small></label>
