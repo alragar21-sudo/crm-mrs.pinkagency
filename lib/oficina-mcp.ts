@@ -2,6 +2,7 @@ import { sql } from "./db";
 import { DEFAULT_ACCOUNT_ID, uid } from "./account";
 import { findSub, metricasSubcuenta } from "./crm-metrics";
 import { ahora } from "./plataforma";
+import { SUB_AGENCIA } from "./leads-crm";
 
 /* Herramientas MCP que usa la Oficina (artefacto de claude.ai) y las tareas
    programadas de Claude. Todo corre con la suscripción de Claude de Alba:
@@ -204,7 +205,7 @@ export async function callTool(name: string, a: Record<string, unknown>): Promis
     const cs = await all("contactos");
     const leads = cs
       .filter((c) => !c.ejemplo && inRange(c.creado, desde))
-      .filter((c) => !soloWeb || c.landing || /formulario|desayuno|web|landing/i.test(String(c.fuente || "")))
+      .filter((c) => !soloWeb || c.landing || /formulario|desayuno|web|landing/i.test(String(c.fuente || "")) || (c.sub === SUB_AGENCIA && /meta ads/i.test(String(c.fuente || ""))))
       .map((c) => ({
         id: c.id, nombre: c.nombre, email: c.email, tel: c.tel, empresa: c.empresa, web: c.web || "",
         landing: c.landing || "", respuestas: c.respuestas || {}, cita: c.cita || "", creado: c.creado, sub: c.sub,
