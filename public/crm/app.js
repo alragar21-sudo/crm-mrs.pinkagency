@@ -2903,13 +2903,13 @@ function drawerContact(id){
   openDrawer(c?"Ficha de <span class=\"m\">contacto.</span>":"Nuevo <span class=\"m\">contacto.</span>",
     (c?fichaHead(c)+fichaAcciones(c):"")+fld("c-n","Nombre",inp("c-n","nombre",c&&c.nombre,"text","required "+ro))+
     `<div class="row2">${fld("c-e","Email",inp("c-e","email",c&&c.email,"email",ro))}${fld("c-t","Teléfono",inp("c-t","tel",c&&c.tel,"tel",ro))}</div>`+
-    `<div class="row2">${fld("c-em","Empresa",inp("c-em","empresa",c&&c.empresa,"text",ro))}${fld("c-f","Fuente",`<select id="c-f" name="fuente" ${ro}>${selOpts(["Formulario web","Meta Ads","Google Ads","Instagram","Referido","El Desayuno","Manual"],(c&&c.fuente)||"Manual")}</select>`)}</div>`+
-    fld("c-camp","Campaña de origen",`<select id="c-camp" name="campana" ${ro}>${["",...new Set(S.data.anuncios.filter(a=>a.sub===(c?c.sub:S.subId)).map(a=>a.campana))].map(x=>`<option value="${esc(x)}" ${(c&&c.campana||"")===x?"selected":""}>${x?esc(x):"Sin campaña"}</option>`).join("")}</select>`,"Para atribuir sus ventas a un anuncio en Informes. Tu integración la rellena sola con el utm_campaign.")+
+    `<div class="row2">${fld("c-em","Empresa",inp("c-em","empresa",c&&c.empresa,"text",ro))}${fld("c-f","Fuente",`<select id="c-f" name="fuente" ${ro}>${selOpts([...new Set(["Formulario web","Meta Ads","Google Ads","Instagram","Referido","El Desayuno","Manual",(c&&c.fuente)||"Manual"])],(c&&c.fuente)||"Manual")}</select>`)}</div>`+
+    fld("c-camp","Campaña de origen",`<select id="c-camp" name="campana" ${ro}>${[...new Set(["",...S.data.anuncios.filter(a=>a.sub===(c?c.sub:S.subId)).map(a=>a.campana),(c&&c.campana)||""])].map(x=>`<option value="${esc(x)}" ${(c&&c.campana||"")===x?"selected":""}>${x?esc(x):"Sin campaña"}</option>`).join("")}</select>`,"Para atribuir sus ventas a un anuncio en Informes. Tu integración la rellena sola con el utm_campaign.")+
     fld("c-tags","Etiquetas",inp("c-tags","etiquetas",c&&(c.etiquetas||[]).join(", "),"text",ro+' placeholder="Separa con comas: vip, implantes"'))+
     fld("c-notas","Notas",`<textarea id="c-notas" name="notas" ${ro}>${esc(c&&c.notas)}</textarea>`)+related,
     canEdit()?`${d?d.html:'<button type="button" class="btn ghost" data-close>Cancelar</button>'}<button class="btn" type="submit">${c?"Guardar cambios":"Crear contacto"}</button>`:`<button type="button" class="btn sec" data-close>Cerrar</button>`,
     async fd=>{ if(!canEdit()) return; const tags=String(fd.etiquetas||"").split(",").map(t=>t.trim()).filter(Boolean);
-      const body={sub:c?c.sub:S.subId,nombre:fd.nombre.trim(),email:fd.email.trim(),tel:fd.tel.trim(),empresa:fd.empresa.trim(),fuente:fd.fuente,campana:fd.campana||"",etiquetas:tags,notas:fd.notas,creado:c?c.creado:nowISO()}; if(c&&c.ejemplo) body.ejemplo=true;
+      const body={...(c||{}),sub:c?c.sub:S.subId,nombre:fd.nombre.trim(),email:fd.email.trim(),tel:fd.tel.trim(),empresa:fd.empresa.trim(),fuente:fd.fuente,campana:fd.campana||"",etiquetas:tags,notas:fd.notas,creado:c?c.creado:nowISO()}; if(c&&c.ejemplo) body.ejemplo=true;
       await save("contactos",c?c.id:uid("c"),body); toast(c?"Cambios guardados":"Contacto creado"); });
   if(d) d.wire();
   const g=$("#go-conv"); if(g) g.addEventListener("click",async()=>{
