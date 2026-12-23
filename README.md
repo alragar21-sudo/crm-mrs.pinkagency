@@ -27,6 +27,8 @@ CRM de Mrs. Pink Agency. La interfaz es el prototipo original (vanilla JS en
 - **Email (activo):** `POST /api/send/email` vía Resend. Requiere `RESEND_API_KEY` + `EMAIL_FROM`
   (verifica un dominio de envío en Resend).
 - **Captación de leads (activo):** `POST /api/webhooks/lead?token=WEBHOOK_SECRET` crea un contacto.
+- **Leads de formularios de Meta:** `/api/webhooks/meta-leads` recibe el aviso `leadgen` de Meta, pide el lead a la Graph API
+  y crea el contacto con fuente «Meta Ads» y su campaña. Requiere `META_APP_SECRET`, `META_VERIFY_TOKEN` y `META_PAGE_TOKEN`.
 - **WhatsApp y Meta Ads (scaffold):** rutas listas, se activan en fase 2 con sus credenciales.
 
 ## Agentes
