@@ -63,7 +63,7 @@ export function leerLead(l: LeadMeta, f: Formulario) {
   };
 }
 
-async function guardarLead(acc: string, l: LeadMeta, f: Formulario) {
+async function guardarLead(acc: string, l: LeadMeta, f: Formulario, prueba = false) {
   const d = leerLead(l, f);
   const sub = SUB_AGENCIA;
   const prev = d.email
@@ -80,7 +80,7 @@ async function guardarLead(acc: string, l: LeadMeta, f: Formulario) {
     nombre: old.nombre || d.nombre, email: old.email || d.email, tel: old.tel || d.tel,
     empresa: old.empresa || d.empresa, web: old.web || d.web,
     respuestas: { ...(old.respuestas || {}), ...d.respuestas },
-    etiquetas: Array.from(new Set([...(Array.isArray(old.etiquetas) ? old.etiquetas : []), "formulario meta"])),
+    etiquetas: Array.from(new Set([...(Array.isArray(old.etiquetas) ? old.etiquetas : []), "formulario meta", ...(prueba ? ["lead de prueba"] : [])])),
     fuente: old.fuente || "Meta Ads", campana: old.campana || corta(l.campaign_name, 200),
     formulario: corta(f.name, 200), anuncio: corta(l.ad_name, 200),
     cita: old.cita || "", notas: old.notas || "", creado, actualizado: ahora,
@@ -93,7 +93,7 @@ async function guardarLead(acc: string, l: LeadMeta, f: Formulario) {
   }
 }
 
-export async function importarLeadsMeta(): Promise<{ formularios: number; nuevos: number; errores: number }> {
+export async function importarLeadsMeta(): Promise<{ formularios: number; leidos: number; nuevos: number; errores: number }> {
   const token = process.env.META_LEADS_TOKEN, pagina = process.env.META_PAGE_ID;
   if (!token || !pagina) throw new Error("Faltan META_LEADS_TOKEN o META_PAGE_ID en Vercel.");
   const acc = DEFAULT_ACCOUNT_ID;
@@ -101,15 +101,21 @@ export async function importarLeadsMeta(): Promise<{ formularios: number; nuevos
   const { access_token: tp } = await graph<{ access_token?: string }>(pagina, token, { fields: "access_token" });
   if (!tp) throw new Error("El token no tiene acceso a la página de Facebook.");
   const formularios = await todas<Formulario>(`${pagina}/leadgen_forms`, tp, { fields: "id,name,questions", limit: "50" });
-  const desde = Math.floor(Date.now() / 1000) - DIAS * 86_400;
-  let nuevos = 0, errores = 0;
+  const desde = Date.now() - DIAS * 86_400_000;
+  let leidos = 0, nuevos = 0, errores = 0;
   for (const f of formularios) {
     // Un formulario que falla no impide leer los demás: se cuenta el error y se sigue.
     try {
-      const leads = await todas<LeadMeta>(`${f.id}/leads`, tp, {
-        fields: "id,created_time,field_data,campaign_name,ad_name,platform", limit: "100",
-        filtering: JSON.stringify([{ field: "time_created", operator: "GREATER_THAN", value: desde }]),
-      });
+      // La fecha se comprueba aquí y no en Meta, para no depender de su filtro.
+      const q = { fields: "id,created_time,field_data,campaign_name,ad_name,platform", limit: "100" };
+      const reales = await todas<LeadMeta>(`${f.id}/leads`, tp, q);
+      // Los de la herramienta de pruebas de Meta van en una lista aparte. Si no se puede leer, no afecta a los reales.
+      const pruebas = await todas<LeadMeta>(`${f.id}/test_leads`, tp, q)
+        .catch((e) => { console.warn("meta-leads pruebas", f.id, (e as Error).message); return [] as LeadMeta[]; });
+      const dePrueba = new Set(pruebas.map((l) => l.id));
+      const leads = [...new Map([...reales, ...pruebas].map((l) => [l.id, l])).values()]
+        .filter((l) => !l.created_time || !(Date.parse(l.created_time) < desde));
+      leidos += leads.length;
       for (const l of leads.reverse()) {
         const ev = "meta-" + l.id;
         // Se reserva el lead antes de guardarlo: si dos ejecuciones coinciden, solo lo mete una.
@@ -121,7 +127,7 @@ export async function importarLeadsMeta(): Promise<{ formularios: number; nuevos
           RETURNING id`) as Array<{ id: string }>;
         if (!mio.length) continue;
         try {
-          await guardarLead(acc, l, f);
+          await guardarLead(acc, l, f, dePrueba.has(l.id));
           await sql`UPDATE crm_inbound_events SET payload = payload || '{"hecho":true}'::jsonb WHERE id = ${ev}`;
           nuevos++;
         } catch (e) {
@@ -135,5 +141,5 @@ export async function importarLeadsMeta(): Promise<{ formularios: number; nuevos
       console.error("meta-leads formulario", f.id, (e as Error).message);
     }
   }
-  return { formularios: formularios.length, nuevos, errores };
+  return { formularios: formularios.length, leidos, nuevos, errores };
 }
