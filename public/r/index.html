@@ -94,7 +94,7 @@ textarea{min-height:96px;resize:vertical}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const id=decodeURIComponent((location.pathname.split('/r/')[1]||'').replace(/\/$/,'')) || new URLSearchParams(location.search).get('id') || '';
-let ME,c,it,R,tabs,tab=0,scene=null,SC=[],SC1=[],POSTS=[],PINMODE=false,PIN=null,FOCO=null;
+let ME,c,it,R,tabs,tab=0,scene=null,SC=[],SC1=[],POSTS=[],PINMODE=false,PIN=null,FOCO=null,CUR={},CURY={};
 const login=()=>{location.href='/login?next='+encodeURIComponent(location.pathname)};
 const miss=t=>{$('app').innerHTML='<div class="miss"><h1>'+t+'</h1><p class="lead">Si crees que es un error, escribe a Mrs. Pink.</p></div>'};
 function apply(j){ME=j.me;c=null;it=null;for(const x of j.clientes||[]){const f=(x.entregables||[]).find(e=>e.id===id);if(f){c=x;it=f;break}}
@@ -107,8 +107,8 @@ function view(v){
  // Archivo de Google Drive: vista previa real (vídeo, PDF, documento o imagen).
  const tb=tabs[tab]||{},dm=/\/d\/([\w-]{20,})/.exec(String(tb.url||it.url||'')),did=tb.drive||(dm?dm[1]:'');
  if(tb.web&&/^\/previas\//.test(tb.web))return tb.movil
-  ?`<div style="display:grid;place-items:center;padding:18px;border-radius:18px;background:#E2DFD7"><div style="width:390px;max-width:100%;border:10px solid #192328;border-radius:36px;overflow:hidden;background:#fff"><iframe id="wf" src="${esc(tb.web)}" title="${esc(it.t)} · móvil" style="width:100%;height:min(76vh,780px);border:0;display:block"></iframe></div></div>`
-  :`<div class="web" style="border-radius:14px"><div class="wb"><i></i><i></i><i></i><span>${esc(it.t)}</span></div><div class="dsk" style="position:relative;overflow:hidden;height:min(78vh,820px)"><iframe id="wf" src="${esc(tb.web)}" title="${esc(it.t)}" style="width:1366px;border:0;display:block;background:#fff;transform-origin:0 0"></iframe></div></div>`;
+  ?`<div style="display:grid;place-items:center;padding:18px;border-radius:18px;background:#E2DFD7"><div style="width:390px;max-width:100%;border:10px solid #192328;border-radius:36px;overflow:hidden;background:#fff"><iframe id="wf" src="${esc(CUR[tab]||tb.web)}" title="${esc(it.t)} · móvil" style="width:100%;height:min(76vh,780px);border:0;display:block"></iframe></div></div>`
+  :`<div class="web" style="border-radius:14px"><div class="wb"><i></i><i></i><i></i><span>${esc(it.t)}</span></div><div class="dsk" style="position:relative;overflow:hidden;height:min(78vh,820px)"><iframe id="wf" src="${esc(CUR[tab]||tb.web)}" title="${esc(it.t)}" style="width:1366px;border:0;display:block;background:#fff;transform-origin:0 0"></iframe></div></div>`;
  if(did)return `<div style="border-radius:18px;overflow:hidden;background:#000"><iframe src="https://drive.google.com/file/d/${did}/preview" title="${esc(it.t)}" allow="autoplay; fullscreen" allowfullscreen style="width:100%;height:min(72vh,640px);border:0;display:block"></iframe></div>`;
  if(v==='video'||v==='video1'){const S=v==='video'?SC:SC1;return `<div class="vid"><div class="board">${S.map((x,i)=>`<button class="sc" data-sc="${i}" aria-pressed="${scene===i}" style="background:${x[3]};color:${x[4]}" aria-label="Escena ${x[0]}: ${esc(x[1])}"><span class="n">Escena ${x[0]}</span><b>${esc(x[1])}</b><small>${esc(x[2])}</small></button>`).join('')}</div><div class="bar"><span>▶</span><span class="tr"><i style="width:${scene==null?2:(scene+1)*20}%"></i></span><span>0:${String(scene==null?0:scene*8).padStart(2,'0')} / 0:40</span></div></div>`}
  if(v==='rrss')return `<div class="rr">${POSTS.map(x=>`<div class="po" style="background:${x[2]};color:${x[3]}"><span class="ty">${x[0]==='Reel'?'▶ Reel':'▭ Carrusel'}</span><b>${esc(x[1])}</b></div>`).join('')}</div>`;
@@ -142,6 +142,7 @@ addEventListener('resize',fitDesk);
 function pinsDe(path){return coms().map((k,i)=>({k,i})).filter(o=>o.k.pin&&o.k.pin.p===path&&(o.k.tab==null||o.k.tab===tab))}
 function wireFrame(){const f=$('wf');if(!f)return;const go=()=>{let d;try{d=f.contentDocument}catch(e){return}if(!d||!d.body)return;
  const path=f.contentWindow.location.pathname;
+ if(/^\/previas\//.test(path)){const t0=tab;if(CUR[t0]===path&&CURY[t0]&&!f.__rest){f.__rest=1;try{f.contentWindow.scrollTo(0,CURY[t0])}catch(e){}}CUR[t0]=path;if(!d.__sc){d.__sc=1;f.contentWindow.addEventListener('scroll',()=>{CURY[t0]=f.contentWindow.scrollY},{passive:true})}}
  let st=d.getElementById('mp-pin-css');if(!st){st=d.createElement('style');st.id='mp-pin-css';st.textContent=`.mp-pin{position:absolute;z-index:2147483646;width:30px;height:30px;margin:-30px 0 0 -2px;border-radius:50% 50% 50% 4px;background:#EEABC5;color:#530F0E;border:2px solid #530F0E;font:700 13px/26px system-ui,sans-serif;text-align:center;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.25)}.mp-pin.on{background:#530F0E;color:#EEABC5;transform:scale(1.15)}.mp-pin.nuevo{background:#fff}.mp-mode,.mp-mode *{cursor:crosshair!important}`;d.head.appendChild(st)}
  d.querySelectorAll('.mp-pin').forEach(n=>n.remove());
  d.documentElement.classList.toggle('mp-mode',PINMODE);
