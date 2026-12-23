@@ -1,9 +1,8 @@
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/db";
-import { setDoc } from "@/lib/records";
 import { DEFAULT_ACCOUNT_ID, uid } from "@/lib/account";
 import { ensureSchema } from "@/lib/schema";
-import { subAgencia } from "@/lib/leads-crm";
+import { guardarLead, subAgencia } from "@/lib/leads-crm";
 
 export const dynamic = "force-dynamic";
 
@@ -81,45 +80,18 @@ export async function POST(req: Request) {
   }
 
   const accountId = DEFAULT_ACCOUNT_ID;
-  const email = str(payload.email, 160).toLowerCase();
-  // Si ya escribió antes (por ejemplo, dejó los datos sin reservar y luego reservó), se actualiza el mismo contacto.
-  const prev = email
-    ? ((await sql`SELECT id, data FROM crm_records WHERE account_id = ${accountId} AND collection = 'contactos'
-        AND data->>'sub' = ${sub} AND lower(data->>'email') = ${email} ORDER BY updated_at DESC LIMIT 1`) as Array<{ id: string; data: Record<string, unknown> }>)[0]
-    : undefined;
-  const id = prev?.id || uid("c");
-  const landing = str(payload.landing || payload.pagina || "", 120).replace(/^https?:\/\/[^/]+\//, "").replace(/\/$/, "");
-  const cita = str(payload.cita, 40);
-  const ahora = new Date().toISOString();
-  const old = (prev?.data || {}) as Record<string, any>;
-  const contacto = {
-    ...old,
-    id, sub, nombre,
-    email: str(payload.email, 160) || old.email || "", tel: str(payload.tel || payload.telefono || payload.phone, 40) || old.tel || "",
-    empresa: str(payload.empresa || payload.company, 160) || old.empresa || "", web: str(payload.web, 200) || old.web || "",
-    landing: landing || old.landing || "", respuestas: { ...(old.respuestas || {}), ...respuestas }, cita: cita || old.cita || "",
-    etiquetas: Array.from(new Set([...(Array.isArray(old.etiquetas) ? old.etiquetas : []), ...(Array.isArray(payload.etiquetas) ? (payload.etiquetas as unknown[]).map((e) => str(e, 40)).slice(0, 10) : landing ? [landing] : [])])),
-    fuente: old.fuente || str(payload.fuente || (landing ? "Formulario web · " + landing : "Formulario web"), 80),
-    notas: str(payload.notas, 2000) || old.notas || "",
-    creado: old.creado || ahora,
-    actualizado: ahora,
-  };
-
   await sql`
     INSERT INTO crm_inbound_events (id, account_id, source, payload, ip)
     VALUES (${uid("ev")}, ${accountId}, ${"form"}, ${JSON.stringify(payload)}::jsonb, ${ip || null})
   `.catch(() => null);
-  await setDoc(accountId, "contactos", id, contacto);
-  // Todos los leads van al pipeline: con reserva, en «El Desayuno reservado»; sin reserva, en «Lead».
-  const ops = (await sql`SELECT id, data FROM crm_records WHERE account_id = ${accountId} AND collection = 'oportunidades' AND data->>'contactoId' = ${id}`) as Array<{ id: string; data: Record<string, any> }>;
-  const etapa = contacto.cita ? "El Desayuno reservado" : "Lead";
-  if (ops.length) {
-    for (const o of ops) if (cita && (o.data.etapa === "Lead" || !o.data.etapa)) await setDoc(accountId, "oportunidades", o.id, { ...o.data, etapa, actualizado: ahora });
-  } else {
-    await setDoc(accountId, "oportunidades", uid("o"), {
-      sub, contactoId: id, titulo: "El Desayuno · " + (contacto.empresa || nombre), etapa,
-      valor: 0, notas: "", creado: contacto.creado, actualizado: ahora,
-    });
-  }
+  const landing = str(payload.landing || payload.pagina || "", 120).replace(/^https?:\/\/[^/]+\//, "").replace(/\/$/, "");
+  const { id } = await guardarLead(accountId, {
+    sub, nombre, respuestas, landing,
+    email: str(payload.email, 160), tel: str(payload.tel || payload.telefono || payload.phone, 40),
+    empresa: str(payload.empresa || payload.company, 160), web: str(payload.web, 200),
+    cita: str(payload.cita, 40), notas: str(payload.notas, 2000),
+    etiquetas: Array.isArray(payload.etiquetas) ? (payload.etiquetas as unknown[]).map((e) => str(e, 40)).slice(0, 10) : landing ? [landing] : [],
+    fuente: str(payload.fuente || (landing ? "Formulario web · " + landing : "Formulario web"), 80),
+  });
   return NextResponse.json({ ok: true, id }, { headers });
 }

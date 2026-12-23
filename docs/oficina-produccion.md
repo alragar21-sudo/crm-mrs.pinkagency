@@ -27,6 +27,17 @@ Herramientas: `get_leads`, `get_client_metrics`, `get_revisiones`, `save_revisio
 `save_revision` responde (o marca una nueva versión) en el entregable del portal.
 La URL lleva la clave: no la compartas. Si se filtra, cambia `MCP_SECRET` en Vercel y vuelve a añadir el conector.
 
+## Formularios instantáneos de Meta (Lead Ads)
+
+Conexión directa con Meta, sin Make ni Zapier (`lib/meta-leads.ts`). Se activa en Oficina → Ajustes → Formularios de Meta → «Conectar formularios»:
+apunta los avisos `leadgen` de la app de Meta a `/api/webhooks/meta-leads` e instala la app en la página.
+
+- **Credenciales:** la app y el token de la conexión MCP de Meta de la agencia. Lo que falte se escribe ahí mismo: ID, clave secreta y un token
+  con `leads_retrieval`, `pages_show_list`, `pages_read_engagement`, `pages_manage_metadata` y `pages_manage_ads`. No hacen falta variables en Vercel.
+- **Cada lead** entra como contacto (fuente «Meta Ads», `campana` y `metaLead` con conjunto, anuncio y formulario), con su oportunidad en «Lead»
+  y su tarjeta en Leads de la Oficina. Si el email ya existe, se actualiza ese contacto y conserva su fuente original.
+- **Si algo falla,** el servidor responde 500 para que Meta reintente y se avisa en Leads y en Ajustes. «Traer los que falten» recupera los de los últimos 30 días.
+
 ## 3. Formularios de las landings
 
 Al enviar el formulario de cualificación y elegir hora, la web hace:

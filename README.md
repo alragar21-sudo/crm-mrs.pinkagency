@@ -27,7 +27,9 @@ CRM de Mrs. Pink Agency. La interfaz es el prototipo original (vanilla JS en
 - **Email (activo):** `POST /api/send/email` vía Resend. Requiere `RESEND_API_KEY` + `EMAIL_FROM`
   (verifica un dominio de envío en Resend).
 - **Captación de leads (activo):** `POST /api/webhooks/lead?token=WEBHOOK_SECRET` crea un contacto.
-- **WhatsApp y Meta Ads (scaffold):** rutas listas, se activan en fase 2 con sus credenciales.
+- **Formularios de Meta (Lead Ads):** `POST /api/webhooks/meta-leads`, con la firma de la app. Se conecta desde Oficina → Ajustes
+  (ver `docs/oficina-produccion.md`).
+- **WhatsApp (scaffold):** ruta lista, se activa en fase 2 con sus credenciales.
 
 ## Agentes
 

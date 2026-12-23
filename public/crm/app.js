@@ -2657,7 +2657,10 @@ function fichaExtra(c){
   const citas=S.data.citas.filter(x=>x.contactoId===c.id&&new Date(x.inicio)>=startOfDay(new Date())&&x.estado!=="cancelada").sort((a,b)=>String(a.inicio).localeCompare(b.inicio));
   const facs=S.data.facturas.filter(f=>f.contactoId===c.id), act=actividad(c).slice(0,10);
   const tot=facs.filter(f=>f.estado==="pagada").reduce((a,f)=>a+facTotal(f),0);
-  return (citas.length?`<p class="section-t">Próximas citas</p><div class="mini">${citas.slice(0,3).map(x=>`<div><span>${esc(x.titulo||x.calendario)}</span><b class="num">${esc(dCorta(x.inicio))} ${hhmm(x.inicio)}</b></div>`).join("")}</div>`:"")
+  const m=c.metaLead, rs=Object.entries(c.respuestas||{});
+  return (m?`<p class="section-t">Formulario de Meta</p><div class="mini">${[["Campaña",m.campana],["Conjunto",m.conjunto],["Anuncio",m.anuncio],["Formulario",m.formulario]].filter(x=>x[1]).map(x=>`<div><span>${x[0]}</span><b>${esc(x[1])}</b></div>`).join("")||`<div><span style="color:var(--muted)">Meta no ha dicho de qué anuncio viene.</span></div>`}</div>`:"")
+    +(rs.length?`<p class="section-t">Lo que respondió</p><div class="mini">${rs.map(x=>`<div><span>${esc(x[0])}</span><b>${esc(x[1])}</b></div>`).join("")}</div>`:"")
+    +(citas.length?`<p class="section-t">Próximas citas</p><div class="mini">${citas.slice(0,3).map(x=>`<div><span>${esc(x.titulo||x.calendario)}</span><b class="num">${esc(dCorta(x.inicio))} ${hhmm(x.inicio)}</b></div>`).join("")}</div>`:"")
     +(facs.length?`<p class="section-t">Facturas · ${eur2.format(tot)} cobrados</p><div class="mini">${facs.slice(-3).reverse().map(f=>`<div><span class="num">${esc(f.numero)} ${facPill(f)}</span><b class="num">${eur2.format(facTotal(f))}</b></div>`).join("")}</div>`:"")
     +(act.length?`<p class="section-t">Actividad</p><div class="tl">${act.map(a=>`<div class="tl-i"><span class="ic">${navIco(a.ic)}</span><div><p>${esc(a.txt)}</p><small>${esc(rel(a.t))}</small></div></div>`).join("")}</div>`:"");
 }
@@ -2904,12 +2907,12 @@ function drawerContact(id){
     (c?fichaHead(c)+fichaAcciones(c):"")+fld("c-n","Nombre",inp("c-n","nombre",c&&c.nombre,"text","required "+ro))+
     `<div class="row2">${fld("c-e","Email",inp("c-e","email",c&&c.email,"email",ro))}${fld("c-t","Teléfono",inp("c-t","tel",c&&c.tel,"tel",ro))}</div>`+
     `<div class="row2">${fld("c-em","Empresa",inp("c-em","empresa",c&&c.empresa,"text",ro))}${fld("c-f","Fuente",`<select id="c-f" name="fuente" ${ro}>${selOpts(["Formulario web","Meta Ads","Google Ads","Instagram","Referido","El Desayuno","Manual"],(c&&c.fuente)||"Manual")}</select>`)}</div>`+
-    fld("c-camp","Campaña de origen",`<select id="c-camp" name="campana" ${ro}>${["",...new Set(S.data.anuncios.filter(a=>a.sub===(c?c.sub:S.subId)).map(a=>a.campana))].map(x=>`<option value="${esc(x)}" ${(c&&c.campana||"")===x?"selected":""}>${x?esc(x):"Sin campaña"}</option>`).join("")}</select>`,"Para atribuir sus ventas a un anuncio en Informes. Tu integración la rellena sola con el utm_campaign.")+
+    fld("c-camp","Campaña de origen",`<select id="c-camp" name="campana" ${ro}>${["",...new Set(S.data.anuncios.filter(a=>a.sub===(c?c.sub:S.subId)).map(a=>a.campana).concat(c&&c.campana||[]))].map(x=>`<option value="${esc(x)}" ${(c&&c.campana||"")===x?"selected":""}>${x?esc(x):"Sin campaña"}</option>`).join("")}</select>`,"Para atribuir sus ventas a un anuncio en Informes. Tu integración la rellena sola con el utm_campaign.")+
     fld("c-tags","Etiquetas",inp("c-tags","etiquetas",c&&(c.etiquetas||[]).join(", "),"text",ro+' placeholder="Separa con comas: vip, implantes"'))+
     fld("c-notas","Notas",`<textarea id="c-notas" name="notas" ${ro}>${esc(c&&c.notas)}</textarea>`)+related,
     canEdit()?`${d?d.html:'<button type="button" class="btn ghost" data-close>Cancelar</button>'}<button class="btn" type="submit">${c?"Guardar cambios":"Crear contacto"}</button>`:`<button type="button" class="btn sec" data-close>Cerrar</button>`,
     async fd=>{ if(!canEdit()) return; const tags=String(fd.etiquetas||"").split(",").map(t=>t.trim()).filter(Boolean);
-      const body={sub:c?c.sub:S.subId,nombre:fd.nombre.trim(),email:fd.email.trim(),tel:fd.tel.trim(),empresa:fd.empresa.trim(),fuente:fd.fuente,campana:fd.campana||"",etiquetas:tags,notas:fd.notas,creado:c?c.creado:nowISO()}; if(c&&c.ejemplo) body.ejemplo=true;
+      const body={...(c||{}),sub:c?c.sub:S.subId,nombre:fd.nombre.trim(),email:fd.email.trim(),tel:fd.tel.trim(),empresa:fd.empresa.trim(),fuente:fd.fuente,campana:fd.campana||"",etiquetas:tags,notas:fd.notas,creado:c?c.creado:nowISO()}; delete body.id;
       await save("contactos",c?c.id:uid("c"),body); toast(c?"Cambios guardados":"Contacto creado"); });
   if(d) d.wire();
   const g=$("#go-conv"); if(g) g.addEventListener("click",async()=>{

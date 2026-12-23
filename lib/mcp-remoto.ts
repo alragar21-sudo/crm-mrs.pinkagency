@@ -80,6 +80,12 @@ async function cabeceras(acc: string, c: Con): Promise<Record<string, string>> {
   return {};
 }
 
+/** Token de acceso de una conexión ya autorizada (refrescado si hace falta), o "" si no tiene. Solo para el servidor. */
+export async function tokenDe(acc: string, c: Con): Promise<string> {
+  const h = await cabeceras(acc, c).catch(() => ({} as Record<string, string>));
+  return (h.Authorization || "").replace(/^Bearer\s+/i, "");
+}
+
 async function post(c: Con, h: Record<string, string>, msg: Record<string, unknown>, sesion?: string) {
   const r = await fetch(c.url, {
     method: "POST",
