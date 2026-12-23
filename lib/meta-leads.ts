@@ -131,9 +131,9 @@ export async function conectar(acc: string, origen: string, d: { app_id?: string
   return { ok: true };
 }
 
-/** Olvida lo escrito a mano: se vuelve a usar la conexión MCP de Meta. Los avisos ya conectados siguen entrando. */
+/** Olvida el token escrito a mano: se vuelve a usar el de la conexión MCP de Meta. La app se conserva, porque esa conexión puede no tenerla. */
 export async function olvidar(acc: string) {
-  await guardarCfg(acc, { app_id: "", app_secret: "", token: "" });
+  await guardarCfg(acc, { token: "" });
 }
 
 export function firmaValida(cuerpo: string, cabecera: string | null, secreto?: string): boolean {
@@ -246,7 +246,7 @@ export async function recibir(acc: string, c: Cfg, aviso: J): Promise<number> {
     .map((ch) => String(ch.value.leadgen_id));
   if (!ids.length) return 0;
   return apuntando(acc, c, async () => {
-    let n = 0, fallo: ErrorMeta | Error | null = null;
+    let n = 0, fallo: Error | null = null;
     for (const id of ids) try {
       if (((await sql`SELECT 1 FROM crm_inbound_events WHERE account_id = ${acc} AND id = ${evento(id)}`) as unknown[]).length) continue;
       const lead = await pedirLeads(acc, c, id);
@@ -254,9 +254,9 @@ export async function recibir(acc: string, c: Cfg, aviso: J): Promise<number> {
       await entrar(acc, lead, form);
       n++;
     } catch (e) {
-      // Un lead que falla no frena a los demás del mismo aviso. Si Meta dice que no existe (100), reintentar no sirve.
+      // Un lead que falla no frena a los demás del mismo aviso. Al final se avisa del error, para que Meta reintente y se vea en la Oficina.
       console.error("meta-leads", id, (e as Error).message);
-      if ((e as ErrorMeta).code !== 100) fallo = e as Error;
+      fallo = e as Error;
     }
     if (fallo) throw fallo;
     return n;
