@@ -104,7 +104,7 @@ function view(v){
  const tb=tabs[tab]||{},dm=/\/d\/([\w-]{20,})/.exec(String(tb.url||it.url||'')),did=tb.drive||(dm?dm[1]:'');
  if(tb.web&&/^\/previas\//.test(tb.web))return tb.movil
   ?`<div style="display:grid;place-items:center;padding:18px;border-radius:18px;background:#E2DFD7"><div style="width:390px;max-width:100%;border:10px solid #192328;border-radius:36px;overflow:hidden;background:#fff"><iframe src="${esc(tb.web)}" title="${esc(it.t)} · móvil" style="width:100%;height:min(76vh,780px);border:0;display:block"></iframe></div></div>`
-  :`<div class="web" style="border-radius:14px"><div class="wb"><i></i><i></i><i></i><span>${esc(it.t)}</span></div><iframe src="${esc(tb.web)}" title="${esc(it.t)}" style="width:100%;height:min(78vh,820px);border:0;display:block;background:#fff"></iframe></div>`;
+  :`<div class="web" style="border-radius:14px"><div class="wb"><i></i><i></i><i></i><span>${esc(it.t)}</span></div><div class="dsk" style="position:relative;overflow:hidden;height:min(78vh,820px)"><iframe src="${esc(tb.web)}" title="${esc(it.t)}" style="width:1366px;border:0;display:block;background:#fff;transform-origin:0 0"></iframe></div></div>`;
  if(did)return `<div style="border-radius:18px;overflow:hidden;background:#000"><iframe src="https://drive.google.com/file/d/${did}/preview" title="${esc(it.t)}" allow="autoplay; fullscreen" allowfullscreen style="width:100%;height:min(72vh,640px);border:0;display:block"></iframe></div>`;
  if(v==='video'||v==='video1'){const S=v==='video'?SC:SC1;return `<div class="vid"><div class="board">${S.map((x,i)=>`<button class="sc" data-sc="${i}" aria-pressed="${scene===i}" style="background:${x[3]};color:${x[4]}" aria-label="Escena ${x[0]}: ${esc(x[1])}"><span class="n">Escena ${x[0]}</span><b>${esc(x[1])}</b><small>${esc(x[2])}</small></button>`).join('')}</div><div class="bar"><span>▶</span><span class="tr"><i style="width:${scene==null?2:(scene+1)*20}%"></i></span><span>0:${String(scene==null?0:scene*8).padStart(2,'0')} / 0:40</span></div></div>`}
  if(v==='rrss')return `<div class="rr">${POSTS.map(x=>`<div class="po" style="background:${x[2]};color:${x[3]}"><span class="ty">${x[0]==='Reel'?'▶ Reel':'▭ Carrusel'}</span><b>${esc(x[1])}</b></div>`).join('')}</div>`;
@@ -129,7 +129,9 @@ function render(){const v=tabs[tab].v,isV=v==='video'||v==='video1',st=R.estado,
   <div class="apr" style="margin-top:12px"><button class="btn" type="submit">Enviar comentario</button></div></form>
   ${st||!isCli()?'':`<div class="apr"><button class="btn sec" id="ok">Aprobar tal cual</button></div>`}
   <div class="coms">${L.length?L.map(x=>`<div class="com ${x.w==='Mrs. Pink'?'mp':''}"><b>${esc(x.w)}</b>${x.sc!=null?`<span class="at">Escena ${x.sc+1}</span>`:''}<p>${esc(x.x)}</p><small>${esc(x.h)}</small></div>`).join(''):'<div class="empty">Todavía no hay comentarios.</div>'}</div>
- </aside></div>`;}
+ </aside></div>`;fitDesk()}
+function fitDesk(){document.querySelectorAll('.dsk').forEach(w=>{const f=w.querySelector('iframe'),k=Math.min(1,w.clientWidth/1366);f.style.transform='scale('+k+')';f.style.height=(w.clientHeight/k)+'px'})}
+addEventListener('resize',fitDesk);
 function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.k);toast.k=setTimeout(()=>t.hidden=true,2600)}
 function now(){const d=new Date();return 'hoy, '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
 function send(body){return fetch('/api/plataforma/portal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(async r=>{const j=await r.json().catch(()=>({}));if(r.status===401){login();return false}if(!r.ok){toast(j.error||'No se ha podido enviar');return false}apply(j);return true}).catch(()=>{toast('No se ha podido enviar. Revisa la conexión.');return false})}
