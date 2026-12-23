@@ -8,11 +8,12 @@ import seed from "./plataforma-seed.json";
  * Se guardan en la misma tabla crm_records que el CRM, en colecciones propias:
  *   pclientes   ficha, memoria, objetivos, minutas, entregables de cada cliente
  *   ptareas     tareas del tablero (una por documento)
+ *   pfacturas   PDF de las facturas de cada cliente (solo se descargan con sesión, cada cliente las suyas)
  *   pavisos     notificaciones para la agencia
  *   previsiones comentarios y aprobación de cada entregable (/r/<id>)
  * El CRM no las ve: su bootstrap solo devuelve sus 21 colecciones.
  */
-export const PCOLS = ["pclientes", "ptareas", "pavisos", "previsiones"] as const;
+export const PCOLS = ["pclientes", "ptareas", "pavisos", "previsiones", "pfacturas"] as const;
 export type PCol = (typeof PCOLS)[number];
 export const isPCol = (x: string): x is PCol => (PCOLS as readonly string[]).includes(x);
 
@@ -89,7 +90,7 @@ async function estadoEquipo(u: AuthUser) {
 // Lo que un cliente puede ver de su propia ficha. Nada interno: ni memoria, ni reglas, ni automatizaciones.
 const CLIENTE_VISIBLE = [
   "id", "name", "short", "bg", "fg", "sector", "lema", "serv", "obj", "integ", "rep",
-  "ejemplo", "meet", "min", "f1", "need", "vis", "entregables", "ocultar",
+  "ejemplo", "meet", "min", "f1", "need", "vis", "entregables", "ocultar", "pagos",
 ];
 const TAREA_VISIBLE = ["id", "c", "t", "a", "s", "d", "p", "vis", "coms", "nota", "drive", "rev"];
 
