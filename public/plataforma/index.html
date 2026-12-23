@@ -189,6 +189,10 @@ td{padding:12px;border-bottom:1px solid var(--line)}
 tr:last-child td{border-bottom:0}
 td.r,th.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .hitos{display:flex;flex-direction:column}
+.evg{display:flex;flex-direction:column;gap:10px}.evr{display:grid;grid-template-columns:150px minmax(0,1fr) 92px;gap:10px;align-items:center;font-size:13px}.evr small{color:var(--muted);text-align:right}
+.evt{position:relative;height:12px;border-radius:6px;background:var(--line)}.evt i{position:absolute;top:0;bottom:0;border-radius:6px;background:var(--line2)}.evr.ok .evt i{background:var(--serie)}.evr.now .evt i{background:#EEABC5}.evr.now .evn{font-weight:600}
+.evt b{position:absolute;top:-4px;bottom:-4px;width:2px;background:#530F0E;border-radius:2px}
+@media(max-width:600px){.evr{grid-template-columns:110px minmax(0,1fr)}.evr small{display:none}}
 .hi{display:grid;grid-template-columns:96px minmax(0,1fr) auto;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px;align-items:baseline}
 .hi:last-child{border-bottom:0}
 .hi time{font-weight:600;color:var(--mano);white-space:nowrap}
@@ -503,7 +507,7 @@ function objsList(list){return list.map(o=>`<div class="ob"><b>${esc(o[0])}</b><
 function vInformes(){const c=CBY[S.rcli];
  const head=`<div class="head"><div><div class="eb">Informes por cliente</div><h1>Toda la <span class="m">data</span> de ${esc(c.name)}</h1></div>
  <div class="bar-f"><select class="sel" id="rcli" aria-label="Cliente">${C.map(x=>`<option value="${x.id}" ${x.id===c.id?'selected':''}>${esc(x.name)}${x.ejemplo?' (ejemplo)':''}</option>`).join('')}</select>${c.rep?`<div class="seg" role="group" aria-label="Periodo">${[4,8,12].map(n=>`<button data-rng="${n}" aria-pressed="${S.rng===n}">${n} semanas</button>`).join('')}</div>`:''}</div></div>`;
- if(!c.rep)return head+nucPlan(c);
+ if(!c.rep)return head+(c.evo?evoPlan(c):c.id==='nuc'?nucPlan(c):'<div class="empty" style="padding:40px">Aún no hay datos de evolución.</div>');
  const r=c.rep,n=S.rng,sl=a=>a.slice(24-n),pv=a=>a.slice(24-2*n,24-n),sum=a=>a.reduce((x,y)=>x+y,0);
  const L=sum(sl(r.leads)),Lp=sum(pv(r.leads)),G=sum(sl(r.spend)),Gp=sum(pv(r.spend)),K=sum(sl(r.clients)),Kp=sum(pv(r.clients));
  const d=(a,b,inv)=>{const v=Math.round((a/b-1)*100);const good=inv?v<=0:v>=0;return `<span class="${good?'up':'down'}">${v>0?'+':''}${v} %</span> frente a las ${n} semanas anteriores`};
@@ -518,6 +522,20 @@ function vInformes(){const c=CBY[S.rcli];
  <section class="panel"><div class="ph"><h2>Embudo</h2><span>${fmt(K/L*100)} % de leads acaban en cliente</span></div><div class="fun">${fun.map((f,j)=>`<div class="fr"><span>${f[0]}</span><div class="tk"><i style="width:${f[1]/fun[0][1]*100}%"></i></div><span class="n">${fmt(f[1])}</span>${j?`<small>${fmt(f[1]/fun[j-1][1]*100)} % del paso anterior</small>`:''}</div>`).join('')}</div></section></div>
  <section class="panel"><div class="ph"><h2>Campañas</h2><span>Mismo periodo</span></div><div class="cbars" style="gap:16px">${r.camps.map(([nm,ch,w],j)=>{const ls=r.camps.length>1?(j?.36:.64):1;const g=Math.round(G*w),l=Math.round(L*ls),k=Math.round(K*ls);return `<div class="crow"><div><b style="font-weight:600">${esc(nm)}</b><div class="note">${esc(ch)} · ${eur(g)}</div><div class="stk" style="height:8px;margin-top:8px"><i style="width:${w*100}%;background:var(--serie)"></i></div></div><div><small class="note">Leads</small><div style="font-size:22px;font-weight:300;letter-spacing:-.03em">${fmt(l)}</div></div><div><small class="note">Coste por lead</small><div style="font-size:22px;font-weight:300;letter-spacing:-.03em">${fmt(g/l)} €</div></div><div><small class="note">Clientes</small><div style="font-size:22px;font-weight:300;letter-spacing:-.03em">${fmt(k)}</div></div></div>`}).join('')}</div></section>
  <section class="panel"><div class="ph"><h2>Objetivos</h2><span>Avance</span></div>${objs(c.obj)}</section>`}
+/* Evolución de un proyecto por fases y plazos (webs, lanzamientos…), con los datos de c.evo */
+function evoPlan(c){const E=c.evo,D=a=>new Date(a[0],a[1],a[2]),MNs=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'],fd=a=>a[2]+' '+MNs[a[1]];
+ const dl=a=>{const n=days(...a);return n>1?'en '+n+' días':n===1?'mañana':n===0?'hoy':'hace '+(-n)+' días'};
+ const est=f=>TODAY>=D(f[2])?'ok':TODAY>=D(f[1])?'now':'next';
+ const pag=(c.pagos||[]),tot=E.total||0,pagado=pag.filter(p=>p.est==='pagada').reduce((x,p)=>x+p.imp,0);
+ const prox=(E.plazos||[]).find(p=>days(...p[0])>=0&&!p[3]);
+ const kp=(E.metas||[]).map((m,i)=>{const n=days(...m[1]),pct=Math.max(0,Math.min(100,100-n/(m[2]||90)*100));return `<div class="vc ${i?'':'hot'}"><small>${esc(m[0])}</small><div class="row"><b class="num">${n>0?n+' días':n===0?'Hoy':'Hecho'}</b>${ring(n>0?pct:100,64,i?'var(--serie)':'#EEABC5',fd(m[1]))}</div><span class="sub">${esc(m[3]||'')}</span></div>`}).join('');
+ const gantt=(E.webs||[]).map(w=>{const a=D(w.fases[0][1]),b=D(w.fases[w.fases.length-1][2]),span=b-a||1;
+  return `<section class="panel"><div class="ph"><h2>${esc(w.n)}</h2><span>${fd(w.fases[0][1])} → ${fd(w.fases[w.fases.length-1][2])}</span></div><div class="evg">${w.fases.map(f=>{const st=est(f);return `<div class="evr ${st}"><span class="evn">${st==='ok'?'✓ ':st==='now'?'● ':''}${esc(f[0])}</span><div class="evt"><i style="left:${(D(f[1])-a)/span*100}%;width:${Math.max(2,(D(f[2])-D(f[1]))/span*100)}%"></i>${TODAY>=a&&TODAY<=b?`<b style="left:${(TODAY-a)/span*100}%"></b>`:''}</div><small>${fd(f[1])}–${fd(f[2])}</small></div>`}).join('')}</div></section>`}).join('');
+ return `<div class="banner"><b>${esc(E.banner||'')}</b>${prox?` Siguiente plazo: ${esc(prox[2])} (${prox[1]==='v'?'vosotros':'nosotras'}), ${fd(prox[0])}, ${dl(prox[0])}.`:''}</div>
+ <div class="vk">${kp}<div class="vc"><small>Pagado</small><div class="row"><b class="num">${eur(pagado)}</b>${ring(tot?pagado/tot*100:0,64,'var(--serie)',tot?Math.round(pagado/tot*100)+'%':'')}</div><span class="sub">de ${eur(tot)} sin IVA · ${pag.filter(p=>p.est!=='pagada').length} pendiente${pag.filter(p=>p.est!=='pagada').length===1?'':'s'}</span></div></div>
+ <div class="g2">${gantt}</div>
+ <section class="panel"><div class="ph"><h2>Plazos</h2><span>Qué toca, quién y cuándo</span></div><div class="hitos">${(E.plazos||[]).map(p=>{const n=days(...p[0]),done=n<0||p[3];return `<div class="hi" style="${done?'opacity:.55':''}"><time>${fd(p[0])}</time><span><b style="font-weight:600">${p[1]==='v'?'Vosotros':'Nosotras'}</b> · ${esc(p[2])}</span><span class="pill">${p[3]?esc(p[3]):done?'hecho':dl(p[0])}</span></div>`}).join('')}</div></section>
+ ${(E.nota||[]).length?`<section class="panel"><div class="ph"><h2>Para que las fechas se cumplan</h2></div><ul class="chg">${E.nota.map(n=>`<li>${esc(n)}</li>`).join('')}</ul></section>`:''}`}
 function nucPlan(c){const fun=[['Leads',650],['Cualificados',160],['Reuniones o visitas',35],['Propuestas',18],['Viviendas',5]];
  const H=[['31 ene','150 leads, 35 cualificados, coste por lead cualificado estable',[2027,0,31]],['28 feb','300 leads, 20 estudios de viabilidad, 10 reuniones',[2027,1,28]],['31 mar','30 estudios, 20 reuniones, 8 propuestas, 1 o 2 reservas',[2027,2,31]],['30 abr','12 propuestas, 3 o 4 reservas, primer contrato',[2027,3,30]],['31 may','650 leads, 35 reuniones, 18 propuestas, 5 viviendas',[2027,4,31]]];
  const KT=[['Coste por lead (Meta)','12 a 25 €','Semanal'],['Leads cualificados','25 % o más','Semanal'],['Coste por lead cualificado','Menos de 100 €','Semanal'],['Primer contacto a calientes','Menos de 1 hora','Diario'],['VSL vista al 50 %','25 % de quien la empieza','Semanal'],['Propuestas a reserva','35 a 40 %','Mensual'],['Coste por vivienda','5.000 a 10.000 €','Al cierre']];
