@@ -146,7 +146,8 @@ function wireFrame(){const f=$('wf');if(!f)return;const go=()=>{let d;try{d=f.co
  d.querySelectorAll('.mp-pin').forEach(n=>n.remove());
  d.documentElement.classList.toggle('mp-mode',PINMODE);
  const W=()=>Math.max(d.documentElement.scrollWidth,d.body.scrollWidth);
- const put=(x,y,txt,cls,i)=>{const n=d.createElement('div');n.className='mp-pin '+cls;n.textContent=txt;n.style.left=(x/100*W())+'px';n.style.top=y+'px';if(i!=null){n.title=coms()[i].x;n.addEventListener('click',ev=>{ev.preventDefault();ev.stopPropagation();FOCO=i;marcar()})}d.body.appendChild(n)};
+ const m=(()=>{const t=/scale\(([\d.]+)\)/.exec(f.style.transform||'');return t?1/Math.max(.2,+t[1]):1})();
+ const put=(x,y,txt,cls,i)=>{const n=d.createElement('div');n.className='mp-pin '+cls;n.textContent=txt;if(m!==1){n.style.transform='scale('+m.toFixed(2)+')';n.style.transformOrigin='0 100%'}n.style.left=(x/100*W())+'px';n.style.top=y+'px';if(i!=null){n.title=coms()[i].x;n.addEventListener('click',ev=>{ev.preventDefault();ev.stopPropagation();FOCO=i;marcar()})}d.body.appendChild(n)};
  if(getComputedStyle(d.body).position==='static')d.body.style.position='relative';
  pinsDe(path).forEach(o=>put(o.k.pin.x,o.k.pin.y,o.k.pin.n,FOCO===o.i?'on':'',o.i));
  if(PIN&&PIN.p===path)put(PIN.x,PIN.y,'+','nuevo');
