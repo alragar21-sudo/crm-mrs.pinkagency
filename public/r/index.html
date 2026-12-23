@@ -142,7 +142,7 @@ addEventListener('resize',fitDesk);
 function pinsDe(path){return coms().map((k,i)=>({k,i})).filter(o=>o.k.pin&&o.k.pin.p===path&&(o.k.tab==null||o.k.tab===tab))}
 function wireFrame(){const f=$('wf');if(!f)return;const go=()=>{let d;try{d=f.contentDocument}catch(e){return}if(!d||!d.body)return;
  const path=f.contentWindow.location.pathname;
- if(/^\/previas\//.test(path)){const t0=tab;if(CUR[t0]===path&&CURY[t0]&&!f.__rest){f.__rest=1;try{f.contentWindow.scrollTo(0,CURY[t0])}catch(e){}}CUR[t0]=path;if(!d.__sc){d.__sc=1;f.contentWindow.addEventListener('scroll',()=>{CURY[t0]=f.contentWindow.scrollY},{passive:true})}}
+ if(/^\/previas\//.test(path)){const t0=tab;if(CUR[t0]===path&&CURY[t0]&&!f.__rest){f.__rest=1;try{f.contentWindow.scrollTo(0,CURY[t0])}catch(e){}}if(CUR[t0]!==path)CURY[t0]=0;CUR[t0]=path;if(!d.__sc){d.__sc=1;f.contentWindow.addEventListener('scroll',()=>{CURY[t0]=f.contentWindow.scrollY},{passive:true})}}
  let st=d.getElementById('mp-pin-css');if(!st){st=d.createElement('style');st.id='mp-pin-css';st.textContent=`.mp-pin{position:absolute;z-index:2147483646;width:30px;height:30px;margin:-30px 0 0 -2px;border-radius:50% 50% 50% 4px;background:#EEABC5;color:#530F0E;border:2px solid #530F0E;font:700 13px/26px system-ui,sans-serif;text-align:center;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.25)}.mp-pin.on{background:#530F0E;color:#EEABC5;transform:scale(1.15)}.mp-pin.nuevo{background:#fff}.mp-mode,.mp-mode *{cursor:crosshair!important}`;d.head.appendChild(st)}
  d.querySelectorAll('.mp-pin').forEach(n=>n.remove());
  d.documentElement.classList.toggle('mp-mode',PINMODE);
