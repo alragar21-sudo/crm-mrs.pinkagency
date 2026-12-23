@@ -45,17 +45,21 @@ async function todas<T>(ruta: string, token: string, q: Record<string, string>):
 
 const corta = (v: unknown, n: number) => String(v ?? "").trim().slice(0, n);
 const ESTANDAR = new Set(["email", "full_name", "first_name", "last_name", "phone_number", "company_name", "website"]);
+// En formularios en español la clave viene traducida («nombre_y_apellidos»): manda el tipo de la pregunta.
+const TIPO: Record<string, string> = { PHONE: "phone_number", WORK_EMAIL: "email", WORK_PHONE_NUMBER: "phone_number" };
 
 /** Pasa un lead de Meta a los campos del CRM, con las preguntas y respuestas tal como se leen en el formulario. */
 export function leerLead(l: LeadMeta, f: Formulario) {
-  const v = (n: string) => (l.field_data || []).find((c) => c.name === n)?.values?.join(", ") || "";
-  const respuestas: Record<string, string> = {};
+  const respuestas: Record<string, string> = {}, datos: Record<string, string> = {};
   for (const c of l.field_data || []) {
-    if (ESTANDAR.has(c.name)) continue;
     const p = (f.questions || []).find((x) => x.key === c.name);
+    const tipo = String(p?.type || "").toUpperCase();
+    const campo = tipo && tipo !== "CUSTOM" ? TIPO[tipo] || tipo.toLowerCase() : c.name;
+    if (ESTANDAR.has(campo)) { datos[campo] ||= (c.values || []).join(", "); continue; }
     const r = (c.values || []).map((x) => p?.options?.find((o) => o.key === x)?.value || x).join(", ");
     respuestas[corta(p?.label || c.name.replace(/_/g, " "), 200)] = corta(r, 500);
   }
+  const v = (n: string) => datos[n] || "";
   const email = corta(v("email"), 160);
   return {
     nombre: corta(v("full_name") || [v("first_name"), v("last_name")].filter(Boolean).join(" ") || email || "Lead de Meta", 120),
