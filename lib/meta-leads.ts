@@ -10,7 +10,8 @@ import { SUB_AGENCIA } from "./leads-crm";
      pages_read_engagement, pages_manage_ads, ads_management). Solo en Vercel.
    - META_PAGE_ID: página de Facebook de la agencia.
    Cada lead de Meta se apunta en crm_inbound_events con su id: entra una sola vez, aunque
-   después se borre el contacto en el CRM. */
+   después se borre el contacto en el CRM. Si la ejecución se corta antes de guardarlo, la
+   reserva (sin «hecho») se recupera pasados 10 minutos. */
 
 const GRAPH = "https://graph.facebook.com/v25.0";
 const DIAS = 7;
@@ -103,23 +104,35 @@ export async function importarLeadsMeta(): Promise<{ formularios: number; nuevos
   const desde = Math.floor(Date.now() / 1000) - DIAS * 86_400;
   let nuevos = 0, errores = 0;
   for (const f of formularios) {
-    const leads = await todas<LeadMeta>(`${f.id}/leads`, tp, {
-      fields: "id,created_time,field_data,campaign_name,ad_name,platform", limit: "100",
-      filtering: JSON.stringify([{ field: "time_created", operator: "GREATER_THAN", value: desde }]),
-    });
-    for (const l of leads.reverse()) {
-      const ev = "meta-" + l.id;
-      // Se reserva el lead antes de guardarlo: si dos ejecuciones coinciden, solo lo mete una.
-      const mio = (await sql`INSERT INTO crm_inbound_events (id, account_id, source, payload)
-        VALUES (${ev}, ${acc}, 'meta', ${JSON.stringify({ lead: l.id, formulario: f.id })}::jsonb)
-        ON CONFLICT (id) DO NOTHING RETURNING id`) as Array<{ id: string }>;
-      if (!mio.length) continue;
-      try { await guardarLead(acc, l, f); nuevos++; }
-      catch (e) {
-        errores++;
-        console.error("meta-leads", l.id, (e as Error).message);
-        await sql`DELETE FROM crm_inbound_events WHERE id = ${ev}`; // se reintenta en la siguiente pasada
+    // Un formulario que falla no impide leer los demás: se cuenta el error y se sigue.
+    try {
+      const leads = await todas<LeadMeta>(`${f.id}/leads`, tp, {
+        fields: "id,created_time,field_data,campaign_name,ad_name,platform", limit: "100",
+        filtering: JSON.stringify([{ field: "time_created", operator: "GREATER_THAN", value: desde }]),
+      });
+      for (const l of leads.reverse()) {
+        const ev = "meta-" + l.id;
+        // Se reserva el lead antes de guardarlo: si dos ejecuciones coinciden, solo lo mete una.
+        // Una reserva que no llegó a marcarse como hecha (la ejecución se cortó) se recupera a los 10 minutos.
+        const mio = (await sql`INSERT INTO crm_inbound_events (id, account_id, source, payload)
+          VALUES (${ev}, ${acc}, 'meta', ${JSON.stringify({ lead: l.id, formulario: f.id })}::jsonb)
+          ON CONFLICT (id) DO UPDATE SET created_at = now()
+          WHERE crm_inbound_events.payload->>'hecho' IS NULL AND crm_inbound_events.created_at < now() - interval '10 minutes'
+          RETURNING id`) as Array<{ id: string }>;
+        if (!mio.length) continue;
+        try {
+          await guardarLead(acc, l, f);
+          await sql`UPDATE crm_inbound_events SET payload = payload || '{"hecho":true}'::jsonb WHERE id = ${ev}`;
+          nuevos++;
+        } catch (e) {
+          errores++;
+          console.error("meta-leads", l.id, (e as Error).message);
+          await sql`DELETE FROM crm_inbound_events WHERE id = ${ev}`; // se reintenta en la siguiente pasada
+        }
       }
+    } catch (e) {
+      errores++;
+      console.error("meta-leads formulario", f.id, (e as Error).message);
     }
   }
   return { formularios: formularios.length, nuevos, errores };
