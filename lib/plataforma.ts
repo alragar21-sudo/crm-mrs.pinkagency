@@ -219,9 +219,15 @@ export async function accionPortal(u: AuthUser, b: Doc) {
       const x = texto(b.texto);
       const tab = Number.isInteger(b.tab) ? b.tab : 0;
       const sc = Number.isInteger(b.sc) ? b.sc : null;
-      (r.coms ||= []).push({ w: quien, x, h: ahora(), tab, sc });
+      // Comentario pegado a un punto de la web (como en Figma): página, posición y número de la chincheta.
+      const pn = b.pin && typeof b.pin === "object" ? (b.pin as Record<string, unknown>) : null;
+      const pin = pn && typeof pn.p === "string" && /^\/previas\/[\w./-]{1,200}$/.test(pn.p)
+        ? { p: pn.p, x: Math.max(0, Math.min(100, Number(pn.x) || 0)), y: Math.max(0, Math.min(100000, Math.round(Number(pn.y) || 0))), n: (r.coms || []).filter((k: Doc) => k.pin).length + 1 }
+        : null;
+      (r.coms ||= []).push(pin ? { w: quien, x, h: ahora(), tab, sc, pin } : { w: quien, x, h: ahora(), tab, sc });
       await putDoc(acc, "previsiones", r.id, r);
-      await aviso(acc, "coment", c.id, `Comentó en «${it.t}»: «${x}»`);
+      const pag = pin ? " (página " + pin.p.split("/").pop()!.replace(/\.html$/, "") + ", punto " + pin.n + ")" : "";
+      await aviso(acc, "coment", c.id, `Comentó en «${it.t}»${pag}: «${x}»`);
       break;
     }
     case "rev-aprobar": {

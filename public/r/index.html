@@ -79,6 +79,10 @@ textarea{min-height:96px;resize:vertical}
 .miss{max-width:520px;margin:12vh auto;text-align:center;padding:24px}
 @media (max-width:960px){.wrap{grid-template-columns:1fr;padding:22px 16px 40px}.top{padding:12px 16px}h1{font-size:24px}.side{position:static}.board{grid-template-columns:repeat(5,minmax(0,1fr))}.sc{padding:8px}.sc b{font-size:12px}.sc small{display:none}.web .wh{grid-template-columns:1fr;padding:24px}.web .wh b{font-size:28px}.po b{font-size:14px}.po{padding:10px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.pinbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px}.pinbar .note{margin:0}
+.pinn{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:50% 50% 50% 4px;background:#EEABC5;color:#530F0E;font-size:12px;font-weight:700;margin-right:6px;padding:0 4px}
+.com.haspin{cursor:pointer}.com.haspin:hover,.com.on{outline:2px solid #EEABC5;outline-offset:2px}
+.pinsel{margin-top:10px;padding:8px 10px;border-radius:10px;background:#F7E6EC;font-size:13px;display:flex;align-items:center;gap:4px;flex-wrap:wrap}.lnk{background:none;border:0;color:inherit;text-decoration:underline;cursor:pointer;font:inherit;padding:0}
 </style>
 </head>
 <body>
@@ -90,7 +94,7 @@ textarea{min-height:96px;resize:vertical}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const id=decodeURIComponent((location.pathname.split('/r/')[1]||'').replace(/\/$/,'')) || new URLSearchParams(location.search).get('id') || '';
-let ME,c,it,R,tabs,tab=0,scene=null,SC=[],SC1=[],POSTS=[];
+let ME,c,it,R,tabs,tab=0,scene=null,SC=[],SC1=[],POSTS=[],PINMODE=false,PIN=null,FOCO=null;
 const login=()=>{location.href='/login?next='+encodeURIComponent(location.pathname)};
 const miss=t=>{$('app').innerHTML='<div class="miss"><h1>'+t+'</h1><p class="lead">Si crees que es un error, escribe a Mrs. Pink.</p></div>'};
 function apply(j){ME=j.me;c=null;it=null;for(const x of j.clientes||[]){const f=(x.entregables||[]).find(e=>e.id===id);if(f){c=x;it=f;break}}
@@ -103,8 +107,8 @@ function view(v){
  // Archivo de Google Drive: vista previa real (vídeo, PDF, documento o imagen).
  const tb=tabs[tab]||{},dm=/\/d\/([\w-]{20,})/.exec(String(tb.url||it.url||'')),did=tb.drive||(dm?dm[1]:'');
  if(tb.web&&/^\/previas\//.test(tb.web))return tb.movil
-  ?`<div style="display:grid;place-items:center;padding:18px;border-radius:18px;background:#E2DFD7"><div style="width:390px;max-width:100%;border:10px solid #192328;border-radius:36px;overflow:hidden;background:#fff"><iframe src="${esc(tb.web)}" title="${esc(it.t)} · móvil" style="width:100%;height:min(76vh,780px);border:0;display:block"></iframe></div></div>`
-  :`<div class="web" style="border-radius:14px"><div class="wb"><i></i><i></i><i></i><span>${esc(it.t)}</span></div><div class="dsk" style="position:relative;overflow:hidden;height:min(78vh,820px)"><iframe src="${esc(tb.web)}" title="${esc(it.t)}" style="width:1366px;border:0;display:block;background:#fff;transform-origin:0 0"></iframe></div></div>`;
+  ?`<div style="display:grid;place-items:center;padding:18px;border-radius:18px;background:#E2DFD7"><div style="width:390px;max-width:100%;border:10px solid #192328;border-radius:36px;overflow:hidden;background:#fff"><iframe id="wf" src="${esc(tb.web)}" title="${esc(it.t)} · móvil" style="width:100%;height:min(76vh,780px);border:0;display:block"></iframe></div></div>`
+  :`<div class="web" style="border-radius:14px"><div class="wb"><i></i><i></i><i></i><span>${esc(it.t)}</span></div><div class="dsk" style="position:relative;overflow:hidden;height:min(78vh,820px)"><iframe id="wf" src="${esc(tb.web)}" title="${esc(it.t)}" style="width:1366px;border:0;display:block;background:#fff;transform-origin:0 0"></iframe></div></div>`;
  if(did)return `<div style="border-radius:18px;overflow:hidden;background:#000"><iframe src="https://drive.google.com/file/d/${did}/preview" title="${esc(it.t)}" allow="autoplay; fullscreen" allowfullscreen style="width:100%;height:min(72vh,640px);border:0;display:block"></iframe></div>`;
  if(v==='video'||v==='video1'){const S=v==='video'?SC:SC1;return `<div class="vid"><div class="board">${S.map((x,i)=>`<button class="sc" data-sc="${i}" aria-pressed="${scene===i}" style="background:${x[3]};color:${x[4]}" aria-label="Escena ${x[0]}: ${esc(x[1])}"><span class="n">Escena ${x[0]}</span><b>${esc(x[1])}</b><small>${esc(x[2])}</small></button>`).join('')}</div><div class="bar"><span>▶</span><span class="tr"><i style="width:${scene==null?2:(scene+1)*20}%"></i></span><span>0:${String(scene==null?0:scene*8).padStart(2,'0')} / 0:40</span></div></div>`}
  if(v==='rrss')return `<div class="rr">${POSTS.map(x=>`<div class="po" style="background:${x[2]};color:${x[3]}"><span class="ty">${x[0]==='Reel'?'▶ Reel':'▭ Carrusel'}</span><b>${esc(x[1])}</b></div>`).join('')}</div>`;
@@ -117,6 +121,7 @@ function render(){const v=tabs[tab].v,isV=v==='video'||v==='video1',st=R.estado,
   <div class="eb">${esc(c.name)} · ${esc(it.k)}</div><h1>${esc(it.t)}</h1>
   <p class="lead">${isV?'Míralo con calma y déjanos tus comentarios en el panel de Comentarios. Si quieres señalar una escena concreta, tócala antes de escribir.':'Míralo con calma y déjanos tus comentarios en el panel de Comentarios. Los recibimos al momento.'}</p>
   ${tabs.length>1?`<div class="tabs" role="group" aria-label="Versiones">${tabs.map((t,i)=>`<button data-tab="${i}" aria-pressed="${i===tab}">${esc(t.n)}</button>`).join('')}</div>`:''}
+  ${tabs[tab].web?`<div class="pinbar"><button class="btn ${PINMODE?'':'sec'}" id="pinmode" aria-pressed="${PINMODE}">${PINMODE?'✕ Salir del modo comentar':'📍 Comentar sobre la web'}</button><span class="note">${PINMODE?'Haz clic en el punto de la web que quieres comentar. Puedes cambiar de página con el menú de la web.':'Pulsa el botón y haz clic donde quieras dejar un comentario, como en Figma.'}</span></div>`:''}
   <div class="stage">${view(v)}</div>
   <div class="under"><span>${esc(tabs[tab].n)} · ${esc(it.f)}</span>${(tabs[tab].url||it.url)?`<a class="btn sec" href="${tabs[tab].url||it.url}" target="_blank" rel="noopener">${/drive\.google/.test(tabs[tab].url||it.url)?'Abrir en Google Drive':/^\/previas\//.test(tabs[tab].url||it.url)?'Abrir la web en otra pestaña':'Abrir original'}</a>`:''}</div>
  </section>
@@ -124,25 +129,51 @@ function render(){const v=tabs[tab].v,isV=v==='video'||v==='video1',st=R.estado,
   <h2>Comentarios</h2><p class="note">Los recibe el equipo de Mrs. Pink al momento.</p>
   <div class="state ${st?'ok':''}"><i></i>${st?esc(st):'Pendiente de vuestra aprobación'}</div>
   <form id="f"><p class="note">Comentas como <b>${isCli()?'Equipo '+esc(c.short):'Mrs. Pink'}</b> · ${esc(ME.email)}</p>
+  ${PIN?`<div class="pinsel"><span class="pinn">•</span> Comentario sobre el punto marcado en «${esc(PIN.p.split('/').pop().replace(/\.html$/,'').replace(/-/g,' '))}» <button type="button" class="lnk" id="pinx">quitar</button></div>`:''}
   <label for="tx" style="display:block;margin-top:10px">Comentario</label><textarea id="tx" placeholder="${isV?'Por ejemplo: en esta escena prefiero los paneles blancos':tabs[tab].web?'Dinos la página y qué cambiarías. Por ejemplo: en Tarifas, el precio del bautizo es 75 €':'Por ejemplo: cambiaría el titular, la foto sale oscura…'}" required></textarea>
   ${isV?`<label class="chk" style="margin-top:8px"><input type="checkbox" id="atsc" ${scene!=null?'checked':''} ${scene==null?'disabled':''}> ${scene==null?'Toca una escena para señalarla':'Sobre la escena '+(scene+1)+' · '+esc((v==='video'?SC:SC1)[scene][1])}</label>`:''}
   <div class="apr" style="margin-top:12px"><button class="btn" type="submit">Enviar comentario</button></div></form>
   ${st||!isCli()?'':`<div class="apr"><button class="btn sec" id="ok">Aprobar tal cual</button></div>`}
-  <div class="coms">${L.length?L.map(x=>`<div class="com ${x.w==='Mrs. Pink'?'mp':''}"><b>${esc(x.w)}</b>${x.sc!=null?`<span class="at">Escena ${x.sc+1}</span>`:''}<p>${esc(x.x)}</p><small>${esc(x.h)}</small></div>`).join(''):'<div class="empty">Todavía no hay comentarios.</div>'}</div>
- </aside></div>`;fitDesk()}
+  <div class="coms">${L.length?L.map(x=>`<div class="com ${x.w==='Mrs. Pink'?'mp':''} ${x.pin?'haspin':''}" ${x.pin?`data-goto="${coms().indexOf(x)}" tabindex="0" role="button"`:''}><b>${x.pin?`<span class="pinn">${x.pin.n}</span>`:''}${esc(x.w)}</b>${x.sc!=null?`<span class="at">Escena ${x.sc+1}</span>`:''}${x.pin?`<span class="at">${esc(x.pin.p.split('/').pop().replace(/\.html$/,'').replace(/-/g,' '))}</span>`:''}<p>${esc(x.x)}</p><small>${esc(x.h)}</small></div>`).join(''):'<div class="empty">Todavía no hay comentarios.</div>'}</div>
+ </aside></div>`;fitDesk();wireFrame();if(FOCO!=null)marcar()}
 function fitDesk(){document.querySelectorAll('.dsk').forEach(w=>{const f=w.querySelector('iframe'),k=Math.min(1,w.clientWidth/1366);f.style.transform='scale('+k+')';f.style.height=(w.clientHeight/k)+'px'})}
 addEventListener('resize',fitDesk);
+/* ---------- Comentarios sobre la web, como en Figma ---------- */
+function pinsDe(path){return coms().map((k,i)=>({k,i})).filter(o=>o.k.pin&&o.k.pin.p===path&&(o.k.tab==null||o.k.tab===tab))}
+function wireFrame(){const f=$('wf');if(!f)return;const go=()=>{let d;try{d=f.contentDocument}catch(e){return}if(!d||!d.body)return;
+ const path=f.contentWindow.location.pathname;
+ let st=d.getElementById('mp-pin-css');if(!st){st=d.createElement('style');st.id='mp-pin-css';st.textContent=`.mp-pin{position:absolute;z-index:2147483646;width:30px;height:30px;margin:-30px 0 0 -2px;border-radius:50% 50% 50% 4px;background:#EEABC5;color:#530F0E;border:2px solid #530F0E;font:700 13px/26px system-ui,sans-serif;text-align:center;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.25)}.mp-pin.on{background:#530F0E;color:#EEABC5;transform:scale(1.15)}.mp-pin.nuevo{background:#fff}.mp-mode,.mp-mode *{cursor:crosshair!important}`;d.head.appendChild(st)}
+ d.querySelectorAll('.mp-pin').forEach(n=>n.remove());
+ d.documentElement.classList.toggle('mp-mode',PINMODE);
+ const W=()=>Math.max(d.documentElement.scrollWidth,d.body.scrollWidth);
+ const put=(x,y,txt,cls,i)=>{const n=d.createElement('div');n.className='mp-pin '+cls;n.textContent=txt;n.style.left=(x/100*W())+'px';n.style.top=y+'px';if(i!=null){n.title=coms()[i].x;n.addEventListener('click',ev=>{ev.preventDefault();ev.stopPropagation();FOCO=i;marcar()})}d.body.appendChild(n)};
+ if(getComputedStyle(d.body).position==='static')d.body.style.position='relative';
+ pinsDe(path).forEach(o=>put(o.k.pin.x,o.k.pin.y,o.k.pin.n,FOCO===o.i?'on':'',o.i));
+ if(PIN&&PIN.p===path)put(PIN.x,PIN.y,'+','nuevo');
+ if(!d.__mp){d.__mp=1;d.addEventListener('click',ev=>{if(!PINMODE)return;ev.preventDefault();ev.stopPropagation();
+   const br=d.body.getBoundingClientRect();PIN={p:f.contentWindow.location.pathname,x:+(((ev.clientX-br.left)/W())*100).toFixed(2),y:Math.round(ev.clientY-br.top)};
+   PINMODE=false;const tx=($('tx')||{}).value||'';render();if($('tx')){$('tx').value=tx;$('tx').focus()}},true)}
+ };f.addEventListener('load',go);go()}
+function marcar(){document.querySelectorAll('.com.on').forEach(n=>n.classList.remove('on'));const n=document.querySelector(`[data-goto="${FOCO}"]`);if(n){n.classList.add('on');n.scrollIntoView({block:'nearest',behavior:'smooth'})}wireFrame()}
+function irA(k){FOCO=coms().indexOf(k);if(k.tab!=null&&k.tab!==tab){tab=k.tab;render()}const f=$('wf');if(!f)return;
+ const scroll=()=>{try{const w=f.contentWindow;w.scrollTo({top:Math.max(0,k.pin.y-160),behavior:'smooth'})}catch(e){}marcar()};
+ let cur='';try{cur=f.contentWindow.location.pathname}catch(e){}
+ if(cur!==k.pin.p){f.addEventListener('load',function h(){f.removeEventListener('load',h);setTimeout(scroll,150)});f.src=k.pin.p}else scroll()}
 function toast(m){const t=$('toast');t.textContent=m;t.hidden=false;clearTimeout(toast.k);toast.k=setTimeout(()=>t.hidden=true,2600)}
 function now(){const d=new Date();return 'hoy, '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
 function send(body){return fetch('/api/plataforma/portal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(async r=>{const j=await r.json().catch(()=>({}));if(r.status===401){login();return false}if(!r.ok){toast(j.error||'No se ha podido enviar');return false}apply(j);return true}).catch(()=>{toast('No se ha podido enviar. Revisa la conexión.');return false})}
 function saveTeam(){return fetch('/api/plataforma/previsiones/'+encodeURIComponent(id),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(R)}).then(r=>{if(r.status===401){login();return false}if(!r.ok)throw 0;return true}).catch(()=>{toast('No se ha podido guardar.');return false})}
-document.addEventListener('click',e=>{const b=e.target.closest('[data-tab],[data-sc],#ok');if(!b)return;
+document.addEventListener('click',e=>{
+ if(e.target.closest('#pinmode')){PINMODE=!PINMODE;const tx=($('tx')||{}).value||'';render();if($('tx'))$('tx').value=tx;return}
+ if(e.target.closest('#pinx')){PIN=null;const tx=($('tx')||{}).value||'';render();$('tx').value=tx;return}
+ const g=e.target.closest('[data-goto]');if(g){const k=coms()[+g.dataset.goto];if(k&&k.pin)irA(k);return}
+ const b=e.target.closest('[data-tab],[data-sc],#ok');if(!b)return;
  if(b.dataset.tab){tab=+b.dataset.tab;scene=null;render();return}
  if(b.dataset.sc!=null){const i=+b.dataset.sc;scene=scene===i?null:i;const tx=$('tx').value;render();$('tx').value=tx;$('tx').focus();return}
  if(b.id==='ok'){b.disabled=true;send({accion:'rev-aprobar',entregable:id,tab}).then(ok=>{render();if(ok)toast('¡Gracias! Alba recibe el aviso.')})}});
 document.addEventListener('submit',e=>{if(e.target.id!=='f')return;e.preventDefault();const tx=$('tx').value.trim();if(!tx)return;const at=$('atsc');const sc=at&&at.checked?scene:null;
- if(isCli()){send({accion:'rev-comentar',entregable:id,texto:tx,tab,sc}).then(ok=>{if(ok){scene=null;render();toast('Comentario enviado. Alba lo recibe al momento.')}});return}
- const n=new Date();(R.coms||(R.coms=[])).push({w:'Mrs. Pink',x:tx,h:n.getDate()+' '+['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][n.getMonth()]+', '+String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0'),tab,sc});
+ if(isCli()){send({accion:'rev-comentar',entregable:id,texto:tx,tab,sc,pin:PIN}).then(ok=>{if(ok){scene=null;PIN=null;render();toast('Comentario enviado. Alba lo recibe al momento.')}});return}
+ const n=new Date();const pin=PIN?{...PIN,n:(R.coms||[]).filter(k=>k.pin).length+1}:undefined;PIN=null;(R.coms||(R.coms=[])).push({w:'Mrs. Pink',pin,x:tx,h:n.getDate()+' '+['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][n.getMonth()]+', '+String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0'),tab,sc});
  saveTeam().then(ok=>{if(ok){scene=null;render();toast('Respuesta guardada. El cliente la ve en esta página.')}})});
 if(!id){miss('Este enlace no existe');return}
 $('app').innerHTML='<div class="miss"><p class="lead">Cargando…</p></div>';
