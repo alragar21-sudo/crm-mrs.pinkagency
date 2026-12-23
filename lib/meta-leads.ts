@@ -58,16 +58,21 @@ async function tokenLargo(k: Cred & { app_id: string }): Promise<string> {
   return String(j?.access_token || k.token);
 }
 
-/** App y token: lo escrito a mano manda; lo que falte sale de la conexión MCP de Meta de la agencia. */
+/** App y token. Lo escrito a mano manda; lo que falte sale de la conexión MCP de Meta de la agencia.
+    El token solo vale firmado con la clave de su propia app, así que con el token de la conexión se usa también la app de la conexión, si la tiene. */
 async function credencial(acc: string, c: Cfg): Promise<Cred & { app_id: string }> {
   let { app_id = "", app_secret = "", token = "" } = c;
   if (!app_id || !token) {
     const con = (await conexionesDe(acc, "agencia")).find(esDeMeta);
-    if (con && !app_id && con.oauth?.manual) { app_id = con.oauth.client_id || ""; app_secret = con.oauth.client_secret || ""; }
+    const suya = con?.oauth?.manual && con.oauth.client_id && con.oauth.client_secret ? con.oauth : null;
+    if (suya) { app_id = suya.client_id!; app_secret = suya.client_secret!; }
     if (con && !token) token = await tokenDe(acc, con);
   }
   if (!app_id || !app_secret) throw new ErrorMeta("Faltan el ID y la clave secreta de tu app de Meta: escríbelos en «Datos de la app de Meta».");
   if (!token) throw new ErrorMeta("Falta un token de acceso de Meta: pégalo en «Datos de la app de Meta».");
+  // Sin firmar, porque con la clave de otra app Meta rechazaría la propia pregunta. Si no contesta, se sigue: los pasos siguientes ya dan su error.
+  const app = await graph("app", { token, secreto: "" }).catch(() => null);
+  if (app?.id && String(app.id) !== app_id) throw new ErrorMeta(`${c.token ? "El token" : "El token de tu conexión MCP de Meta"} es de otra app (${app.name || app.id}), no de la app ${app_id}. Pega en «Datos de la app de Meta» un token creado con la app ${app_id}.`);
   return { app_id, token, secreto: app_secret };
 }
 
@@ -148,6 +153,8 @@ async function conPagina(acc: string, c: Cfg, ruta: string, datos: Record<string
   catch (e) {
     if ((e as ErrorMeta).code !== 190) throw e;
     const k = await credencial(acc, c);
+    // Los avisos llegan firmados por la app con la que se conectó: con otra hay que conectar de nuevo, no basta con otro token.
+    if (k.secreto !== c.firma) throw new ErrorMeta("El acceso a tu página de Facebook ha caducado. Pulsa «Volver a conectar» en Ajustes, Formularios de Meta.");
     const p = (await paginas(k)).find((x) => x.id === c.page_id);
     if (!p) throw e;
     c.page_token = p.access_token;
