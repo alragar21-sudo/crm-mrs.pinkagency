@@ -2,7 +2,7 @@
 const nextConfig = {
   reactStrictMode: true,
   // La Oficina se sirve desde oficina-app/ por rutas con login: hay que incluir sus archivos en el despliegue.
-  outputFileTracingIncludes: { "/oficina": ["./oficina-app/**/*"], "/oficina/[...f]": ["./oficina-app/**/*"] },
+  outputFileTracingIncludes: { "/oficina": ["./oficina-app/**/*"], "/oficina/[...f]": ["./oficina-app/**/*"], "/api/plataforma/factura/[id]": ["./privado/facturas/**/*"] },
   // Prototipo de la plataforma (agencia + portal cliente) con el CRM real dentro.
   async rewrites() {
     return [
