@@ -204,7 +204,7 @@ export async function callTool(name: string, a: Record<string, unknown>): Promis
     const cs = await all("contactos");
     const leads = cs
       .filter((c) => !c.ejemplo && inRange(c.creado, desde))
-      .filter((c) => !soloWeb || c.landing || /formulario|desayuno|web|landing/i.test(String(c.fuente || "")))
+      .filter((c) => !soloWeb || c.landing || /formulario|desayuno|web|landing|meta ads/i.test(String(c.fuente || "")))
       .map((c) => ({
         id: c.id, nombre: c.nombre, email: c.email, tel: c.tel, empresa: c.empresa, web: c.web || "",
         landing: c.landing || "", respuestas: c.respuestas || {}, cita: c.cita || "", creado: c.creado, sub: c.sub,
