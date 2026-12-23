@@ -13,6 +13,7 @@ export async function GET(req: Request) {
   if (!cron && !(await getTeamUser())) return NextResponse.json({ error: "No autenticado." }, { status: 401 });
   try {
     const r = await importarLeadsMeta();
+    console.log("meta-leads", cron ? "automática" : "a mano", JSON.stringify(r));
     return NextResponse.json({ ok: !r.errores, ...r }, { status: r.errores ? 500 : 200 });
   } catch (e) {
     console.error("meta-leads", (e as Error).message);
