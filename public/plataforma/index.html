@@ -527,7 +527,7 @@ function evoPlan(c){const E=c.evo,D=a=>new Date(a[0],a[1],a[2]),MNs=['ene','feb'
  const dl=a=>{const n=days(...a);return n>1?'en '+n+' días':n===1?'mañana':n===0?'hoy':'hace '+(-n)+' días'};
  const est=f=>TODAY>=D(f[2])?'ok':TODAY>=D(f[1])?'now':'next';
  const pag=(c.pagos||[]),tot=E.total||0,pagado=pag.filter(p=>p.est==='pagada').reduce((x,p)=>x+p.imp,0);
- const prox=(E.plazos||[]).find(p=>days(...p[0])>=0);
+ const prox=(E.plazos||[]).find(p=>days(...p[0])>=0&&!p[3]);
  const kp=(E.metas||[]).map((m,i)=>{const n=days(...m[1]),pct=Math.max(0,Math.min(100,100-n/(m[2]||90)*100));return `<div class="vc ${i?'':'hot'}"><small>${esc(m[0])}</small><div class="row"><b class="num">${n>0?n+' días':n===0?'Hoy':'Hecho'}</b>${ring(n>0?pct:100,64,i?'var(--serie)':'#EEABC5',fd(m[1]))}</div><span class="sub">${esc(m[3]||'')}</span></div>`}).join('');
  const gantt=(E.webs||[]).map(w=>{const a=D(w.fases[0][1]),b=D(w.fases[w.fases.length-1][2]),span=b-a||1;
   return `<section class="panel"><div class="ph"><h2>${esc(w.n)}</h2><span>${fd(w.fases[0][1])} → ${fd(w.fases[w.fases.length-1][2])}</span></div><div class="evg">${w.fases.map(f=>{const st=est(f);return `<div class="evr ${st}"><span class="evn">${st==='ok'?'✓ ':st==='now'?'● ':''}${esc(f[0])}</span><div class="evt"><i style="left:${(D(f[1])-a)/span*100}%;width:${Math.max(2,(D(f[2])-D(f[1]))/span*100)}%"></i>${TODAY>=a&&TODAY<=b?`<b style="left:${(TODAY-a)/span*100}%"></b>`:''}</div><small>${fd(f[1])}–${fd(f[2])}</small></div>`}).join('')}</div></section>`}).join('');
