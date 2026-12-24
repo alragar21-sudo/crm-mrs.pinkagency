@@ -12,7 +12,9 @@ const num = (v: unknown) => { const n = Number(String(v ?? "").replace(",", ".")
 export async function GET(req: Request) {
   const user = await getTeamUser();
   if (!user) return NextResponse.json({ error: "No autenticado." }, { status: 401 });
-  const cli = new URL(req.url).searchParams.get("cli") || "agencia";
+  const q = new URL(req.url).searchParams;
+  const cli = q.get("cli") || "agencia";
+  const pedida = (q.get("cuenta") || "").replace(/\D/g, "");
   if (!/^[\w-]{1,40}$/.test(cli)) return NextResponse.json({ error: "Cliente no válido." }, { status: 400 });
   const acc = user.account_id;
   const con = (await conexionesDe(acc, cli)).find((c) => /facebook|meta/i.test(c.url + " " + c.n));
@@ -29,7 +31,9 @@ export async function GET(req: Request) {
       const ja = JSON.parse(accTxt.slice(accTxt.indexOf("{"))) as { ad_accounts?: Obj[] };
       const L = (ja.ad_accounts || []).filter((a) => a.is_queryable !== false);
       const mia = L.find((a) => /pink/i.test(String(a.ad_account_name) + " " + String(a.business_name)));
-      if (mia) cuentas.unshift("act_" + String(mia.ad_account_id));
+      if (pedida) cuentas.unshift("act_" + pedida);
+      else if (mia) cuentas.unshift("act_" + String(mia.ad_account_id));
+      else return NextResponse.json({ ok: false, motivo: "elige_cuenta", cuentasMeta: L.map((a) => ({ id: String(a.ad_account_id), n: String(a.ad_account_name), b: String(a.business_name || "") })).slice(0, 100) });
       nombres = L.map((a) => String(a.ad_account_name) + " · " + String(a.business_name)).slice(0, 80);
     } catch { /* texto */ }
     if (!cuentas.length) return NextResponse.json({ ok: false, motivo: "sin_cuenta", detalle: accTxt.slice(0, 300) });
@@ -57,7 +61,7 @@ export async function GET(req: Request) {
     return NextResponse.json({
       ok: true, cuenta: cuentas[0], periodo: "últimos 30 días", herramienta: ins.name,
       gasto, impresiones: num(d.impressions), clics: num(d.clicks), ctr: num(d.ctr), cpc: num(d.cpc), leads, cpl: leads ? gasto / leads : 0,
-      texto: Object.keys(d).length ? "" : txt.slice(0, 600), opciones: cand.map((t) => t.name), nombres, salida: Object.keys(d).length ? "" : txt.slice(0, 1500),
+      texto: Object.keys(d).length ? "" : txt.slice(0, 600), opciones: cand.map((t) => t.name), salida: txt.slice(0, 2500),
     });
   } catch (e) {
     return NextResponse.json({ ok: false, motivo: "error", detalle: String((e as Error).message || e).slice(0, 300) });
