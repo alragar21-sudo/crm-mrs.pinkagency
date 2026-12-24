@@ -37,7 +37,7 @@ export async function GET(req: Request) {
       nombres = L.map((a) => String(a.ad_account_name) + " · " + String(a.business_name)).slice(0, 80);
     } catch { /* texto */ }
     if (!cuentas.length) return NextResponse.json({ ok: false, motivo: "sin_cuenta", detalle: accTxt.slice(0, 300) });
-    const args: Obj = { ad_account_id: cuentas[0].replace(/^act_/, ""), level: "account", date_preset: "last_30d", fields: ["spend", "impressions", "clicks", "ctr", "cpc", "actions"], reporting_purpose: "Resumen de 30 días en la Oficina de Mrs. Pink" };
+    const args: Obj = { ad_account_id: cuentas[0].replace(/^act_/, ""), level: "account", date_preset: "last_30d", fields: ["spend", "impressions", "clicks", "ctr", "cpc", "actions"] };
     let txt = "";
     try { txt = await llamarHerramienta(acc, con, "ads_get_ad_entities", args); }
     catch (e) { return NextResponse.json({ ok: false, motivo: "error", detalle: String((e as Error).message || e).slice(0, 300) }); }
