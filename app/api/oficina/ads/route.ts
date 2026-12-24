@@ -20,7 +20,7 @@ export async function GET(req: Request) {
   try {
     const tools = await listarHerramientas(acc, con);
     const cand = tools.filter((t) => /insight|performance|report|metric/i.test(t.name));
-    const ins = cand.find((t) => /get_insights$|_insights$|insights_get|get_performance/i.test(t.name)) || cand.find((t) => !/context|advertiser/i.test(t.name)) || cand[0];
+    const ins = cand.find((t) => /performance_trend/i.test(t.name)) || cand.find((t) => /get_insights$|_insights$|insights_get|get_performance/i.test(t.name)) || cand.find((t) => !/context|advertiser/i.test(t.name)) || cand[0];
     if (!ins) return NextResponse.json({ ok: false, motivo: "sin_herramienta" });
     const accTxt = await llamarHerramienta(acc, con, "ads_get_ad_accounts", {});
     const cuentas = [...new Set([...accTxt.matchAll(/(?:act_|(?:account_?id|"id")\W{0,4})(\d{6,})/gi)].map((m) => "act_" + m[1]))];
@@ -49,7 +49,7 @@ export async function GET(req: Request) {
     return NextResponse.json({
       ok: true, cuenta: cuentas[0], periodo: "últimos 30 días", herramienta: ins.name,
       gasto, impresiones: num(d.impressions), clics: num(d.clicks), ctr: num(d.ctr), cpc: num(d.cpc), leads, cpl: leads ? gasto / leads : 0,
-      texto: Object.keys(d).length ? "" : txt.slice(0, 600), opciones: cand.map((t) => t.name), cuentas,
+      texto: Object.keys(d).length ? "" : txt.slice(0, 600), opciones: cand.map((t) => t.name), muestra: accTxt.slice(0, 700), esquema: JSON.stringify(P).slice(0, 1200),
     });
   } catch (e) {
     return NextResponse.json({ ok: false, motivo: "error", detalle: String((e as Error).message || e).slice(0, 300) });
