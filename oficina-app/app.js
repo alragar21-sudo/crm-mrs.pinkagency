@@ -707,7 +707,7 @@ function cliApply(c,v){if(!v)return;if(v.name)c.name=v.name;if(v.short)c.short=v
  if(Array.isArray(v.brain))c.brain=v.brain.map(g=>[g.g||'',(g.items||[]).map(m=>[m.t||'',m.src||''])]);
  if(Array.isArray(v.integ))c.integ=v.integ.map(g=>[g.code||String(g.n||'?').slice(0,3).toUpperCase(),g.n||'',g.desc||'',g.st||'por',g.nota||'']);
  if(!c.brain.length)c.brain=[['Añadido por ti',[]]]}
-async function cliSave(c){if(!DB){toast('Guardado solo en esta vista: no hay base de datos aquí');return}try{await DB.doc('clientes/'+c.id).set(c._base?{...cliSer(c),base:c._base}:cliSer(c));toast('Cambios guardados')}catch(e){toast('No se ha podido guardar.')}}
+async function cliSave(c){if(!DB){toast('Guardado solo en esta vista: no hay base de datos aquí');return}try{await DB.doc('clientes/'+c.id).set(c._base?{...cliSer(c),base:c._base}:cliSer(c));toast('Cambios guardados');if(c.sub)cfgPost({accion:'sincronizar',cli:c.id}).catch(()=>{})}catch(e){toast('No se ha podido guardar.')}}
 const ROWT={ficha:()=>`<div class="er" data-row><input data-f="k" placeholder="Dato" aria-label="Dato"><input data-f="v" placeholder="Valor" aria-label="Valor"><button class="er-x" data-rdel aria-label="Quitar">×</button></div>`,
  serv:()=>`<div class="er one" data-row><input data-f="v" placeholder="Servicio" aria-label="Servicio"><button class="er-x" data-rdel aria-label="Quitar">×</button></div>`,
  obj:()=>`<div class="er obj" data-row><input data-f="t" placeholder="Objetivo" aria-label="Objetivo"><input data-f="f" type="date" aria-label="Fecha"><input data-f="det" placeholder="Detalle" aria-label="Detalle"><input data-f="pct" type="number" min="0" max="100" placeholder="%" aria-label="Avance"><button class="er-x" data-rdel aria-label="Quitar">×</button></div>`,
@@ -2162,6 +2162,12 @@ function vConector(){const cn=S.cn;
  <div class="cfg"><label><span>Tu software dentro de Claude</span><small>Con este conector, Claude trae las minutas de las reuniones a las que lo mandas (Claude Meetings) y hace el repaso de la mañana con tu suscripción. Añádelo una vez en claude.ai → Ajustes → Conectores → Añadir conector personalizado, con el nombre «Oficina Mrs. Pink» y esta dirección. Es como una contraseña: no la compartas.</small></label>
  <div class="cfgi" style="flex-wrap:wrap">${cn&&cn.listo?`<input readonly id="cn-url" value="${esc(cn.url)}" aria-label="Dirección del conector" style="min-width:240px;flex:1" onfocus="this.select()"><button class="btn sec" data-cncopy="1">Copiar</button>`:'<span class="note">Falta la clave del conector en el servidor.</span>'}</div></div></section>`}
 
+/* Cada cliente de la Oficina tiene su cuenta (subcuenta) en el CRM, creada y sincronizada sola */
+async function autoSubs(){if(S.autoSubs||!DB)return;S.autoSubs=1;let hechos=0;
+ for(const c of C){if(c.ejemplo||c.arch||c.archivado)continue;
+  try{if(!c.sub){const j=await cfgPost({accion:'crear-sub',cli:c.id,nombre:c.name||c.short||c.id,sector:c.sector||'',email:c.email||''});if(j&&j.sub){c.sub=j.sub;await DB.doc('clientes/'+c.id).set(c._base?{...cliSer(c),base:c._base}:cliSer(c));hechos++}}
+   else await cfgPost({accion:'sincronizar',cli:c.id})}catch(e){}}
+ if(hechos)toast(hechos===1?'He creado su cuenta en el CRM a 1 cliente':'He creado su cuenta en el CRM a '+hechos+' clientes');S.subs=null}
 function realMode(){if(S.realDone)return;S.realDone=1;const ex=new Set(C.filter(c=>c.ejemplo).map(c=>c.id));
  for(let k=C.length-1;k>=0;k--)if(ex.has(C[k].id))C.splice(k,1)
  const keep=T.filter(t=>!ex.has(t.c)),map=new Map(keep.map((t,j)=>[t.i,j]));keep.forEach((t,j)=>{t.i=j;if(t.origen!=null)t.origen=map.has(t.origen)?map.get(t.origen):null});T.length=0;keep.forEach(t=>T.push(t));
@@ -2196,7 +2202,7 @@ async function dbInit(){let db=null;try{db=window.claude?await window.claude.use
  db.collection('revisiones').onSnapshot(q=>{q.docs.forEach(d=>{REV[d.id]=d.data()});soft()},()=>{});
  db.collection('estrategias').onSnapshot(q=>{ESTR.length=0;q.docs.forEach(d=>ESTR.push({id:d.id,...d.data()}));soft()},()=>{});
  db.collection('kpis').onSnapshot(q=>{q.docs.forEach(d=>{KPI[d.id]=d.data()});soft()},()=>{});
- db.collection('clientes').onSnapshot(q=>{q.docs.forEach(d=>{const v=d.data();let c=CBY[d.id];if(!c&&v&&v.base&&/^[a-z0-9]+$/.test(d.id))c=cliNew(d.id,v.base);if(c)cliApply(c,v)});nucVis();soft()},()=>{});
+ db.collection('clientes').onSnapshot(q=>{q.docs.forEach(d=>{const v=d.data();let c=CBY[d.id];if(!c&&v&&v.base&&/^[a-z0-9]+$/.test(d.id))c=cliNew(d.id,v.base);if(c)cliApply(c,v)});nucVis();soft();if(!S.autoSubsT){S.autoSubsT=setTimeout(autoSubs,6000)}},()=>{});
  db.collection('presupuestos').onSnapshot(q=>{PRES.length=0;q.docs.forEach(d=>{const v=d.data();if(v&&v.D&&v.cli)PRES.push({id:d.id,...v})});presRef();soft()},()=>{presRef();soft()});
  db.collection('minutas').onSnapshot(q=>{MINS.length=0;q.docs.forEach(d=>MINS.push({id:d.id,...d.data()}));applyMins();soft()},()=>{});
  db.doc('ajustes/agencia').onSnapshot(sn=>{if(sn.exists){const v=sn.data();if(typeof v.costeH==='number')COSTE_H=v.costeH;if(v.real&&!S.realDone){S.real=1;realMode()}}S.agLoaded=1;tryLoadT();soft()},()=>{S.agLoaded=1;tryLoadT()});
