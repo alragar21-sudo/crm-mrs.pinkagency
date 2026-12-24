@@ -763,3 +763,4 @@ a.pt-c{text-decoration:none;color:var(--fg)}
 .ld-col.dz{outline:2px dashed #EEABC5;outline-offset:-4px;background:#F7E6EC}
 .ld-trash{margin-top:12px;border:2px dashed #D9C9C0;border-radius:14px;padding:14px;text-align:center;color:#8A6E66;font-size:13px}
 .ld-trash.dz{border-color:#A3271F;background:#F6E1DE;color:#A3271F}
+.ld-card[data-ldd]{cursor:grab;-webkit-user-select:none;user-select:none}
