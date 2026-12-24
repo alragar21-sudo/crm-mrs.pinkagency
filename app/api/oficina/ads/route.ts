@@ -37,21 +37,23 @@ export async function GET(req: Request) {
       nombres = L.map((a) => String(a.ad_account_name) + " · " + String(a.business_name)).slice(0, 80);
     } catch { /* texto */ }
     if (!cuentas.length) return NextResponse.json({ ok: false, motivo: "sin_cuenta", detalle: accTxt.slice(0, 300) });
-    const args: Obj = { ad_account_id: cuentas[0].replace(/^act_/, ""), level: "account", date_preset: "last_30d", fields: ["spend", "impressions", "clicks", "ctr", "cpc", "actions"] };
+    const args: Obj = { ad_account_id: cuentas[0].replace(/^act_/, ""), level: "account", date_preset: "last_30d", fields: ["amount_spent", "impressions", "clicks", "ctr", "cpc", "leads", "cost_per_lead"] };
     let txt = "";
     try { txt = await llamarHerramienta(acc, con, "ads_get_ad_entities", args); }
     catch (e) { return NextResponse.json({ ok: false, motivo: "error", detalle: String((e as Error).message || e).slice(0, 300) }); }
     let d: Obj = {};
     try {
       const j = JSON.parse(txt.slice(txt.indexOf("{"))) as Obj;
-      const arr = (j.data || j.entities || j.results || j.rows || [j]) as Obj[];
+      let ent = j.ad_entities as unknown;
+      if (typeof ent === "string") { try { ent = JSON.parse(ent); } catch { ent = null; } }
+      const arr = ((ent as Obj[]) || j.data || j.entities || j.results || j.rows || [j]) as Obj[];
       d = (Array.isArray(arr) ? arr[0] : arr) || {};
       if (d.insights && typeof d.insights === "object") d = { ...d, ...((((d.insights as Obj).data as Obj[]) || [])[0] || (d.insights as Obj)) };
       if (d.metrics && typeof d.metrics === "object") d = { ...d, ...(d.metrics as Obj) };
     } catch { /* texto */ }
     const acciones = (Array.isArray(d.actions) ? d.actions : []) as Obj[];
-    const leads = acciones.filter((a) => /lead/i.test(String(a.action_type))).reduce((s, a) => Math.max(s, num(a.value)), 0);
-    const gasto = num(d.spend);
+    const leads = num(d.leads) || acciones.filter((a) => /lead/i.test(String(a.action_type))).reduce((s, a) => Math.max(s, num(a.value)), 0);
+    const gasto = num(d.spend ?? d.amount_spent);
     return NextResponse.json({
       ok: true, cuenta: cuentas[0], periodo: "últimos 30 días",
       gasto, impresiones: num(d.impressions), clics: num(d.clicks), ctr: num(d.ctr), cpc: num(d.cpc), leads, cpl: leads ? gasto / leads : 0,
