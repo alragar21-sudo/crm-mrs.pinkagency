@@ -132,7 +132,7 @@ export async function listarHerramientas(acc: string, c: Con): Promise<Herr[]> {
     cursor = res?.nextCursor;
     if (!cursor) break;
   }
-  return out.slice(0, 80);
+  return out.slice(0, 200);
 }
 
 export async function llamarHerramienta(acc: string, c: Con, tool: string, args: Record<string, unknown>): Promise<string> {

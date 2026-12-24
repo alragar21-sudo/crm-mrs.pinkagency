@@ -1,0 +1,49 @@
+import { NextResponse } from "next/server";
+import { getTeamUser } from "@/lib/auth";
+import { conexionesDe, listarHerramientas, llamarHerramienta } from "@/lib/mcp-remoto";
+
+export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
+type Obj = Record<string, unknown>;
+const num = (v: unknown) => { const n = Number(String(v ?? "").replace(",", ".")); return isFinite(n) ? n : 0; };
+
+/* Resumen de Meta Ads de los últimos 30 días, por el MCP de Meta conectado (solo lectura). */
+export async function GET(req: Request) {
+  const user = await getTeamUser();
+  if (!user) return NextResponse.json({ error: "No autenticado." }, { status: 401 });
+  const cli = new URL(req.url).searchParams.get("cli") || "agencia";
+  if (!/^[\w-]{1,40}$/.test(cli)) return NextResponse.json({ error: "Cliente no válido." }, { status: 400 });
+  const acc = user.account_id;
+  const con = (await conexionesDe(acc, cli)).find((c) => /facebook|meta/i.test(c.url + " " + c.n));
+  if (!con) return NextResponse.json({ ok: false, motivo: "sin_meta" });
+  try {
+    const tools = await listarHerramientas(acc, con);
+    const ins = tools.find((t) => /insight/i.test(t.name) && t.lectura) || tools.find((t) => /insight/i.test(t.name));
+    if (!ins) return NextResponse.json({ ok: false, motivo: "sin_herramienta" });
+    const accTxt = await llamarHerramienta(acc, con, "ads_get_ad_accounts", {});
+    const cuentas = [...new Set([...accTxt.matchAll(/(?:act_|"(?:account_)?id"\s*:\s*"?)(\d{6,})/g)].map((m) => "act_" + m[1]))];
+    if (!cuentas.length) return NextResponse.json({ ok: false, motivo: "sin_cuenta" });
+    const props = Object.keys(((ins.inputSchema || {}) as { properties?: Obj }).properties || {});
+    const args: Obj = {};
+    const put = (re: RegExp, v: unknown) => { const k = props.find((p) => re.test(p)); if (k && !(k in args)) args[k] = v; };
+    put(/^(ad_)?account(_id)?$|account/i, cuentas[0]);
+    put(/^object_id$|^id$|entity/i, cuentas[0]);
+    put(/date_preset/i, "last_30d");
+    put(/^level$/i, "account");
+    put(/^fields$/i, ["spend", "impressions", "clicks", "ctr", "cpc", "actions", "cost_per_action_type"]);
+    const txt = await llamarHerramienta(acc, con, ins.name, args);
+    let d: Obj = {};
+    try { const j = JSON.parse(txt.slice(txt.indexOf("{"))) as Obj; const arr = (j.data || j.insights || j.results || [j]) as Obj[]; d = (Array.isArray(arr) ? arr[0] : arr) || {}; } catch { /* texto */ }
+    const acciones = (Array.isArray(d.actions) ? d.actions : []) as Obj[];
+    const leads = acciones.filter((a) => /lead/i.test(String(a.action_type))).reduce((s, a) => Math.max(s, num(a.value)), 0);
+    const gasto = num(d.spend);
+    return NextResponse.json({
+      ok: true, cuenta: cuentas[0], periodo: "últimos 30 días", herramienta: ins.name,
+      gasto, impresiones: num(d.impressions), clics: num(d.clicks), ctr: num(d.ctr), cpc: num(d.cpc), leads, cpl: leads ? gasto / leads : 0,
+      texto: Object.keys(d).length ? "" : txt.slice(0, 600),
+    });
+  } catch (e) {
+    return NextResponse.json({ ok: false, motivo: "error", detalle: String((e as Error).message || e).slice(0, 200) });
+  }
+}
