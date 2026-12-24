@@ -21,6 +21,8 @@ export async function GET(req: Request) {
   if (!con) return NextResponse.json({ ok: false, motivo: "sin_meta" });
   try {
     const tools = await listarHerramientas(acc, con);
+    const esq = q.get("esq");
+    if (esq) { const t = tools.find((x) => x.name === esq); return NextResponse.json({ t: t ? { d: t.description, s: t.inputSchema } : null }); }
     const cand = tools.filter((t) => /insight|performance|report|metric/i.test(t.name));
     const ins = cand.find((t) => /performance_trend/i.test(t.name)) || cand.find((t) => /get_insights$|_insights$|insights_get|get_performance/i.test(t.name)) || cand.find((t) => !/context|advertiser/i.test(t.name)) || cand[0];
     if (!ins) return NextResponse.json({ ok: false, motivo: "sin_herramienta" });
