@@ -24,6 +24,12 @@ export async function GET(req: Request) {
     if (!ins) return NextResponse.json({ ok: false, motivo: "sin_herramienta" });
     const accTxt = await llamarHerramienta(acc, con, "ads_get_ad_accounts", {});
     const cuentas = [...new Set([...accTxt.matchAll(/(?:act_|(?:account_?id|"id")\W{0,4})(\d{6,})/gi)].map((m) => "act_" + m[1]))];
+    try {
+      const ja = JSON.parse(accTxt.slice(accTxt.indexOf("{"))) as { ad_accounts?: Obj[] };
+      const L = (ja.ad_accounts || []).filter((a) => a.is_queryable !== false);
+      const mia = L.find((a) => /pink/i.test(String(a.ad_account_name) + " " + String(a.business_name)));
+      if (mia) cuentas.unshift("act_" + String(mia.ad_account_id));
+    } catch { /* texto */ }
     if (!cuentas.length) return NextResponse.json({ ok: false, motivo: "sin_cuenta", detalle: accTxt.slice(0, 300) });
     const props = Object.keys(((ins.inputSchema || {}) as { properties?: Obj }).properties || {});
     const args: Obj = {};
@@ -49,7 +55,7 @@ export async function GET(req: Request) {
     return NextResponse.json({
       ok: true, cuenta: cuentas[0], periodo: "últimos 30 días", herramienta: ins.name,
       gasto, impresiones: num(d.impressions), clics: num(d.clicks), ctr: num(d.ctr), cpc: num(d.cpc), leads, cpl: leads ? gasto / leads : 0,
-      texto: Object.keys(d).length ? "" : txt.slice(0, 600), opciones: cand.map((t) => t.name), muestra: accTxt.slice(0, 700), esquema: JSON.stringify(P).slice(0, 1200),
+      texto: Object.keys(d).length ? "" : txt.slice(0, 600), opciones: cand.map((t) => t.name), salida: Object.keys(d).length ? "" : txt.slice(0, 1500), esquema: JSON.stringify(P).slice(0, 1500),
     });
   } catch (e) {
     return NextResponse.json({ ok: false, motivo: "error", detalle: String((e as Error).message || e).slice(0, 300) });
