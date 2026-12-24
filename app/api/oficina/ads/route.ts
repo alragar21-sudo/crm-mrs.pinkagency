@@ -22,8 +22,8 @@ export async function GET(req: Request) {
     const ins = tools.find((t) => /insight/i.test(t.name) && t.lectura) || tools.find((t) => /insight/i.test(t.name));
     if (!ins) return NextResponse.json({ ok: false, motivo: "sin_herramienta" });
     const accTxt = await llamarHerramienta(acc, con, "ads_get_ad_accounts", {});
-    const cuentas = [...new Set([...accTxt.matchAll(/(?:act_|"(?:account_)?id"\s*:\s*"?)(\d{6,})/g)].map((m) => "act_" + m[1]))];
-    if (!cuentas.length) return NextResponse.json({ ok: false, motivo: "sin_cuenta" });
+    const cuentas = [...new Set([...accTxt.matchAll(/(?:act_|(?:account_?id|"id")\W{0,4})(\d{6,})/gi)].map((m) => "act_" + m[1]))];
+    if (!cuentas.length) return NextResponse.json({ ok: false, motivo: "sin_cuenta", detalle: accTxt.slice(0, 300) });
     const props = Object.keys(((ins.inputSchema || {}) as { properties?: Obj }).properties || {});
     const args: Obj = {};
     const put = (re: RegExp, v: unknown) => { const k = props.find((p) => re.test(p)); if (k && !(k in args)) args[k] = v; };
