@@ -4,6 +4,18 @@ const nextConfig = {
   // La Oficina se sirve desde oficina-app/ por rutas con login: hay que incluir sus archivos en el despliegue.
   outputFileTracingIncludes: { "/oficina": ["./oficina-app/**/*"], "/oficina/[...f]": ["./oficina-app/**/*"], "/api/plataforma/factura/[id]": ["./privado/facturas/**/*"] },
   // Prototipo de la plataforma (agencia + portal cliente) con el CRM real dentro.
+  // Cada cosa en su dominio: el CRM en crm.mrspinkagency.com; la Oficina, el portal y las revisiones en portal.mrspinkagency.com.
+  // Solo para páginas que se abren enteras (sec-fetch-dest: document): el CRM metido en el portal (iframe) sigue funcionando.
+  async redirects() {
+    const doc = { type: "header", key: "sec-fetch-dest", value: "document" };
+    return [
+      { source: "/crm", has: [{ type: "host", value: "portal.mrspinkagency.com" }, doc], destination: "https://crm.mrspinkagency.com/crm", permanent: false },
+      { source: "/crm/:path*", has: [{ type: "host", value: "portal.mrspinkagency.com" }, doc], destination: "https://crm.mrspinkagency.com/crm/:path*", permanent: false },
+      ...["/oficina", "/oficina/:path*", "/plataforma", "/r/:id", "/previas/:path*"].map((source) => ({
+        source, has: [{ type: "host", value: "crm.mrspinkagency.com" }, doc], destination: "https://portal.mrspinkagency.com" + source, permanent: false,
+      })),
+    ];
+  },
   async rewrites() {
     return [
       { source: "/plataforma", destination: "/plataforma/index.html" },

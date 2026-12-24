@@ -250,7 +250,7 @@ function viewAgentesIA(){
   }).join(""):`<div class="empty" style="padding:40px">Todavía no hay tareas de las agentes aquí. Las que vaya creando la Oficina aparecerán solas.</div>`;
   return headHTML("Agentes","Lo que están haciendo <span class=\"m\">tus agentes.</span>",
     "Tareas y resultados que guarda la Oficina para cada cliente. Para hablar con ellas o pedirles algo nuevo, entra en la Oficina.",
-    `<a class="btn sec" href="${OFICINA_URL}">${I.bot}Abrir la Oficina</a> <a class="btn" href="/plataforma" target="_blank" rel="noopener">Ver proyectos</a>`)
+    `<a class="btn sec" href="${OFICINA_URL}">${I.bot}Abrir la Oficina</a> <a class="btn" href="https://portal.mrspinkagency.com/plataforma" target="_blank" rel="noopener">Ver proyectos</a>`)
     + body;
 }
 function viewAgencia(){
@@ -948,7 +948,7 @@ function viewIntegSub(){
   return headHTML(esc(s.nombre),"Tus <span class=\"m\">integraciones.</span>","Vincula las cuentas de anuncios y el WhatsApp de este cliente: por API para los datos y los mensajes, y por MCP para trabajar con Claude.","")
     + `<h2 class="sec-h" style="margin:0">Anuncios</h2><div class="integ">${rows}</div>
     <h2 class="sec-h" style="margin:8px 0 0">Mensajería</h2><div class="integ">${waRow(s)}</div>
-    ${(ig.mcp||[]).length?`<h2 class="sec-h" style="margin:8px 0 0">Conexiones MCP</h2><div class="integ">${ig.mcp.map(m=>`<div class="integ-row"><span class="logo">MCP</span><div><h3>${esc(m.nombre)}</h3><p>${esc(m.url)}</p></div><div class="integ-meta"><b>${esc({conectada:"Conectada",pendiente:"Falta autorizar",error:"Con error"}[m.estado]||m.estado||"")}</b><span>${m.herramientas||0} herramientas</span></div><div class="actions"><a class="btn sec" href="/oficina#c-${esc(s.clienteOficina||"")}" target="_blank" rel="noopener">Gestionar en la Oficina</a></div></div>`).join("")}</div>`:""}
+    ${(ig.mcp||[]).length?`<h2 class="sec-h" style="margin:8px 0 0">Conexiones MCP</h2><div class="integ">${ig.mcp.map(m=>`<div class="integ-row"><span class="logo">MCP</span><div><h3>${esc(m.nombre)}</h3><p>${esc(m.url)}</p></div><div class="integ-meta"><b>${esc({conectada:"Conectada",pendiente:"Falta autorizar",error:"Con error"}[m.estado]||m.estado||"")}</b><span>${m.herramientas||0} herramientas</span></div><div class="actions"><a class="btn sec" href="https://portal.mrspinkagency.com/oficina#c-${esc(s.clienteOficina||"")}" target="_blank" rel="noopener">Gestionar en la Oficina</a></div></div>`).join("")}</div>`:""}
     <p class="muted" style="margin:0;font-size:14px;max-width:70ch">La conexión automática llegará con tu sistema de integración. Mientras tanto, vincula la cuenta y sube el informe semanal en CSV desde el administrador de anuncios.</p>`;
 }
 /* ---------- SEO (Search Console + GA4 de mrspinkagency.com) ---------- */
@@ -1735,7 +1735,7 @@ function agSimHTML(A){
 const durAudio = t => { const s=Math.max(3,Math.round(String(t||"").split(/\s+/).length/2.5)); return Math.floor(s/60)+":"+String(s%60).padStart(2,"0"); };
 function agRedrawSim(){ const el=$("#ag-msgs"); if(el){ el.innerHTML=agSimHTML(S.ag); el.scrollTop=el.scrollHeight; } }
 
-const OFICINA_URL="/oficina";
+const OFICINA_URL="https://portal.mrspinkagency.com/oficina";
 function agSend(texto,audio){
   const A=S.ag, s=sub(); if(!A||!texto.trim()) return;
   // El CRM ya no llama a Claude (no hay ANTHROPIC_API_KEY): la prueba de verdad se hace en la Oficina.
