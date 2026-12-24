@@ -22,6 +22,7 @@ export async function GET(req: Request) {
     const cand = tools.filter((t) => /insight|performance|report|metric/i.test(t.name));
     const ins = cand.find((t) => /performance_trend/i.test(t.name)) || cand.find((t) => /get_insights$|_insights$|insights_get|get_performance/i.test(t.name)) || cand.find((t) => !/context|advertiser/i.test(t.name)) || cand[0];
     if (!ins) return NextResponse.json({ ok: false, motivo: "sin_herramienta" });
+    let nombres: string[] = [];
     const accTxt = await llamarHerramienta(acc, con, "ads_get_ad_accounts", {});
     const cuentas = [...new Set([...accTxt.matchAll(/(?:act_|(?:account_?id|"id")\W{0,4})(\d{6,})/gi)].map((m) => "act_" + m[1]))];
     try {
@@ -29,6 +30,7 @@ export async function GET(req: Request) {
       const L = (ja.ad_accounts || []).filter((a) => a.is_queryable !== false);
       const mia = L.find((a) => /pink/i.test(String(a.ad_account_name) + " " + String(a.business_name)));
       if (mia) cuentas.unshift("act_" + String(mia.ad_account_id));
+      nombres = L.map((a) => String(a.ad_account_name) + " · " + String(a.business_name)).slice(0, 80);
     } catch { /* texto */ }
     if (!cuentas.length) return NextResponse.json({ ok: false, motivo: "sin_cuenta", detalle: accTxt.slice(0, 300) });
     const props = Object.keys(((ins.inputSchema || {}) as { properties?: Obj }).properties || {});
@@ -37,9 +39,9 @@ export async function GET(req: Request) {
     const P = ((ins.inputSchema || {}) as { properties?: Record<string, { type?: string; enum?: unknown[] }> }).properties || {};
     for (const k of props) {
       const t = P[k] || {};
-      if (/ids$/i.test(k)) args[k] = [cuentas[0]];
+      if (/ids$/i.test(k)) continue;
       else if (/entity_type|object_type/i.test(k)) args[k] = (t.enum || []).find((v) => /account/i.test(String(v))) ?? "account";
-      else if (/^(ad_)?account(_id)?$|^object_id$|^id$|^entity_id$/i.test(k)) args[k] = cuentas[0];
+      else if (/^(ad_)?account(_id)?$|^object_id$|^id$|^entity_id$/i.test(k)) args[k] = cuentas[0].replace(/^act_/, "");
     }
     put(/date_preset/i, "last_30d");
     put(/^level$/i, "account");
@@ -55,7 +57,7 @@ export async function GET(req: Request) {
     return NextResponse.json({
       ok: true, cuenta: cuentas[0], periodo: "últimos 30 días", herramienta: ins.name,
       gasto, impresiones: num(d.impressions), clics: num(d.clicks), ctr: num(d.ctr), cpc: num(d.cpc), leads, cpl: leads ? gasto / leads : 0,
-      texto: Object.keys(d).length ? "" : txt.slice(0, 600), opciones: cand.map((t) => t.name), salida: Object.keys(d).length ? "" : txt.slice(0, 1500), esquema: JSON.stringify(P).slice(0, 1500),
+      texto: Object.keys(d).length ? "" : txt.slice(0, 600), opciones: cand.map((t) => t.name), nombres, salida: Object.keys(d).length ? "" : txt.slice(0, 1500),
     });
   } catch (e) {
     return NextResponse.json({ ok: false, motivo: "error", detalle: String((e as Error).message || e).slice(0, 300) });
