@@ -677,7 +677,7 @@ async function revAfter(t){const r=revBase(t),P=ag(t.a),v=(r.entregas.length?r.e
 function setEstado(t,s){if(!ST[s]||t.s===s)return;const de=ST[t.s];t.s=s;if(s==='hecha')t.p=3;t.reg.push([`Estado: ${de} → ${ST[s]}`,'ahora']);tPersist();render();toast('Ahora: '+ST[s])}
 let DRAG=null;
 document.addEventListener('dragstart',e=>{const c=e.target.closest&&e.target.closest('.tk2[data-t]');if(!c)return;DRAG=+c.dataset.t;e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',String(DRAG))}catch(x){}c.style.opacity='.5'});
-document.addEventListener('dragend',e=>{const c=e.target.closest&&e.target.closest('.tk2');if(c)c.style.opacity='';DRAG=null;document.querySelectorAll('.col.dz').forEach(x=>x.classList.remove('dz'))});
+document.addEventListener('dragend',e=>{const c=e.target.closest&&e.target.closest('.tk2');if(c)c.style.opacity='';DRAG=null;document.querySelectorAll('.col.dz').forEach(x=>x.classList.remove('dz'));if(S.later){S.later=0;setTimeout(render,0)}});
 document.addEventListener('dragover',e=>{const col=e.target.closest&&e.target.closest('.col[data-drop]');if(DRAG==null||!col||!col.dataset.drop)return;e.preventDefault();e.dataTransfer.dropEffect='move';document.querySelectorAll('.col.dz').forEach(x=>x!==col&&x.classList.remove('dz'));col.classList.add('dz')});
 document.addEventListener('drop',e=>{const col=e.target.closest&&e.target.closest('.col[data-drop]');if(DRAG==null||!col||!col.dataset.drop)return;e.preventDefault();const t=T[DRAG];DRAG=null;if(!t)return;
  const k=col.dataset.drop.slice(0,1),v=col.dataset.drop.slice(2);
@@ -864,7 +864,7 @@ function act(b){const d=b.dataset;
  return false}
 document.getElementById('dr').addEventListener('click',e=>{const b=e.target.closest('[data-x],[data-ok],[data-no],[data-tdesc],[data-done],[data-run],[data-send],[data-ck],[data-t],[data-cxsave],[data-cxprobar],[data-cxdel],[data-cxpre],[data-cfgsave],[data-cfgsub],[data-cfgnew],[data-cfgsync]');if(b)act(b)});
 const V=$('view');
-V.addEventListener('click',e=>{const b=e.target.closest('button,a,.tk2');if(!b)return;const d=b.dataset;
+V.addEventListener('click',e=>{const b=e.target.closest('button,a,.tk2,.ld-card');if(!b)return;const d=b.dataset;
  if(d.pc){e.preventDefault();openPC(d.pc);return}
  if(b.tagName==='BUTTON'&&b.closest('.tk2')&&!d.t){e.stopPropagation();act(b);return}
  if(act(b))return;
@@ -1733,7 +1733,7 @@ Devuelve SOLO un JSON: {"mejoras":[{"t":"","porque":"","como":""}],"llamada":{"p
  try{const r=await sample(prompt,{modelTier:'default',cache:false});const m=r.text.match(/\{[\s\S]*\}/);const o=JSON.parse(m[0]);if(Array.isArray(o.mejoras)&&o.mejoras.length)p.au.mejoras=o.mejoras.slice(0,3);if(o.llamada&&typeof o.llamada==='object')p.au.llamada={parrafos:dkArr(o.llamada.parrafos).map(String).filter(Boolean).slice(0,4),puntos:dkArr(o.llamada.puntos).filter(x=>x&&x.v).slice(0,5)};p.mail={asunto:String(o.asunto||'').slice(0,200),cuerpo:String(o.cuerpo||'').slice(0,5000)};if(p.est!=='enviada')p.est='hecha';ldSave(p);toast('Notas añadidas al documento y email listo')}
  catch(e){toast(ERRS[e&&e.code]||'No se ha podido redactar el email.')}S.ldMailing='';soft()}
 const SEMN={bien:['v','Bien'],mejorable:['a','Mejorable'],urgente:['r','Urgente']};
-function ldCard(p){const run=S.ldRun[p.id]||p.est==='prep';return `<button class="ld-card" data-ldo="${esc(p.id)}" draggable="true" data-ldd="${esc(p.id)}"><span class="ld-top"><b>${esc(p.n)}</b>${p.ej?'<em>Ejemplo</em>':''}</span><span class="ld-neg">${esc(p.neg||'Sin negocio todavía')}</span><span class="ld-meta"><span class="chip">${esc(landN(p.land))}</span><span>${esc(ldCita(p.cita))}</span></span>${run?'<span class="ld-run"><span class="pc-dots"><i></i><i></i><i></i></span>Olivia está preparándolo</span>':(S.ldFail||{})[p.id]?`<span class="ld-run" style="color:var(--bad,#A3271F)">No se ha podido preparar · ábrelo para reintentar</span>`:p.au?`<span class="ld-ok">${p.au.areas.filter(a=>a.nota==='urgente').length} urgentes · 3 mejoras</span>`:''}</button>`}
+function ldCard(p){const run=S.ldRun[p.id]||p.est==='prep';return `<div class="ld-card" role="button" tabindex="0" data-ldo="${esc(p.id)}" draggable="true" data-ldd="${esc(p.id)}"><span class="ld-top"><b>${esc(p.n)}</b>${p.ej?'<em>Ejemplo</em>':''}</span><span class="ld-neg">${esc(p.neg||'Sin negocio todavía')}</span><span class="ld-meta"><span class="chip">${esc(landN(p.land))}</span><span>${esc(ldCita(p.cita))}</span></span>${run?'<span class="ld-run"><span class="pc-dots"><i></i><i></i><i></i></span>Olivia está preparándolo</span>':(S.ldFail||{})[p.id]?`<span class="ld-run" style="color:var(--bad,#A3271F)">No se ha podido preparar · ábrelo para reintentar</span>`:p.au?`<span class="ld-ok">${p.au.areas.filter(a=>a.nota==='urgente').length} urgentes · 3 mejoras</span>`:''}</div>`}
 function vLeads(){if(!S.ldTried){S.ldTried=1;PROS.filter(p=>!p.ej&&esPresu(p)&&p.est==='nuevo').forEach(p=>{p.est='presu';ldSave(p)});setTimeout(()=>{leadsRead(false);ldAuto()},0)}
  const L=PROS.slice().sort((a,b)=>String(a.cita).localeCompare(String(b.cita))),wk=Date.now()-7*864e5,prox=L.filter(p=>p.cita&&Date.parse(p.cita)>Date.now()&&['nuevo','prep','listo'].includes(p.est));
  const er=S.ldErr&&S.ldErr!=='off'?(CRM_ERR[S.ldErr]||'No se han podido leer los leads del CRM.'):'';
@@ -2039,7 +2039,8 @@ document.addEventListener('dragover',e=>{const z=e.target.closest&&e.target.clos
 document.addEventListener('drop',e=>{const z=e.target.closest&&e.target.closest('[data-lddrop]');if(LDRAG==null||!z)return;e.preventDefault();const p=ldBy(LDRAG),k=z.dataset.lddrop;LDRAG=null;document.querySelectorAll('[data-lddrop].dz').forEach(x=>x.classList.remove('dz'));if(!p)return;
  if(k==='__borrar'){if(confirmLd(p))ldDiscard(p);return}
  if(p.est===k)return;p.est=k;ldSave(p);toast('Movido a «'+(LEST.find(x=>x[0]===k)||['',k])[1]+'»');render()});
-document.addEventListener('dragend',e=>{const c=e.target.closest&&e.target.closest('.ld-card');if(c)c.style.opacity='';LDRAG=null;document.querySelectorAll('[data-lddrop].dz').forEach(x=>x.classList.remove('dz'))});
+document.addEventListener('dragend',e=>{const c=e.target.closest&&e.target.closest('.ld-card');if(c)c.style.opacity='';LDRAG=null;document.querySelectorAll('[data-lddrop].dz').forEach(x=>x.classList.remove('dz'));if(S.later){S.later=0;setTimeout(render,0)}});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('ld-card')){e.preventDefault();e.target.click()}});
 function confirmLd(p){return window.confirm?window.confirm('¿Borrar a '+p.n+' de la Oficina y del CRM? No se puede deshacer.'):true}
 async function ldDiscard(p){const i=PROS.indexOf(p);if(i>=0)PROS.splice(i,1);S.ldRun[p.id]=0;
  S.ldGone=S.ldGone||{};S.ldGone[p.id]=1;
@@ -2252,7 +2253,7 @@ let DB=null;
 function saveRow(col,row){const o={...row};delete o.id;if(col==='gastos'||col==='facturas')o.imp=+o.imp||0;
  if(DB){DB.doc(col+'/'+row.id).set(o).catch(()=>toast('No se ha podido guardar. Revisa la conexión.'))}}
 function delRow(col,id){if(DB){DB.doc(col+'/'+id).delete().catch(()=>toast('No se ha podido borrar.'))}}
-function soft(){const a=document.activeElement;if(a&&a.closest&&a.closest('.edt')){S.later=1;return}render()}
+function soft(){if(LDRAG!=null||DRAG!=null){S.later=1;return}const a=document.activeElement;if(a&&a.closest&&a.closest('.edt')){S.later=1;return}render()}
 document.addEventListener('focusout',e=>{if(S.later&&!(e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest('.edt'))){S.later=0;setTimeout(render,0)}});
 document.addEventListener('change',e=>{const el=e.target;
  if(el.id==='cfg-costeH'){COSTE_H=Math.max(0,+el.value||0);if(DB)DB.doc('ajustes/agencia').set({costeH:COSTE_H}).catch(()=>toast('No se ha podido guardar.'));toast('Coste por hora guardado');return}
