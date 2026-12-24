@@ -23,9 +23,7 @@ export async function GET(req: Request) {
     const tools = await listarHerramientas(acc, con);
     const esq = q.get("esq");
     if (esq) { const t = tools.find((x) => x.name === esq); return NextResponse.json({ t: t ? { d: t.description, s: t.inputSchema } : null }); }
-    const cand = tools.filter((t) => /insight|performance|report|metric/i.test(t.name));
-    const ins = cand.find((t) => /performance_trend/i.test(t.name)) || cand.find((t) => /get_insights$|_insights$|insights_get|get_performance/i.test(t.name)) || cand.find((t) => !/context|advertiser/i.test(t.name)) || cand[0];
-    if (!ins) return NextResponse.json({ ok: false, motivo: "sin_herramienta" });
+    if (!tools.some((t) => t.name === "ads_get_ad_entities")) return NextResponse.json({ ok: false, motivo: "sin_herramienta" });
     let nombres: string[] = [];
     const accTxt = await llamarHerramienta(acc, con, "ads_get_ad_accounts", {});
     const cuentas = [...new Set([...accTxt.matchAll(/(?:act_|(?:account_?id|"id")\W{0,4})(\d{6,})/gi)].map((m) => "act_" + m[1]))];
@@ -39,31 +37,25 @@ export async function GET(req: Request) {
       nombres = L.map((a) => String(a.ad_account_name) + " · " + String(a.business_name)).slice(0, 80);
     } catch { /* texto */ }
     if (!cuentas.length) return NextResponse.json({ ok: false, motivo: "sin_cuenta", detalle: accTxt.slice(0, 300) });
-    const props = Object.keys(((ins.inputSchema || {}) as { properties?: Obj }).properties || {});
-    const args: Obj = {};
-    const put = (re: RegExp, v: unknown) => { const k = props.find((p) => re.test(p)); if (k && !(k in args)) args[k] = v; };
-    const P = ((ins.inputSchema || {}) as { properties?: Record<string, { type?: string; enum?: unknown[] }> }).properties || {};
-    for (const k of props) {
-      const t = P[k] || {};
-      if (/ids$/i.test(k)) continue;
-      else if (/entity_type|object_type/i.test(k)) args[k] = (t.enum || []).find((v) => /account/i.test(String(v))) ?? "account";
-      else if (/^(ad_)?account(_id)?$|^object_id$|^id$|^entity_id$/i.test(k)) args[k] = cuentas[0].replace(/^act_/, "");
-    }
-    put(/date_preset/i, "last_30d");
-    put(/^level$/i, "account");
-    put(/^fields$/i, ["spend", "impressions", "clicks", "ctr", "cpc", "actions", "cost_per_action_type"]);
+    const args: Obj = { ad_account_id: cuentas[0].replace(/^act_/, ""), level: "account", date_preset: "last_30d", fields: ["spend", "impressions", "clicks", "ctr", "cpc", "actions"], reporting_purpose: "Resumen de 30 días en la Oficina de Mrs. Pink" };
     let txt = "";
-    try { txt = await llamarHerramienta(acc, con, ins.name, args); }
-    catch (e) { return NextResponse.json({ ok: false, motivo: "error", detalle: String((e as Error).message || e).slice(0, 300), herramienta: ins.name, esquema: JSON.stringify(P).slice(0, 1500) }); }
+    try { txt = await llamarHerramienta(acc, con, "ads_get_ad_entities", args); }
+    catch (e) { return NextResponse.json({ ok: false, motivo: "error", detalle: String((e as Error).message || e).slice(0, 300) }); }
     let d: Obj = {};
-    try { const j = JSON.parse(txt.slice(txt.indexOf("{"))) as Obj; const arr = (j.data || j.insights || j.results || [j]) as Obj[]; d = (Array.isArray(arr) ? arr[0] : arr) || {}; } catch { /* texto */ }
+    try {
+      const j = JSON.parse(txt.slice(txt.indexOf("{"))) as Obj;
+      const arr = (j.data || j.entities || j.results || j.rows || [j]) as Obj[];
+      d = (Array.isArray(arr) ? arr[0] : arr) || {};
+      if (d.insights && typeof d.insights === "object") d = { ...d, ...((((d.insights as Obj).data as Obj[]) || [])[0] || (d.insights as Obj)) };
+      if (d.metrics && typeof d.metrics === "object") d = { ...d, ...(d.metrics as Obj) };
+    } catch { /* texto */ }
     const acciones = (Array.isArray(d.actions) ? d.actions : []) as Obj[];
     const leads = acciones.filter((a) => /lead/i.test(String(a.action_type))).reduce((s, a) => Math.max(s, num(a.value)), 0);
     const gasto = num(d.spend);
     return NextResponse.json({
-      ok: true, cuenta: cuentas[0], periodo: "últimos 30 días", herramienta: ins.name,
+      ok: true, cuenta: cuentas[0], periodo: "últimos 30 días",
       gasto, impresiones: num(d.impressions), clics: num(d.clicks), ctr: num(d.ctr), cpc: num(d.cpc), leads, cpl: leads ? gasto / leads : 0,
-      texto: Object.keys(d).length ? "" : txt.slice(0, 600), opciones: cand.map((t) => t.name), salida: txt.slice(0, 2500),
+      salida: q.get("debug") ? txt.slice(0, 2500) : "",
     });
   } catch (e) {
     return NextResponse.json({ ok: false, motivo: "error", detalle: String((e as Error).message || e).slice(0, 300) });
