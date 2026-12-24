@@ -357,7 +357,7 @@ function inDay(t){const n=dayN(t),last=(()=>{let k=0,n2=0;while(k<5){n2++;if(dd(
 function tcard(t,showC){const c=CBY[t.c],n=dayN(t);
  return `<div class="tk2 ${t.s}" data-t="${t.i}" tabindex="0" role="button" draggable="true"><div class="top"><span class="st ${t.s}">${ST[t.s]}</span><span class="dchip ${late(t)?'late':''}">📅 ${late(t)?'Retrasada · '+t.d.getDate()+' '+MN[t.d.getMonth()]:dlabel(t.d)}</span></div>
  <b>${esc(t.t)}</b>${t.nueva?'<span class="tg">Nueva · propuesta por Claude</span>':''}
- <div class="ft"><span style="display:inline-flex;align-items:center;gap:6px">${agav(t.a)}${ag(t.a)[0]}${showC?' · '+esc(c.name):''}<span class="ftx"> · ${t.p}/3 pasos</span>${revOf(t)?` · <a class="tk-rev" href="#rev-${t.i}">Revisión cliente</a>`:''}</span><span class="bt">${t.s==='aprobar'?`<button class="mini" data-no="${t.i}">No aprobar</button><button class="mini pri" data-ok="${t.i}">Aprobar</button>`:''}${t.s==='toca'?`<button class="mini" data-t="${t.i}">Ver qué hacer</button>`:''}${t.s!=='hecha'?`<button class="chk" data-done="${t.i}" aria-label="Marcar como hecha" title="Marcar como hecha">✓</button>`:''}</span></div></div>`}
+ <div class="ft"><span style="display:inline-flex;align-items:center;gap:6px">${agav(t.a)}${ag(t.a)[0]}${showC?' · '+esc(c.name):''}<span class="ftx"> · ${t.p}/3 pasos</span>${revOf(t)?` · <a class="tk-rev" href="#rev-${t.i}">Revisión cliente</a>`:''}</span><span class="bt">${t.s==='aprobar'||t.nueva?`<button class="mini" data-tdesc="${t.i}" title="Descartar la tarea">Descartar</button><button class="mini pri" data-ok="${t.i}">Aprobar</button>`:''}${t.s==='toca'?`<button class="mini" data-t="${t.i}">Ver qué hacer</button>`:''}${t.s!=='hecha'?`<button class="chk" data-done="${t.i}" aria-label="Marcar como hecha" title="Marcar como hecha">✓</button>`:''}</span></div></div>`}
 function boardHTML(list,showC){const vis=list.filter(t=>(S.view!=='tareas'&&S.view!=='cliente'?inDay(t):true)&&(!S.nohe||t.s!=='hecha')&&(!S.q||t.t.toLowerCase().includes(S.q.toLowerCase())));
  const ab=t=>t.s!=='hecha',FD=[['Retrasadas',t=>late(t),'#A3271F'],['Hoy',t=>ab(t)&&dayN(t)===0,'#E492B4'],['Mañana',t=>ab(t)&&dayN(t)===1,'#C98A1E'],['Pasado mañana',t=>ab(t)&&dayN(t)===2,'#C9BFB0'],['+3 días',t=>ab(t)&&dayN(t)>=3,'#7A5A52'],['Finalizadas',t=>t.s==='hecha','#5E8C5A']];
  const cols=S.grp==='area'?AREAS.filter(a=>list.some(t=>t.a===a)).map(a=>[a,vis.filter(t=>t.a===a)]):S.grp==='fecha'?FD.map(([h,f,col])=>[h,vis.filter(f),col]):STORD.map(s=>[ST[s],vis.filter(t=>t.s===s)]);
@@ -683,7 +683,8 @@ function openT(i){const t=T[i],c=CBY[t.c],P=ag(t.a),sm=t.sum?(Array.isArray(t.su
  <section class="td-card"><small>Comentarios para ${esc(P[0])}</small>${comsHTML(t)}<textarea id="cmt" rows="3" placeholder="Escribe a ${esc(P[0])}: te contesta aquí mismo" aria-label="Comentario"></textarea><div class="td-cb"><button class="btn sm" data-send="${t.i}">Enviar</button>${t.s!=='hecha'?`<button class="btn sec sm" data-send="${t.i}" data-ind="1" title="Lo rehace con tu indicación">Pedir que lo rehaga</button>`:''}</div></section>
  <details class="td-card td-hist"><summary><small>Historial de cambios · ${t.reg.length}</small></summary><ol>${[...t.reg].reverse().map(r=>`<li><span>${esc(r[0])}</span><small>${esc(r[1])}</small></li>`).join('')}</ol></details>`;
  let foot='';
- if(t.s==='aprobar')foot=`<button class="btn" data-ok="${t.i}">Aprobar</button><button class="btn sec" data-no="${t.i}">No aprobar</button>`;
+ if(t.s==='aprobar')foot=`<button class="btn" data-ok="${t.i}">Aprobar</button><button class="btn sec" data-no="${t.i}">Que lo rehaga</button><button class="btn sec" data-tdesc="${t.i}">Descartar</button>`;
+ else if(t.nueva)foot=`<button class="btn" data-ok="${t.i}">Aprobar</button><button class="btn sec" data-tdesc="${t.i}">Descartar</button>`;
  else if(t.s==='pendiente')foot=`<button class="btn" data-run="${t.i}">Hacer ahora</button><button class="btn sec" data-done="${t.i}">✓ Finalizar</button>`;
  else if(t.s==='curso')foot=`<span class="td-live"><span class="pc-dots"><i></i><i></i><i></i></span>${esc(P[0])} está con ello</span><button class="btn sec" data-done="${t.i}">✓ Finalizar</button>`;
  else if(t.s==='toca')foot=`<button class="btn" data-done="${t.i}">✓ Hecho · finalizar</button>`;
@@ -828,6 +829,8 @@ function act(b){const d=b.dataset;
  if(d.agf!==undefined){S.agf=S.agf===d.agf?'':d.agf;render();return true}
  if(erpAct(d))return true;
  if(d.x){close();return true}
+ if(d.ok&&T[+d.ok]&&T[+d.ok].s!=='aprobar'){const t=T[+d.ok];t.nueva=false;t.reg.push(['Propuesta aprobada por Alba','ahora']);toast('Aprobada: queda en el tablero de '+ag(t.a)[0]);tPersist();render();return true}
+ if(d.tdesc){const t=T[+d.tdesc];if(!t)return true;if(S.tdArm!==t.i){S.tdArm=t.i;toast('Pulsa otra vez «Descartar» para borrar la tarea');setTimeout(()=>{S.tdArm=null},5000);return true}S.tdArm=null;tDiscard(t);close();render();return true}
  if(d.ok){const t=T[+d.ok];t.nueva=false;t.reg.push(['Aprobada por Alba','ahora']);const rv=t.razon&&t.razon.revisar;
  if(rv&&!t.seguido){t.seguido=1;t.s='pendiente';t.p=0;t.d=pd(rv.fecha);t.reg.push([ag(t.a)[0]+' la reprograma al '+fd(rv.fecha)+' para revisar: '+rv.que,'ahora']);agentSays(t.a,'Aprobado «'+t.t+'». Me la apunto para el '+fd(rv.fecha)+': '+rv.que);toast('Aprobada · '+ag(t.a)[0]+' vuelve a ella el '+fd(rv.fecha))}
  else{t.s='hecha';t.p=3;toast('Aprobada: '+t.t)}close();render();return true}
@@ -843,7 +846,7 @@ function act(b){const d=b.dataset;
  if(d.madres){openMadres(d.madres);return true}
  if(d.pn){openPanel(d.pn,S.cli);return true}
  return false}
-document.getElementById('dr').addEventListener('click',e=>{const b=e.target.closest('[data-x],[data-ok],[data-no],[data-done],[data-run],[data-send],[data-ck],[data-t],[data-cxsave],[data-cxprobar],[data-cxdel],[data-cxpre],[data-cfgsave],[data-cfgsub],[data-cfgnew],[data-cfgsync]');if(b)act(b)});
+document.getElementById('dr').addEventListener('click',e=>{const b=e.target.closest('[data-x],[data-ok],[data-no],[data-tdesc],[data-done],[data-run],[data-send],[data-ck],[data-t],[data-cxsave],[data-cxprobar],[data-cxdel],[data-cxpre],[data-cfgsave],[data-cfgsub],[data-cfgnew],[data-cfgsync]');if(b)act(b)});
 const V=$('view');
 V.addEventListener('click',e=>{const b=e.target.closest('button,a,.tk2');if(!b)return;const d=b.dataset;
  if(d.pc){e.preventDefault();openPC(d.pc);return}
@@ -1350,7 +1353,7 @@ function openPC(a){const x=ofPlan().find(p=>p.a===a);if(!x)return;const P=ag(a),
  if(x.s==='curso'&&here){const cur=Math.min(t.p,steps.length-1),txt=t.out||(sm?sm.slice(0,3).join(' '):t.t+' · '+c.name+'. Ahora mismo: '+short(steps[cur]).toLowerCase()+'. Primero reviso la memoria y los objetivos del cliente, y luego preparo el borrador para que lo revises.'),lines=txt.match(/.{1,70}(\s|$)/g)||[txt];
   scr=`<div class="pc-win"><div class="pc-wh"><i></i><i></i><i></i><b>${esc(t.t)}</b><span>${esc(c.name)}</span></div><div class="pc-body"><aside><small>SU PROCESO</small>${steps.map((s2,j)=>`<div class="pc-st ${j<cur?'ok':j===cur?'now':''}"><i>${j<cur?'✓':j===cur?'':''}</i>${esc(short(s2))}</div>`).join('')}<div class="pc-web"><span class="pc-dots"><i></i><i></i><i></i></span>Buscando en la web</div></aside><div class="pc-doc"><small>BORRADOR · se guarda solo</small>${lines.slice(0,9).map((l,j)=>`<p class="tw" style="--d:${(j*1.1).toFixed(1)}s">${esc(l)}</p>`).join('')}<span class="pc-caret" style="animation-delay:0s"></span><div class="pc-skel">${[92,78,85,60,88,70].map((w,j)=>`<i style="width:${w}%;animation-delay:${(j*.15).toFixed(2)}s"></i>`).join('')}</div></div></div></div>`}
  else if(x.s==='aprobar'||x.s==='toca'){scr=`<div class="pc-win"><div class="pc-wh"><i></i><i></i><i></i><b>${esc(t.t)}</b><span>${esc(c.name)}</span></div><div class="pc-body one"><div class="pc-doc"><div class="pc-ready">${x.s==='toca'?'Te toca a ti':'Listo para que lo revises'}</div>${sm?`<p><b>Hecho:</b> ${esc(sm[1])}</p><p><b>Queda:</b> ${esc(sm[2])}</p>`:''}${t.out?`<pre>${esc(t.out.slice(0,900))}</pre>`:''}${!sm&&!t.out?'<p>Ha terminado su parte. Ábrela para ver el detalle.</p>':''}
-  <div class="pc-acts">${x.s==='aprobar'?`<button class="btn" data-ok="${t.i}">Aprobar</button><button class="btn sec" data-no="${t.i}">No aprobar</button>`:''}<button class="btn sec" data-t="${t.i}">Abrir la tarea</button></div></div></div></div>`}
+  <div class="pc-acts">${x.s==='aprobar'?`<button class="btn" data-ok="${t.i}">Aprobar</button><button class="btn sec" data-tdesc="${t.i}">Descartar</button>`:''}<button class="btn sec" data-t="${t.i}">Abrir la tarea</button></div></div></div></div>`}
  else{const cola=ts.filter(t=>t.s==='pendiente');scr=`<div class="pc-lock" style="--c:${P[1]}"><div class="pc-clock">${hh}</div><div class="pc-who">${agav(a,'lg')}<b>${esc(P[0])}</b><span>${esc(x.que)}</span></div><div class="pc-note">Vuelvo enseguida ✿</div>
   <div class="pc-cola"><small>${cola.length?'EN COLA · '+cola.length:'SIN TAREAS EN COLA'}</small>${cola.slice(0,4).map(t=>`<button class="pc-q" data-t="${t.i}"><b>${esc(t.t)}</b><span>${esc(CBY[t.c].name)}</span></button>`).join('')}${cola[0]?`<button class="btn" data-run="${cola[0].i}">Que empiece ya con la primera</button>`:''}</div></div>`}
  $('dr').innerHTML=`<div class="scrim" data-x="1"></div><div class="pc" role="dialog" aria-modal="true" aria-label="Ordenador de ${esc(P[0])}"><button class="x pc-x" data-x="1" aria-label="Cerrar">×</button>
@@ -2139,6 +2142,12 @@ function prAct(d){
 const TSKIP=new Set(['i','elBusy','typing']);
 function tSer(t){const o={};for(const [k,v] of Object.entries(t)){if(TSKIP.has(k)||v===undefined||typeof v==='function')continue;o[k]=k==='d'&&v instanceof Date?iso(v):v}delete o.origen;if(t.origen!=null&&T[t.origen])o.origenK=tKey(T[t.origen]);return o}
 const tCache={};let tTimer=0,tLoaded=0,chCache='';
+/* Descartar una tarea: se borra del tablero y de la base de datos, y se recolocan los índices */
+function tDiscard(t){const k=tKey(t),i=T.indexOf(t);if(i<0)return;T.splice(i,1);
+ const map=new Map();T.forEach((x,j)=>{map.set(x.i,j)});T.forEach((x,j)=>{if(x.origen!=null)x.origen=map.has(x.origen)?map.get(x.origen):null});T.forEach((x,j)=>{x.i=j});
+ for(let n=NOTIF.length-1;n>=0;n--){const x=NOTIF[n];if(x.ti!=null){if(map.has(x.ti))x.ti=map.get(x.ti);else NOTIF.splice(n,1)}}
+ CHAT.forEach(x=>{if(x.ti!=null)x.ti=map.has(x.ti)?map.get(x.ti):null});
+ delete tCache[k];if(DB)DB.doc('tareas/'+k).delete().catch(()=>toast('No se ha podido borrar del servidor.'));toast('Tarea descartada');tPersist()}
 function tPersist(){if(!DB||!tLoaded)return;clearTimeout(tTimer);tTimer=setTimeout(()=>{T.forEach(t=>{const k=tKey(t);let j;try{j=JSON.stringify(tSer(t))}catch(e){return}if(tCache[k]===j)return;if(j.length>800000)return;tCache[k]=j;DB.doc('tareas/'+k).set(JSON.parse(j)).catch(()=>{})});
  const ch=CHAT.slice(-150).map(m=>m.ti!=null&&T[m.ti]?{...m,tk:tKey(T[m.ti])}:m);let cj='';try{cj=JSON.stringify(ch)}catch(e){}if(cj&&cj!==chCache){chCache=cj;DB.doc('ajustes/chat').set({m:JSON.parse(cj)}).catch(()=>{})}},1500)}
 function tLoad(docs){const ex=new Set(S.real?[]:[]);docs.forEach(([k,v])=>{if(!v||!v.t||!v.c||!C.some(c=>c.id===v.c))return;const o={...v};delete o.origenK;if(o.d)o.d=pd(String(o.d).slice(0,10));let t=T.find(x=>tKey(x)===k);if(t)Object.assign(t,o);else{t={...o,i:T.length,reg:o.reg||[]};T.push(t)}tCache[k]=JSON.stringify(v)});
