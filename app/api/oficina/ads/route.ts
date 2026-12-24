@@ -27,12 +27,19 @@ export async function GET(req: Request) {
     const props = Object.keys(((ins.inputSchema || {}) as { properties?: Obj }).properties || {});
     const args: Obj = {};
     const put = (re: RegExp, v: unknown) => { const k = props.find((p) => re.test(p)); if (k && !(k in args)) args[k] = v; };
-    put(/^(ad_)?account(_id)?$|account/i, cuentas[0]);
-    put(/^object_id$|^id$|entity/i, cuentas[0]);
+    const P = ((ins.inputSchema || {}) as { properties?: Record<string, { type?: string; enum?: unknown[] }> }).properties || {};
+    for (const k of props) {
+      const t = P[k] || {};
+      if (/ids$/i.test(k)) args[k] = [cuentas[0]];
+      else if (/entity_type|object_type/i.test(k)) args[k] = (t.enum || []).find((v) => /account/i.test(String(v))) ?? "account";
+      else if (/^(ad_)?account(_id)?$|^object_id$|^id$|^entity_id$/i.test(k)) args[k] = cuentas[0];
+    }
     put(/date_preset/i, "last_30d");
     put(/^level$/i, "account");
     put(/^fields$/i, ["spend", "impressions", "clicks", "ctr", "cpc", "actions", "cost_per_action_type"]);
-    const txt = await llamarHerramienta(acc, con, ins.name, args);
+    let txt = "";
+    try { txt = await llamarHerramienta(acc, con, ins.name, args); }
+    catch (e) { return NextResponse.json({ ok: false, motivo: "error", detalle: String((e as Error).message || e).slice(0, 300), herramienta: ins.name, esquema: JSON.stringify(P).slice(0, 1500) }); }
     let d: Obj = {};
     try { const j = JSON.parse(txt.slice(txt.indexOf("{"))) as Obj; const arr = (j.data || j.insights || j.results || [j]) as Obj[]; d = (Array.isArray(arr) ? arr[0] : arr) || {}; } catch { /* texto */ }
     const acciones = (Array.isArray(d.actions) ? d.actions : []) as Obj[];
@@ -44,6 +51,6 @@ export async function GET(req: Request) {
       texto: Object.keys(d).length ? "" : txt.slice(0, 600),
     });
   } catch (e) {
-    return NextResponse.json({ ok: false, motivo: "error", detalle: String((e as Error).message || e).slice(0, 200) });
+    return NextResponse.json({ ok: false, motivo: "error", detalle: String((e as Error).message || e).slice(0, 300) });
   }
 }
