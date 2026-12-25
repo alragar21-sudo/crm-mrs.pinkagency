@@ -195,7 +195,7 @@ function renderSide(){
       ${menu}
     </div>
     <button type="button" class="side-search" data-palette>${I.search}<span>Buscar</span><kbd>⌘K</kbd></button>
-    <nav class="nav">${nav}</nav>
+    <nav class="nav">${nav}<div class="nav-label">Mrs. Pink</div><a class="nav-link" href="https://portal.mrspinkagency.com/oficina">${I.bot}Ir a la Oficina</a><a class="nav-link" href="/cuenta/seguridad">${I.key}Seguridad</a></nav>
     <div class="side-foot"><div class="mano">Mrs. Pink</div>Cabeza fría. Marcas que arden.</div>`;
 }
 

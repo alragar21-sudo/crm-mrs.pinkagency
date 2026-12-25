@@ -1188,3 +1188,8 @@ tbody tr:hover td{background:color-mix(in srgb,var(--surface-2) 60%,transparent)
 
 /* Cifras de las tarjetas de datos más contenidas */
 .kpi > b{font-size:clamp(22px,1.9vw,28px);letter-spacing:-.03em}
+/* Enlaces del menú (Ir a la Oficina, Seguridad): mismo aspecto que los botones del menú */
+.nav a.nav-link{display:flex;align-items:center;gap:10px;padding:9px 14px;border-radius:999px;color:var(--side-fg);font-weight:500;font-size:14.5px;text-decoration:none}
+.nav a.nav-link:hover{background:var(--side-hover)}
+.nav .nav-label:not(:first-child){margin-top:14px}
+@media (max-width:900px){.nav a.nav-link{white-space:nowrap;flex:none}}
