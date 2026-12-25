@@ -19,7 +19,8 @@ const clientIp = (req: Request) =>
       sin token, y el lead entra siempre en la subcuenta de la agencia (LEAD_SUB, por defecto s-mrspink-agency; «s-mrspink» se lee como la de la agencia).
       Nunca pongas WEBHOOK_SECRET en el código de una web: lo vería cualquiera.
    Campos: nombre, email, tel, empresa, web, landing, respuestas {pregunta: respuesta}, cita (fecha y hora),
-   etiquetas, notas. "website" es un campo trampa para bots: si viene relleno, se ignora el envío. */
+   etiquetas, notas, y los utm de la visita (utm_campaign → campaña, utm_term → conjunto, utm_content → anuncio)
+   para saber de qué anuncio viene. "website" es un campo trampa para bots: si viene relleno, se ignora el envío. */
 
 const ORIGINS = () => (process.env.LEAD_ORIGINS || "https://mrspinkagency.com,https://www.mrspinkagency.com").split(",").map((s) => s.trim()).filter(Boolean);
 const cors = (origin: string | null): Record<string, string> =>
@@ -97,6 +98,9 @@ export async function POST(req: Request) {
     id, sub, nombre,
     email: str(payload.email, 160) || old.email || "", tel: str(payload.tel || payload.telefono || payload.phone, 40) || old.tel || "",
     empresa: str(payload.empresa || payload.company, 160) || old.empresa || "", web: str(payload.web, 200) || old.web || "",
+    campana: str(payload.utm_campaign || payload.campana, 200) || old.campana || "",
+    conjunto: str(payload.utm_term || payload.conjunto, 200) || old.conjunto || "",
+    anuncio: str(payload.utm_content || payload.anuncio, 200) || old.anuncio || "",
     landing: landing || old.landing || "", respuestas: { ...(old.respuestas || {}), ...respuestas }, cita: cita || old.cita || "",
     etiquetas: Array.from(new Set([...(Array.isArray(old.etiquetas) ? old.etiquetas : []), ...(Array.isArray(payload.etiquetas) ? (payload.etiquetas as unknown[]).map((e) => str(e, 40)).slice(0, 10) : landing ? [landing] : [])])),
     fuente: old.fuente || str(payload.fuente || (landing ? "Formulario web · " + landing : "Formulario web"), 80),

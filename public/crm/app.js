@@ -321,7 +321,7 @@ function viewContactos(){
     <td><div class="who"><span class="circ">${esc(ini(c.nombre))}</span><div style="min-width:0"><b>${esc(c.nombre)}</b><small>${esc(c.empresa||"")}</small></div></div></td>
     <td>${esc(c.email||"—")}<br><small style="color:var(--muted)">${esc(c.tel||"")}</small></td>
     <td><div class="tags">${(c.etiquetas||[]).map(t=>`<span class="pill rosa">${esc(t)}</span>`).join("")}</div></td>
-    <td>${esc(c.fuente||"—")}</td>
+    <td>${esc(c.fuente||"—")}${c.anuncio?`<br><small style="color:var(--muted)">${esc(c.anuncio)}</small>`:""}</td>
     <td class="r" style="color:var(--muted);white-space:nowrap">${rel(c.creado)}</td></tr>`).join("");
   const body = all.length ? `
     <div class="toolbar">
@@ -891,7 +891,7 @@ Object.assign(EN_DICT,{"Lo que dicen Meta y Google, cruzado con las ventas reale
 "Plan de escalado: +20 % al mes hasta tu escenario":"Scaling plan: +20 % a month up to your scenario","Mes":"Month","CPA":"CPA","Beneficio":"Profit","Acumulado":"Cumulative","Subir más de un 20–30 % de golpe reinicia el aprendizaje de Meta y Google. Es una estimación: el CPA real manda, revísalo cada semana en esta misma pantalla.":"Raising more than 20–30 % at once resets Meta's and Google's learning. This is an estimate: real CPA rules, check it every week on this screen.",
 "Ya lo cubre tu inversión actual.":"Your current spend already covers it.","Ahora":"Now","Máximo beneficio":"Max profit","Tu escenario":"Your scenario","Leads por origen":"Leads by source","contactos nuevos del periodo":"new contacts in the period","Cierres":"Closed","Embudo del CRM":"CRM funnel","Leads y":"Leads and","seguimiento.":"follow-up.","tus anuncios.":"your ads.","Aún no hay datos de":"No data yet from",
 "Conecta Meta Ads o Google Ads (o sube su informe en CSV) y aquí verás inversión, conversiones, ventas reales, CPA y la previsión para escalar.":"Connect Meta Ads or Google Ads (or upload their CSV report) and you'll see spend, conversions, real sales, CPA and the scaling forecast here.",
-"Sin vincular":"Not linked","Reconectar":"Reconnect","Campaña de origen":"Source campaign","Sin campaña":"No campaign","Para atribuir sus ventas a un anuncio en Informes. Tu integración la rellena sola con el utm_campaign.":"Used to attribute their sales to an ad in Reports. Your integration fills it in from utm_campaign.",
+"Sin vincular":"Not linked","Reconectar":"Reconnect","Campaña de origen":"Source campaign","De dónde viene":"Where they came from","Conjunto de anuncios":"Ad set","Formulario":"Form","Respuestas del formulario":"Form answers","Sin campaña":"No campaign","Para atribuir sus ventas a un anuncio en Informes. Tu integración la rellena sola con el utm_campaign.":"Used to attribute their sales to an ad in Reports. Your integration fills it in from utm_campaign.",
 "Objetivo":"Goal","Estado":"Status","Periodo":"Period","Impresiones · CPM":"Impressions · CPM","Clics · CTR · CPC":"Clicks · CTR · CPC","Conversiones · coste":"Conversions · cost","Oportunidades en el CRM":"Opportunities in the CRM","Ventas reales · CPA real":"Real sales · real CPA","Ingresos · ROAS real":"Revenue · real ROAS","Semana a semana":"Week by week","Semana":"Week","Ventas de esta campaña":"Sales from this campaign",
 "Ninguna en este periodo. Asigna la campaña en la ficha del contacto para atribuir sus ventas.":"None in this period. Set the campaign on the contact's record to attribute their sales.","Sin conversiones.":"No conversions.","Sin conversiones en este periodo.":"No conversions in this period.","Todavía no hay ventas atribuidas a anuncios en este periodo.":"No sales attributed to ads in this period yet.","Cuando un contacto que vino de un anuncio pase a ganado, aparecerá aquí.":"When a contact who came from an ad is won, they'll show up here.",
 "Hace falta al menos unas semanas de inversión con conversiones para prever. Conecta las cuentas o importa el CSV.":"A forecast needs at least a few weeks of spend with conversions. Connect the accounts or import the CSV.","Sin campañas con datos en este periodo.":"No campaigns with data in this period.","Clientes potenciales":"Leads","Búsqueda":"Search","activa":"active","pausada":"paused","Conv.":"Conv.","sin ventas":"no sales",
@@ -2657,9 +2657,18 @@ function fichaExtra(c){
   const citas=S.data.citas.filter(x=>x.contactoId===c.id&&new Date(x.inicio)>=startOfDay(new Date())&&x.estado!=="cancelada").sort((a,b)=>String(a.inicio).localeCompare(b.inicio));
   const facs=S.data.facturas.filter(f=>f.contactoId===c.id), act=actividad(c).slice(0,10);
   const tot=facs.filter(f=>f.estado==="pagada").reduce((a,f)=>a+facTotal(f),0);
-  return (citas.length?`<p class="section-t">Próximas citas</p><div class="mini">${citas.slice(0,3).map(x=>`<div><span>${esc(x.titulo||x.calendario)}</span><b class="num">${esc(dCorta(x.inicio))} ${hhmm(x.inicio)}</b></div>`).join("")}</div>`:"")
+  return origenLead(c)+(citas.length?`<p class="section-t">Próximas citas</p><div class="mini">${citas.slice(0,3).map(x=>`<div><span>${esc(x.titulo||x.calendario)}</span><b class="num">${esc(dCorta(x.inicio))} ${hhmm(x.inicio)}</b></div>`).join("")}</div>`:"")
     +(facs.length?`<p class="section-t">Facturas · ${eur2.format(tot)} cobrados</p><div class="mini">${facs.slice(-3).reverse().map(f=>`<div><span class="num">${esc(f.numero)} ${facPill(f)}</span><b class="num">${eur2.format(facTotal(f))}</b></div>`).join("")}</div>`:"")
     +(act.length?`<p class="section-t">Actividad</p><div class="tl">${act.map(a=>`<div class="tl-i"><span class="ic">${navIco(a.ic)}</span><div><p>${esc(a.txt)}</p><small>${esc(rel(a.t))}</small></div></div>`).join("")}</div>`:"");
+}
+/* De dónde vino el lead: campaña, conjunto, anuncio y formulario de Meta, y lo que respondió en el formulario. */
+function origenLead(c){
+  const filas=[["Campaña",c.campana],["Conjunto de anuncios",c.conjunto],["Anuncio",c.anuncio],["Formulario",c.formulario],["Plataforma",c.plataforma]].filter(([,v])=>v);
+  const resp=Object.entries(c.respuestas||{}).filter(([,v])=>v);
+  if(!filas.length&&!resp.length) return "";
+  const fila=([k,v])=>`<div><span style="color:var(--muted)">${esc(k)}</span><b style="text-align:right">${esc(v)}</b></div>`;
+  return (filas.length?`<p class="section-t">De dónde viene</p><div class="mini">${filas.map(fila).join("")}</div>`:"")
+    +(resp.length?`<p class="section-t">Respuestas del formulario</p><div class="mini">${resp.map(fila).join("")}</div>`:"");
 }
 function leadScore(c){
   const ops=S.data.oportunidades.filter(o=>o.contactoId===c.id), conv=S.data.conversaciones.find(v=>v.contactoId===c.id);
