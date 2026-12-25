@@ -17,7 +17,7 @@ const GRAPH = "https://graph.facebook.com/v25.0";
 const DIAS = 7;
 
 type Campo = { name: string; values?: string[] };
-export type LeadMeta = { id: string; created_time?: string; field_data?: Campo[]; campaign_name?: string; ad_name?: string; platform?: string };
+export type LeadMeta = { id: string; created_time?: string; field_data?: Campo[]; campaign_name?: string; adset_name?: string; ad_name?: string; platform?: string };
 type Pregunta = { key?: string; label?: string; type?: string; options?: Array<{ key?: string; value?: string }> };
 type Formulario = { id: string; name?: string; questions?: Pregunta[] };
 
@@ -44,6 +44,7 @@ async function todas<T>(ruta: string, token: string, q: Record<string, string>):
 }
 
 const corta = (v: unknown, n: number) => String(v ?? "").trim().slice(0, n);
+const PLATAFORMA: Record<string, string> = { fb: "Facebook", ig: "Instagram", msg: "Messenger", wa: "WhatsApp", an: "Audience Network" };
 const ESTANDAR = new Set(["email", "full_name", "first_name", "last_name", "phone_number", "company_name", "website"]);
 // En formularios en español la clave viene traducida («nombre_y_apellidos»): manda el tipo de la pregunta.
 const TIPO: Record<string, string> = { PHONE: "phone_number", WORK_EMAIL: "email", WORK_PHONE_NUMBER: "phone_number" };
@@ -86,7 +87,9 @@ async function guardarLead(acc: string, l: LeadMeta, f: Formulario, prueba = fal
     respuestas: { ...(old.respuestas || {}), ...d.respuestas },
     etiquetas: Array.from(new Set([...(Array.isArray(old.etiquetas) ? old.etiquetas : []), "formulario meta", ...(prueba ? ["lead de prueba"] : [])])),
     fuente: old.fuente || "Meta Ads", campana: old.campana || corta(l.campaign_name, 200),
-    formulario: corta(f.name, 200), anuncio: corta(l.ad_name, 200),
+    // De qué anuncio viene el último formulario que envió: Meta lo manda con cada lead.
+    formulario: corta(f.name, 200), anuncio: corta(l.ad_name, 200), conjunto: corta(l.adset_name, 200),
+    plataforma: PLATAFORMA[String(l.platform || "").toLowerCase()] || corta(l.platform, 40),
     cita: old.cita || "", notas: old.notas || "", creado, actualizado: ahora,
   });
   const ops = (await sql`SELECT id FROM crm_records WHERE account_id = ${acc} AND collection = 'oportunidades' AND data->>'contactoId' = ${id} LIMIT 1`) as Array<{ id: string }>;
@@ -111,7 +114,7 @@ export async function importarLeadsMeta(): Promise<{ formularios: number; leidos
     // Un formulario que falla no impide leer los demás: se cuenta el error y se sigue.
     try {
       // La fecha se comprueba aquí y no en Meta, para no depender de su filtro.
-      const q = { fields: "id,created_time,field_data,campaign_name,ad_name,platform", limit: "100" };
+      const q = { fields: "id,created_time,field_data,campaign_name,adset_name,ad_name,platform", limit: "100" };
       const reales = await todas<LeadMeta>(`${f.id}/leads`, tp, q);
       // Los de la herramienta de pruebas de Meta van en una lista aparte. Si no se puede leer, no afecta a los reales.
       const pruebas = await todas<LeadMeta>(`${f.id}/test_leads`, tp, q)
