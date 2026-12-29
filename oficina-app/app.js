@@ -945,6 +945,7 @@ async function AGRUN(t){
  const hist=(t.reg||[]).map(r=>r[0]).filter(Boolean).slice(-8).join('\n');
  const prompt=`Eres ${P.n}, la agente de ${af(area)} de Mrs. Pink Agency, una agencia de marketing.
 Trabajas para el cliente ${c.name}. Escribes en español de España, claro y concreto, con el tono de la marca del cliente.
+${cliWeb(c)}
 
 ${P.p}
 
@@ -2087,8 +2088,11 @@ const DSCHEMA=`{"tipo":"Presupuesto o Propuesta","ref":"","cliente":"nombre come
 {"tipo":"paquetes","tab":"Opciones","eyebrow":"Elige tu opción","titulo":["",""],"intro":"","paquetes":[{"n":"Básico","precio":"1.200 €","u":"/mes o pago único","d":"para quién es","items":["qué incluye"],"recomendado":false}],"nota":""},
 {"tipo":"texto","tab":"","eyebrow":"","titulo":["",""],"parrafos":[""],"puntos":[{"k":"","v":""}]},
 {"tipo":"resumen","tab":"Resumen y condiciones","eyebrow":"De un vistazo","titulo":["Lo que pagáis, y","cuándo"],"tarjetas":[{"l":"","v":"","u":"","d":""}],"condiciones":[{"k":"","v":""}],"cierre":{"titulo":["",""],"texto":""}}],"dudas":"lo que Alba debe revisar o confirmar"}`;
-function cliCtx(c){const ld=c.lead&&ldBy(c.lead),au=ld&&ld.au;
+function cliWeb(c){const ld=c.lead&&ldBy(c.lead)||PROS.find(p=>p.cli===c.id);const urls=[c.web,ld&&ld.web,...(JSON.stringify([c.mem,c.ficha,ld&&ld.resp]).match(/https?:\/\/[^\s"'\\)]+/g)||[])].filter(Boolean).filter((u,i,A)=>A.indexOf(u)===i).slice(0,6);return urls.length?'Web y enlaces del cliente (puedes abrirlos con tu herramienta de leer páginas y buscar en internet): '+urls.join(' · '):'Si necesitas ver su web o sus redes, búscalas en internet por su nombre.'}
+function cliCtx(c){const ld=c.lead&&ldBy(c.lead)||PROS.find(p=>p.cli===c.id),au=ld&&ld.au;
+ const urls=[c.web,ld&&ld.web,...JSON.stringify([c.mem,c.ficha,ld&&ld.resp]).match(/https?:\/\/[^\s"'\\)]+/g)||[]].filter(Boolean).filter((u,i,A)=>A.indexOf(u)===i).slice(0,6);
  return `Cliente: ${c.name} (${c.sector||''})
+Web y enlaces del cliente (puedes abrirlos con tu herramienta de leer páginas y buscar en internet): ${urls.join(' · ')||'no los tenemos: búscalo por su nombre si hace falta'}
 Ficha: ${c.ficha.map(f=>f[0]+': '+f[1]).join(' | ')}
 Servicios que le interesan: ${c.serv.join(', ')||'sin definir'}
 Memoria: ${c.brain.flatMap(g=>g[1].map(x=>x[0])).slice(0,40).join(' | ')}
