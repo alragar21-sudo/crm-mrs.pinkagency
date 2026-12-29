@@ -2300,7 +2300,12 @@ document.addEventListener('focusout',e=>{const r=e.relatedTarget;if(S.later&&!(r
 const DRAFT={};
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.id&&(t.tagName==='TEXTAREA'||t.tagName==='INPUT'&&/^(text|search|email|url|tel|number|)$/.test(t.type))&&t.id!=='chatin')DRAFT[t.id]=t.value});
 function draftsBack(){for(const id in DRAFT){const el=document.getElementById(id);if(!el||el.disabled){delete DRAFT[id];continue}if(!el.value&&DRAFT[id])el.value=DRAFT[id];else if(el.value===DRAFT[id])continue}}
-{const r0=render;render=function(){r0.apply(this,arguments);try{draftsBack()}catch(e){}}}
+{const r0=render;render=function(){
+ // Si estás escribiendo en un cuadro, se mantiene el texto, el foco y el cursor aunque la pantalla se vuelva a pintar
+ const a=document.activeElement,typing=a&&a.id&&a.id!=='chatin'&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT'&&/^(text|search|email|url|tel|number|)$/.test(a.type));
+ let st=null;if(typing){DRAFT[a.id]=a.value;try{st={id:a.id,s:a.selectionStart,e:a.selectionEnd,top:a.scrollTop}}catch(x){st={id:a.id}}}
+ r0.apply(this,arguments);try{draftsBack()}catch(e){}
+ if(st){const el=document.getElementById(st.id);if(el&&!el.disabled){if(el.value!==DRAFT[st.id])el.value=DRAFT[st.id];el.focus({preventScroll:true});try{if(st.s!=null)el.setSelectionRange(st.s,st.e);el.scrollTop=st.top||0}catch(x){}}}}}
 document.addEventListener('change',e=>{const el=e.target;
  if(el.id==='cfg-costeH'){COSTE_H=Math.max(0,+el.value||0);if(DB)DB.doc('ajustes/agencia').set({costeH:COSTE_H}).catch(()=>toast('No se ha podido guardar.'));toast('Coste por hora guardado');return}
  if(el.dataset&&el.dataset.fmes){S.fmes=el.value;render();return}
