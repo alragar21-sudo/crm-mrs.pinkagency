@@ -2264,8 +2264,13 @@ let DB=null;
 function saveRow(col,row){const o={...row};delete o.id;if(col==='gastos'||col==='facturas')o.imp=+o.imp||0;
  if(DB){DB.doc(col+'/'+row.id).set(o).catch(()=>toast('No se ha podido guardar. Revisa la conexión.'))}}
 function delRow(col,id){if(DB){DB.doc(col+'/'+id).delete().catch(()=>toast('No se ha podido borrar.'))}}
-function soft(){if(LDRAG!=null||DRAG!=null){S.later=1;return}const a=document.activeElement;if(a&&a.closest&&a.closest('.edt')){S.later=1;return}render()}
-document.addEventListener('focusout',e=>{if(S.later&&!(e.relatedTarget&&e.relatedTarget.closest&&e.relatedTarget.closest('.edt'))){S.later=0;setTimeout(render,0)}});
+function soft(){if(LDRAG!=null||DRAG!=null){S.later=1;return}const a=document.activeElement;if(a&&a.closest&&(a.closest('.edt')||(/^(TEXTAREA|SELECT)$/.test(a.tagName)||a.tagName==='INPUT'&&!/^(button|submit|checkbox|radio|file|range|color)$/.test(a.type)||a.isContentEditable)&&a.closest('#view,#dr,.drawer,.ld-wrap,.panel'))){S.later=1;return}render()}
+document.addEventListener('focusout',e=>{const r=e.relatedTarget;if(S.later&&!(r&&r.closest&&(r.closest('.edt')||/^(TEXTAREA|INPUT|SELECT)$/.test(r.tagName)))){S.later=0;setTimeout(render,0)}});
+/* Lo que escribes en un cuadro no se pierde aunque la pantalla se vuelva a pintar */
+const DRAFT={};
+document.addEventListener('input',e=>{const t=e.target;if(t&&t.id&&(t.tagName==='TEXTAREA'||t.tagName==='INPUT'&&/^(text|search|email|url|tel|number|)$/.test(t.type))&&t.id!=='chatin')DRAFT[t.id]=t.value});
+function draftsBack(){for(const id in DRAFT){const el=document.getElementById(id);if(!el||el.disabled){delete DRAFT[id];continue}if(!el.value&&DRAFT[id])el.value=DRAFT[id];else if(el.value===DRAFT[id])continue}}
+{const r0=render;render=function(){r0.apply(this,arguments);try{draftsBack()}catch(e){}}}
 document.addEventListener('change',e=>{const el=e.target;
  if(el.id==='cfg-costeH'){COSTE_H=Math.max(0,+el.value||0);if(DB)DB.doc('ajustes/agencia').set({costeH:COSTE_H}).catch(()=>toast('No se ha podido guardar.'));toast('Coste por hora guardado');return}
  if(el.dataset&&el.dataset.fmes){S.fmes=el.value;render();return}
