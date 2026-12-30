@@ -7,6 +7,14 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 120;
 
 /* Trae de Meta (por el MCP conectado, solo lectura) las campañas y sus semanas, y las escribe en el CRM (anuncios). */
+export async function GET(req: Request) {
+  const s = process.env.CRON_SECRET;
+  const cron = !!s && req.headers.get("authorization") === "Bearer " + s;
+  if (!cron && !(await getTeamUser())) return NextResponse.json({ error: "No autenticado." }, { status: 401 });
+  try { const r = await sincronizarAnuncios(); console.log("ads-sync", JSON.stringify(r)); return NextResponse.json(r); }
+  catch (e) { console.error("ads-sync", (e as Error).message); return NextResponse.json({ ok: false, motivo: "error", detalle: (e as Error).message.slice(0, 300) }, { status: 500 }); }
+}
+
 export async function POST(req: Request) {
   const user = await getTeamUser();
   if (!user) return NextResponse.json({ error: "No autenticado." }, { status: 401 });
@@ -22,6 +30,6 @@ export async function POST(req: Request) {
     }).catch((e) => "ERROR " + String((e as Error).message || e));
     return NextResponse.json({ ok: true, salida: txt.slice(0, 4000) });
   }
-  const r = await sincronizarAnuncios(user.account_id, cli, b.cuenta);
-  return NextResponse.json(r);
+  try { return NextResponse.json(await sincronizarAnuncios(user.account_id)); }
+  catch (e) { return NextResponse.json({ ok: false, motivo: "error", detalle: (e as Error).message.slice(0, 300) }); }
 }

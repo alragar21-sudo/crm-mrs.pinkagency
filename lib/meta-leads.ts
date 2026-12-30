@@ -21,7 +21,7 @@ export type LeadMeta = { id: string; created_time?: string; field_data?: Campo[]
 type Pregunta = { key?: string; label?: string; type?: string; options?: Array<{ key?: string; value?: string }> };
 type Formulario = { id: string; name?: string; questions?: Pregunta[] };
 
-async function graph<T>(ruta: string, token: string, q: Record<string, string> = {}): Promise<T> {
+export async function graph<T>(ruta: string, token: string, q: Record<string, string> = {}): Promise<T> {
   const u = new URL(ruta.startsWith("https://") ? ruta : GRAPH + "/" + ruta);
   if (u.origin !== "https://graph.facebook.com") throw new Error("Dirección de Meta no válida.");
   for (const [k, v] of Object.entries(q)) u.searchParams.set(k, v);
@@ -32,7 +32,7 @@ async function graph<T>(ruta: string, token: string, q: Record<string, string> =
   return j as T;
 }
 
-async function todas<T>(ruta: string, token: string, q: Record<string, string>): Promise<T[]> {
+export async function todas<T>(ruta: string, token: string, q: Record<string, string>): Promise<T[]> {
   const out: T[] = [];
   let sig: string | undefined = ruta;
   for (let k = 0; sig && k < 20; k++) {
