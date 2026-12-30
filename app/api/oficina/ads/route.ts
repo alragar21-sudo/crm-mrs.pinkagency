@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { getTeamUser } from "@/lib/auth";
 import { conexionesDe, listarHerramientas, llamarHerramienta } from "@/lib/mcp-remoto";
+import { sql } from "@/lib/db";
+import { SUB_AGENCIA } from "@/lib/leads-crm";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -17,6 +19,18 @@ export async function GET(req: Request) {
   const pedida = (q.get("cuenta") || "").replace(/\D/g, "");
   if (!/^[\w-]{1,40}$/.test(cli)) return NextResponse.json({ error: "Cliente no válido." }, { status: 400 });
   const acc = user.account_id;
+  // La agencia: si ya están sus campañas en el CRM (sincronizadas con el token de Meta), el resumen sale de ahí.
+  if (cli === "agencia" && !pedida) {
+    const R = (await sql`SELECT data FROM crm_records WHERE account_id = ${acc} AND collection = 'anuncios' AND data->>'sub' = ${SUB_AGENCIA}`) as Array<{ data: { semanas?: Array<Record<string, unknown>> } }>;
+    if (R.length) {
+      const desde = new Date(Date.now() - 35 * 864e5).toISOString().slice(0, 10);
+      const W = R.flatMap((r) => r.data.semanas || []).filter((w) => String(w.inicio) >= desde);
+      const sum = (k: string) => W.reduce((t, w) => t + num(w[k]), 0);
+      const leads = W.reduce((t, w) => t + num((w.acciones as Record<string, unknown> | undefined)?.formulario), 0);
+      const gasto = sum("inversion"), clics = sum("clics"), imp = sum("impresiones");
+      return NextResponse.json({ ok: true, fuente: "crm", periodo: "últimas 4 semanas", gasto, impresiones: imp, clics, ctr: imp ? (clics / imp) * 100 : 0, cpc: clics ? gasto / clics : 0, leads, cpl: leads ? gasto / leads : 0, campanas: R.length });
+    }
+  }
   const con = (await conexionesDe(acc, cli)).find((c) => /facebook|meta/i.test(c.url + " " + c.n));
   if (!con) return NextResponse.json({ ok: false, motivo: "sin_meta" });
   try {
