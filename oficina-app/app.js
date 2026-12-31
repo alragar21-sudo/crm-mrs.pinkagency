@@ -1033,7 +1033,7 @@ Comentarios anteriores:
 ${(t.coms||[]).slice(-8).map(m=>(m.a==='Alba'?'Alba':ag(m.a)[0])+': '+m.txt).join('\n')}
 
 Responde solo con el texto de tu respuesta.`;
- try{const r=await sample(prompt,{modelTier:'default',cache:false});t.typing=0;const txt=r.text.trim().slice(0,1200);t.coms.push({a,txt,at:hhmm()});t.reg.push([n+' respondió a tu comentario','ahora']);notify(n+' te ha respondido en «'+t.t+'»',a,t.i,'com')}
+ try{const r=await sample(prompt,{modelTier:'default',cache:false,cli:t.c,drive:t.drive||undefined});t.typing=0;const txt=r.text.trim().slice(0,1200);t.coms.push({a,txt,at:hhmm()});t.reg.push([n+' respondió a tu comentario','ahora']);notify(n+' te ha respondido en «'+t.t+'»',a,t.i,'com')}
  catch(e){t.typing=0;t.coms.push({a,txt:'No he podido responder: '+(ERRS[e&&e.code]||'error al hablar con Claude.'),at:hhmm()})}
  render();if($('dr').innerHTML&&$('dr').textContent.includes(t.t))openT(t.i)}
 const mtext=t=>esc(t).replace(/@([A-ZÁÉÍÓÚ][a-záéíóúñ]+)/g,'<b class="mt">@$1</b>').replace(/(https:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>').replace(/\n/g,'<br>');
