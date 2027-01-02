@@ -2575,7 +2575,7 @@ function tPersist(){if(!DB||!tLoaded)return;clearTimeout(tTimer);tTimer=setTimeo
 /* Otra pestaña o dispositivo ha cambiado las tareas: se quitan las borradas y se traen las nuevas (sin pisar lo que estás editando aquí) */
 function tSync(docs){if(!tLoaded)return;const ks=new Set(docs.map(d=>d[0]));const gone=T.filter(t=>{const k=tKey(t);return tCache[k]!=null&&!ks.has(k)});
  if(gone.length){const del=new Set(gone);gone.forEach(t=>delete tCache[tKey(t)]);for(let i=T.length-1;i>=0;i--)if(del.has(T[i]))T.splice(i,1);const map=new Map();T.forEach((x,j)=>map.set(x.i,j));T.forEach((x,j)=>{if(x.origen!=null)x.origen=map.has(x.origen)?map.get(x.origen):null;x.i=j});for(let n=NOTIF.length-1;n>=0;n--){const x=NOTIF[n];if(x.ti!=null){if(map.has(x.ti))x.ti=map.get(x.ti);else NOTIF.splice(n,1)}}CHAT.forEach(x=>{if(x.ti!=null)x.ti=map.has(x.ti)?map.get(x.ti):null})}
- const have=new Set(T.map(tKey)),nuevos=docs.filter(d=>!have.has(d[0]));const cambiados=docs.filter(d=>have.has(d[0])&&tCache[d[0]]!=null&&tCache[d[0]]!==JSON.stringify(d[1]));
+ const have=new Set(T.map(tKey)),nuevos=docs.filter(d=>!have.has(d[0]));const cambiados=[];
  if(nuevos.length||cambiados.length)tLoad([...nuevos,...cambiados]);if(gone.length||nuevos.length||cambiados.length)soft()}
 function tLoad(docs){const ex=new Set(S.real?[]:[]);docs.forEach(([k,v])=>{if(!v||!v.t||!v.c||!C.some(c=>c.id===v.c))return;const o={...v};delete o.origenK;if(o.d)o.d=pd(String(o.d).slice(0,10));let t=T.find(x=>tKey(x)===k);if(t)Object.assign(t,o);else{t={...o,i:T.length,reg:o.reg||[]};T.push(t)}tCache[k]=JSON.stringify(v)});
  docs.forEach(([k,v])=>{if(v&&v.origenK){const t=T.find(x=>tKey(x)===k),o=T.find(x=>tKey(x)===v.origenK);if(t&&o)t.origen=o.i}})}
