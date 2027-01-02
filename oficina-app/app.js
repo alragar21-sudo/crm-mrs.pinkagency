@@ -1259,9 +1259,9 @@ function vHoy(){const h=new Date().getHours(),sal=h<14?'Buenos días,':h<21?'Bue
  const cob=FACT.filter(f=>f.est==='cobrada').reduce((a,f)=>a+f.imp,0),pen=FACT.filter(f=>fest(f)==='pendiente'),ven=FACT.filter(f=>fest(f)==='vencida'),pre=FACT.filter(f=>f.est==='prevista'||f.est==='borrador');
  const sum=l=>l.reduce((a,f)=>a+f.imp,0),cap=Math.round(horasCli()/capTot()*100),nd=T.filter(needs),al=alertas();
  const sinFirma=C.filter(c=>ct(c).pres&&dfrom(ct(c).renov)>=0);
- const reus=REU.filter(r=>!reuPast(r)).sort((x,y)=>(x.w||'9').localeCompare(y.w||'9'));
+ const reus=REU.filter(r=>!reuPast(r)&&String(r.w||'').slice(0,10)===iso(TODAY)).sort((x,y)=>(x.w||'9').localeCompare(y.w||'9')),reuProx=REU.filter(r=>!reuPast(r)&&String(r.w||'').slice(0,10)>iso(TODAY)).sort((x,y)=>(x.w||'9').localeCompare(y.w||'9'))[0];
  const tab=S.hTab||'nec';
- const list=tab==='reu'?(reus.map(r=>{const [a1,a2]=wd(r);return `<a class="o-ag" href="#reuniones"><b>${esc(r.t)}</b><span>${a1}${a2?' · '+a2:''} · ${esc(CBY[r.c].name)}</span></a>`}).join('')||'<p class="note">Sin reuniones próximas.</p>')
+ const list=tab==='reu'?(reus.map(r=>{const [a1,a2]=wd(r);return `<a class="o-ag" href="#reuniones"><b>${esc(r.t)}</b><span>${a1}${a2?' · '+a2:''} · ${esc(CBY[r.c].name)}</span></a>`}).join('')||`<p class="note">Hoy no tienes reuniones.${reuProx?` La próxima: <b>${esc(reuProx.t)}</b>, ${wd(reuProx)[0]}${wd(reuProx)[1]?' · '+wd(reuProx)[1]:''}.`:''} <a href="#reuniones">Ver todas →</a></p>`)
   :tab==='alr'?(al.map(x=>`<a class="o-ag" href="${x[2]}"><b><i class="o-sev ${x[0]}"></i>${esc(x[1])}</b></a>`).join('')||'<p class="note">Sin alertas.</p>')
   :(nd.slice(0,5).map(t=>`<button class="o-ag" data-t="${t.i}"><b>${esc(t.t)}</b><span>${agav(t.a)} ${esc(ag(t.a)[0])} · ${esc(CBY[t.c].name)} · <em class="st ${t.s}">${esc(ST[t.s])}</em></span></button>`).join('')+(nd.length>5?`<a class="o-go" href="#revisar">Ver las ${nd.length} en «Te necesitan» →</a>`:'')||'<p class="note">Nada pendiente de ti.</p>');
  const mrows=[['Cobrado',sum(FACT.filter(f=>f.est==='cobrada')),'var(--serie)'],['Pendiente',sum(pen),'#E492B4'],['Vencido',sum(ven),'light-dark(#A3271F,#F29386)'],['Previsto',sum(pre),'light-dark(#C9BFB0,#5A4339)']],mmx=Math.max(1,...mrows.map(r=>r[1]));
