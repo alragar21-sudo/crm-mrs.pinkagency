@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { sql } from "@/lib/db";
 import { portalDe } from "@/lib/portal-ctx";
 import { getTeamUser } from "@/lib/auth";
 import { pedirIA, LimiteIA } from "@/lib/ia";
@@ -25,7 +26,7 @@ Cuando te pidan JSON, devuelve solo JSON válido, sin texto antes ni después y 
 export async function POST(req: Request) {
   const user = await getTeamUser();
   if (!user) return NextResponse.json({ error: "No autenticado." }, { status: 401 });
-  let b: { prompt?: string; tier?: string; json?: boolean; cli?: string; drive?: string; max?: number };
+  let b: { prompt?: string; tier?: string; json?: boolean; cli?: string; drive?: string; max?: number; imgs?: string[] };
   try { b = await req.json(); } catch { return NextResponse.json({ error: "JSON no válido." }, { status: 400 }); }
   const prompt = String(b.prompt || "").slice(0, 60_000);
   if (!prompt) return NextResponse.json({ error: "Falta el texto." }, { status: 400 });
@@ -53,6 +54,14 @@ export async function POST(req: Request) {
       return llamarHerramienta(user.account_id, c, m.tool, input);
     } };
   }
+  // Imágenes que Alba ha pegado en los comentarios: la agente las ve.
+  const imgs: Anthropic.ContentBlockParam[] = [];
+  for (const id of (Array.isArray(b.imgs) ? b.imgs : []).slice(0, 4)) {
+    if (!/^[\w-]{1,80}$/.test(String(id))) continue;
+    const r = (await sql`SELECT data FROM crm_records WHERE account_id = ${user.account_id} AND collection = 'of_imagenes' AND id = ${String(id)}`.catch(() => [])) as Array<{ data: { data?: string } }>;
+    const m = /^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=]+)$/.exec(String(r[0]?.data?.data || ""));
+    if (m) imgs.push({ type: "image", source: { type: "base64", media_type: m[1] as "image/jpeg", data: m[2] } });
+  }
   // Archivo de Drive de la tarea: lo ve entero (PDF, imagen o documento) junto con los comentarios del cliente.
   let adjuntos: Parameters<typeof pedirIA>[0]["adjuntos"];
   let extra = "";
@@ -78,7 +87,7 @@ export async function POST(req: Request) {
       nivel: complex ? "normal" : "rapido",
       system: SYSTEM,
       user: prompt + extra + (b.json ? "\n\nDevuelve solo JSON válido." : ""),
-      adjuntos,
+      adjuntos: imgs.length ? [...(adjuntos || []), ...imgs] : adjuntos,
       maxTokens: complex && Number(b.max) > 0 ? Math.min(Number(b.max), 16000) : fid ? 7000 : complex ? 6500 : 1400,
       herramientas,
       internet: true,
