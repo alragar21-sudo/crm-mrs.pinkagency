@@ -1582,7 +1582,7 @@ async function factAuto(){if(S.factAutoT||!DB||!S.dbReady||S.dbOff)return;S.fact
   Object.entries(porCli).forEach(([c,x])=>{const sec=dkArr(x.D&&x.D.secciones).find(s=>dkArr(s.pagos).length);if(!sec)return;const usados=new Set();
    dkArr(sec.pagos).forEach((pg,i)=>{const k='pres:'+x.id+':'+i,imp=eurNum(pg.i);if(vis.has(k)||!imp){marca(k);return}
     const ya=FACT.find(f=>f.c===c&&!usados.has(f.id)&&Math.abs((+f.imp||0)-imp)<1);if(ya){usados.add(ya.id);marca(k);return}
-    add({c,con:[x.D.ref||x.tipo,pg.p,pg.c].filter(Boolean).join(' · ').slice(0,160),imp,est:'prevista',src:k});marca(k)})});
+    add({c,con:[x.D.ref||x.tipo,pg.p,pg.c].filter(Boolean).join(' · ').slice(0,160),imp,est:'prevista',src:k});usados.add(FACT[FACT.length-1].id);marca(k)})});
   if(nuevas||cambios||vis.size!==dkArr(hecho.k).length)DB.doc('ajustes/factauto').set({k:[...vis].slice(-2000),at:new Date().toISOString()}).catch(()=>{});
   if(nuevas||cambios){toast(nuevas?(nuevas===1?'He añadido 1 factura':'He añadido '+nuevas+' facturas')+' desde los portales y presupuestos':'Facturas puestas al día con los portales');render()}}
  catch(e){}}
