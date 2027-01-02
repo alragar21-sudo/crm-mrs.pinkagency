@@ -486,7 +486,8 @@ document.addEventListener('change',async e=>{const el=e.target;if(!el||!el.datas
  const b64=await new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]||'');r.onerror=ko;r.readAsDataURL(file)});
  try{const j=await cfgPost({accion:'factura-pdf',cli:f.c,fid:f.id,nombre:file.name,pdf:b64});if(j&&j.id){f.pdf=j.id;saveRow('facturas',f);toast('PDF guardado');render()}else toast((j&&j.error)||'No se ha podido guardar el PDF')}catch(err){toast('No se ha podido guardar el PDF')}});
 /* ---------- Paneles laterales ---------- */
-function side(title,body,foot){$('dr').innerHTML=`<div class="scrim" data-x="1"></div><div class="drawer ndw" role="dialog" aria-modal="true" aria-label="${esc(String(title).replace(/<[^>]*>/g,''))}"><div class="dh"><div><h2>${title&&!/</.test(title)?wrapM(title):title}</h2></div><button class="x" data-x="1" aria-label="Cerrar">×</button></div><div class="db">${body}</div>${foot?`<div class="df">${foot}</div>`:''}</div>`}
+const drKey=()=>{const e=$('dr').querySelector('.db h1,.db h2,.db h3,.dh h2');return e?e.textContent.trim().slice(0,120):''};
+function side(title,body,foot){const db0=$('dr').querySelector('.db'),k0=db0?drKey():'',t0=db0?db0.scrollTop:0;setTimeout(()=>{const db1=$('dr').querySelector('.db');if(db1&&k0&&t0&&drKey()===k0)db1.scrollTop=t0},0);$('dr').innerHTML=`<div class="scrim" data-x="1"></div><div class="drawer ndw" role="dialog" aria-modal="true" aria-label="${esc(String(title).replace(/<[^>]*>/g,''))}"><div class="dh"><div><h2>${title&&!/</.test(title)?wrapM(title):title}</h2></div><button class="x" data-x="1" aria-label="Cerrar">×</button></div><div class="db">${body}</div>${foot?`<div class="df">${foot}</div>`:''}</div>`}
 function close(){$('dr').innerHTML='';S.edp=''}
 const WK={Datos:['google','analytics','tag manager','meta','crm','looker'],Estrategia:['drive','docs','crm'],'Diseño':['drive','figma','canva','instagram','metricool'],CM:['metricool','instagram','meta','tiktok','linkedin'],Copywriting:['drive','docs','wordpress','crm'],Ads:['meta','google ads','tiktok','linkedin','mediads','ads'],CRM:['crm','whatsapp','email','covermanager','fareharbor'],Web:['wordpress','woocommerce','web','vercel','fareharbor'],'SEO y reputación':['google','reseñas','business','wordpress']};
 
@@ -809,7 +810,7 @@ function render(){ensureRec();document.body.classList.toggle('pmode',S.view==='p
  tPersist();
  const bc=$('bd-chat');if(bc){bc.textContent=unreadChat||'';bc.hidden=!unreadChat}
  renderBell();
- if(S.view==='chat'){const m=$('msgs');if(m)m.scrollTop=m.scrollHeight;const c2=$('chatin');if(c2){if(keep!=null)c2.value=keep;if(foc)c2.focus();const ar=()=>{c2.style.height='auto';c2.style.height=Math.min(160,c2.scrollHeight)+'px'};c2.addEventListener('input',ar);ar();c2.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();chatSend()}})}const f=$('chatf');if(f)f.addEventListener('submit',e=>{e.preventDefault();chatSend()});dictInit();const mb=$('micb');if(mb)mb.addEventListener('click',micClick)}
+ if(S.view==='chat'){const m=$('msgs');if(m){if(S.msgTop==null)m.scrollTop=m.scrollHeight;else m.scrollTop=S.msgTop}S.msgTop=null;const c2=$('chatin');if(c2){if(keep!=null)c2.value=keep;if(foc)c2.focus();const ar=()=>{c2.style.height='auto';c2.style.height=Math.min(160,c2.scrollHeight)+'px'};c2.addEventListener('input',ar);ar();c2.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();chatSend()}})}const f=$('chatf');if(f)f.addEventListener('submit',e=>{e.preventDefault();chatSend()});dictInit();const mb=$('micb');if(mb)mb.addEventListener('click',micClick)}
  const q=$('q');if(q)q.addEventListener('input',e=>{S.q=e.target.value;const pos=e.target.selectionStart;render();const q2=$('q');q2.focus();q2.setSelectionRange(pos,pos)})}
 const ro=new ResizeObserver(()=>{if(S.view==='informes')drawChart()});ro.observe(document.querySelector('main'));
 function route(){const h=location.hash.slice(1);close();
@@ -2504,10 +2505,14 @@ const DRAFT={};
 document.addEventListener('input',e=>{const t=e.target;if(t&&t.id&&(t.tagName==='TEXTAREA'||t.tagName==='INPUT'&&/^(text|search|email|url|tel|number|)$/.test(t.type))&&t.id!=='chatin')DRAFT[t.id]=t.value});
 function draftsBack(){for(const id in DRAFT){const el=document.getElementById(id);if(!el||el.disabled){delete DRAFT[id];continue}if(!el.value&&DRAFT[id])el.value=DRAFT[id];else if(el.value===DRAFT[id])continue}}
 {const r0=render;render=function(){
+ // Se mantiene dónde estabas leyendo: la página, el chat y la ficha abierta no saltan arriba al repintarse
+ const vw0=S.view+'|'+(S.cli||'')+'|'+(S.agv||''),y0=window.scrollY,m0=$('msgs');
+ if(m0&&S.view==='chat'){const atB=m0.scrollHeight-m0.scrollTop-m0.clientHeight<60;S.msgTop=atB?null:m0.scrollTop}else S.msgTop=null;
  // Si estás escribiendo en un cuadro, se mantiene el texto, el foco y el cursor aunque la pantalla se vuelva a pintar
  const a=document.activeElement,typing=a&&a.id&&a.id!=='chatin'&&(a.tagName==='TEXTAREA'||a.tagName==='INPUT'&&/^(text|search|email|url|tel|number|)$/.test(a.type));
  let st=null;if(typing){DRAFT[a.id]=a.value;try{st={id:a.id,s:a.selectionStart,e:a.selectionEnd,top:a.scrollTop}}catch(x){st={id:a.id}}}
  r0.apply(this,arguments);try{draftsBack()}catch(e){}
+ if(vw0===S.view+'|'+(S.cli||'')+'|'+(S.agv||'')&&y0>0&&Math.abs(window.scrollY-y0)>2)window.scrollTo(0,y0);
  if(st){const el=document.getElementById(st.id);if(el&&!el.disabled){if(el.value!==DRAFT[st.id])el.value=DRAFT[st.id];el.focus({preventScroll:true});try{if(st.s!=null)el.setSelectionRange(st.s,st.e);el.scrollTop=st.top||0}catch(x){}}}}}
 document.addEventListener('change',e=>{const el=e.target;
  if(el.id==='cfg-costeH'){COSTE_H=Math.max(0,+el.value||0);if(DB)DB.doc('ajustes/agencia').set({costeH:COSTE_H}).catch(()=>toast('No se ha podido guardar.'));toast('Coste por hora guardado');return}
