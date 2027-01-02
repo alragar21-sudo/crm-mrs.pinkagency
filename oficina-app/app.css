@@ -812,3 +812,14 @@ a.pt-c{text-decoration:none;color:var(--fg)}
 .cl-fc{display:grid;gap:4px;text-align:left;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line2);border-radius:16px;padding:14px 16px;cursor:pointer;text-decoration:none}.cl-fc:hover{border-color:var(--rosa,#EEABC5)}
 .cl-fc small{color:var(--mut,#7A5A52);font-size:13px}.cl-fi{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:#F6DCE6;color:#530F0E;margin-bottom:4px}
 @media(max-width:700px){.cl-head{flex-wrap:wrap}.cl-acts{justify-content:flex-start;width:100%}}
+.ld-stats{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}
+.ld-st{all:unset;box-sizing:border-box;cursor:pointer;display:flex;align-items:baseline;gap:8px;background:#fff;border:1px solid rgba(48,21,14,.08);border-radius:999px;padding:7px 14px}.ld-st b{font-size:18px;color:#530F0E}.ld-st span{font-size:13px;color:#7A5A52}
+.ld-st:hover{border-color:#EEABC5}.ld-st.on{background:#530F0E;border-color:#530F0E}.ld-st.on b,.ld-st.on span{color:#F6F5EC}.ld-st:not([data-ldfe]){cursor:default}
+.ld-vbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}.ld-vbar .ld-q{flex:1;min-width:200px;max-width:360px;border:1px solid var(--line2);border-radius:999px;padding:8px 14px;background:var(--surface);font:inherit;font-size:14px;min-height:40px}
+.ld-board{display:grid;gap:12px;overflow-x:auto;padding-bottom:6px;margin-bottom:14px;align-items:start}
+.ld-col{min-height:120px}.ld-col-min{padding:10px 0;align-items:center;gap:8px;min-height:220px;background:#F3EEE6}
+.ld-vt{writing-mode:vertical-rl;transform:rotate(180deg);font-size:12.5px;color:#8A6E66;white-space:nowrap}.ld-vn{font-size:11px;background:#fff;border-radius:999px;padding:1px 7px;color:#8A6E66}
+.ld-top{display:flex;align-items:center;gap:8px}.ld-top b{flex:1;min-width:0;font-size:14px;line-height:1.25}.ld-top small{font-size:11.5px;color:#9C847C;white-space:nowrap}
+.ld-ini{width:28px;height:28px;flex:none;border-radius:50%;background:#F6DCE6;color:#530F0E;display:grid;place-items:center;font-size:11px;font-weight:600}
+.ld-cita{font-size:12px;color:#530F0E}.ld-ej{font-style:normal;font-size:10.5px;background:#F6DCE6;color:#530F0E;border-radius:999px;padding:1px 7px}
+.ld-trash{padding:10px;font-size:12.5px}
