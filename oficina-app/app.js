@@ -1420,6 +1420,10 @@ function ofPlan(){const hr=new Date().getHours(),st=AREAS.map((a,k)=>({a,k,s:agS
  st.forEach(x=>{if(x.donde)return;x.donde='mesa';const cur=agTasks(x.a).find(t=>t.s===x.s);x.tarea=cur&&cur.t;
   if(x.s==='curso'){x.que='Trabajando';x.bub=['···','#F6F5EC']}else if(x.s==='aprobar'){x.que='Esperando que revises';x.bub=['¡Revisa!','#E2B566']}else{x.que='Esperándote';x.bub=['Te toca','#F29386']}});
  return st}
+// Oficina en 3D: el fondo y los muebles son imágenes ya renderizadas; aquí van los puntos donde encaja cada cosa (en un lienzo de 1600 × 800).
+const OF3={"mesas":[{"s":[[118.4,352.8],[173.4,346.8],[178.6,376.5],[124.0,382.7]],"b":[215.7,378.9],"n":[199.8,439.9]},{"s":[[292.3,352.1],[346.1,346.1],[349.8,375.8],[296.5,381.9]],"b":[384.0,378.2],"n":[371.6,439.1]},{"s":[[465.9,351.3],[518.5,345.4],[520.8,375.0],[468.7,381.1]],"b":[551.9,377.4],"n":[543.0,438.3]},{"s":[[639.3,350.6],[690.6,344.7],[691.5,374.3],[640.6,380.4]],"b":[719.6,376.7],"n":[714.2,437.5]},{"s":[[812.3,349.9],[862.4,343.9],[861.9,373.5],[812.2,379.6]],"b":[887.0,376.0],"n":[885.1,436.7]},{"s":[[985.1,349.1],[1033.9,343.2],[1032.0,372.8],[983.6,378.9]],"b":[1054.1,375.2],"n":[1055.8,435.9]},{"s":[[18.4,611.3],[90.6,601.3],[98.1,636.9],[26.8,647.2]],"b":[147.7,634.1],"n":[125.2,719.9]},{"s":[[244.1,610.1],[314.1,600.1],[319.3,635.6],[250.1,645.9]],"b":[363.8,632.9],"n":[347.2,718.5]},{"s":[[469.3,608.8],[537.2,598.8],[540.0,634.4],[472.8,644.6]],"b":[579.6,631.7],"n":[568.8,717.1]},{"s":[[694.0,607.6],[759.8,597.6],[760.3,633.2],[695.1,643.3]],"b":[794.8,630.5],"n":[789.9,715.8]},{"s":[[918.1,606.4],[982.0,596.4],[980.0,631.9],[916.9,642.1]],"b":[1009.6,629.3],"n":[1010.5,714.5]}],"cocina":[[1203.0,342.7],[1371.9,342.0]],"sofa":[[1275.7,577.4],[1377.0,576.9],[1478.1,576.3]],"reloj":[1000.0,138.3]};
+function ofVista(){if(S.ofV)return S.ofV;try{S.ofV=localStorage.getItem('mp-of-vista')||'3d'}catch(e){S.ofV='3d'}return S.ofV}
+document.addEventListener('error',e=>{if(e.target&&e.target.closest&&e.target.closest('svg.of3')&&S.ofV!=='2d'){S.ofV='2d';render();toast('No se ha podido cargar la oficina en 3D: te enseño la de 2D')}},true);
 function vOficina(){const now=new Date(),hr=now.getHours(),mi=now.getMinutes(),pl=ofPlan();
  const sky=hr>=8&&hr<17?['#BFE3F2','#F9E3EC',0]:hr>=17&&hr<20?['#F7B27A','#EEABC5',0]:['#22163A','#530F0E',1];
  const mono="font-family:ui-monospace,'SFMono-Regular',Menlo,'Courier New',monospace;font-weight:700";
@@ -1427,12 +1431,15 @@ function vOficina(){const now=new Date(),hr=now.getHours(),mi=now.getMinutes(),p
  const bubble=(cx,y,txt,bg,cls)=>{const w=[...txt].length*7.4+18;return `<g class="${cls||''}"><rect x="${cx-w/2}" y="${y-22}" width="${w}" height="22" rx="7" fill="${bg}" stroke="#30150E" stroke-width="2"/><path d="M${cx-5} ${y}l5 7l5-7z" fill="${bg}" stroke="#30150E" stroke-width="2" stroke-linejoin="round"/><path d="M${cx-4} ${y-1.5}h8" stroke="${bg}" stroke-width="3"/><text x="${cx}" y="${y-7}" text-anchor="middle" font-size="11.5" fill="#30150E" style="${mono}">${esc(txt)}</text></g>`};
  const tip=x=>esc(ag(x.a)[0]+' · '+af(x.a)+' — '+x.que+(x.tarea?': '+x.tarea:''));
  const W=x=>(x.s==='curso'&&x.donde==='mesa')||x.s==='aprobar'||x.s==='toca';
- const desk=x=>{const {a,k}=x,OC=Math.ceil(AREAS.length/2),OS=Math.min(1,790/(OC*195)),col=k%OC,row=Math.floor(k/OC),X=30+col*195*OS,y=row?432:262,P=ag(a),here=x.donde==='mesa',work=x.s==='curso'&&here;
+ const pant=(x,k,X,y)=>{const here=x.donde==='mesa',work=x.s==='curso'&&here;
   let scr;
   if(!here)scr=`<rect x="${X+20}" y="${y-48}" width="46" height="30" fill="#2A1712"/><rect x="${X+40}" y="${y-50}" width="22" height="18" fill="#F7E08A" transform="rotate(6 ${X+51} ${y-41})"/><text x="${X+51}" y="${y-38}" text-anchor="middle" font-size="6.5" fill="#30150E" transform="rotate(6 ${X+51} ${y-41})" style="${mono}">VUELVO</text>`;
   else if(work)scr=`<rect x="${X+20}" y="${y-48}" width="46" height="30" fill="#30150E"/>`+[0,1,2,3].map(i=>`<rect class="ln" style="animation-delay:${(i*.35+k*.2).toFixed(2)}s" x="${X+24}" y="${y-44+i*6.5}" width="${[30,22,34,16][i]}" height="3" rx="1" fill="${['#EEABC5','#F6F5EC','#E492B4','#9FE0B5'][i]}"/>`).join('')+`<rect class="cur" x="${X+56}" y="${y-25}" width="5" height="3" fill="#F6F5EC"/>`;
   else if(x.s==='aprobar'||x.s==='toca')scr=`<rect x="${X+20}" y="${y-48}" width="46" height="30" fill="${x.s==='toca'?'#F29386':'#E2B566'}"/><text class="blk" x="${X+43}" y="${y-26}" text-anchor="middle" font-size="18" fill="#30150E" style="${mono}">!</text>`;
   else scr=`<rect x="${X+20}" y="${y-48}" width="46" height="30" fill="#6E5A8E"/><circle class="ss" cx="${X+34}" cy="${y-33}" r="4" fill="#EEABC5"/>`;
+  return scr};
+ const desk=x=>{const {a,k}=x,OC=Math.ceil(AREAS.length/2),OS=Math.min(1,790/(OC*195)),col=k%OC,row=Math.floor(k/OC),X=30+col*195*OS,y=row?432:262,P=ag(a),here=x.donde==='mesa',work=x.s==='curso'&&here;
+  const scr=pant(x,k,X,y);
   const phone=here&&x.que==='En una llamada'?`<rect x="${X+122}" y="${y-36}" width="7" height="14" rx="2" fill="#30150E" transform="rotate(-18 ${X+125} ${y-29})"/>`:'';
   const person=here?`<g transform="translate(${X+63} ${y-66})"><g class="${work?'typ':'brz'}" style="animation-delay:${(k*.27).toFixed(2)}s"><svg width="74" height="74" viewBox="0 0 40 40">${inner(P[0])}</svg></g></g>${phone}`:'';
   const bub=here?bubble(X+100,y-70,x.bub[0],x.bub[1],work?'bob':(x.s==='aprobar'||x.s==='toca')?'hop':'bob'):'';
@@ -1457,9 +1464,25 @@ function vOficina(){const now=new Date(),hr=now.getHours(),mi=now.getMinutes(),p
  const trab=pl.filter(x=>x.s==='curso'&&x.donde==='mesa'),esp=pl.filter(x=>x.s==='aprobar'||x.s==='toca'),otr=pl.filter(x=>!W(x));
  const row=(x,txt)=>`<a class="of-p" href="#ag-${agSlug(x.a)}">${agav(x.a,'md')}<span><b>${esc(ag(x.a)[0])}</b> <small>${esc(an(x.a))}</small><em>${esc(txt)}</em></span></a>`;
  const q=x=>{const n=agTasks(x.a).filter(t=>t.s==='pendiente').length;return n?' · '+n+' en cola':''};
- return `<section class="panel of-wrap"><div class="ph"><h2>Tu <span class="m">oficina</span></h2><span class="note">En directo · pulsa en una chica para ver su ordenador</span></div>
+ const tresD=()=>{const B='/oficina/lib/oficina3d/',im=(f,x,y,w,h)=>`<image href="${B}${f}.webp" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w}" height="${h}"/>`,capa=f=>`<g class="of-capa">${im(f,0,0,1600,800)}</g>`;
+  const chica=(x,b,t,i)=>{const n=ag(x.a)[0],w=x.s==='curso'&&x.donde==='mesa';return `<g class="of-capa"><g class="${w?'typ':'brz'}" style="animation-delay:${(i*.27).toFixed(2)}s">${FOTO[n]?im(FOTO[n],b[0]-t/2,b[1]-t*.93,t,t):`<svg x="${b[0]-t/2}" y="${b[1]-t*.93}" width="${t}" height="${t}" viewBox="0 0 40 40">${inner(n)}</svg>`}</g></g>`};
+  const globo=(x,b,t,lado)=>`<g transform="translate(${(b[0]+(lado?t*.5:0)).toFixed(1)} ${(b[1]-t*(lado?.7:.95)).toFixed(1)}) scale(1.45)">${bubble(0,0,x.bub[0],x.bub[1],x.s==='aprobar'||x.s==='toca'?'hop':'bob')}</g>`;
+  const zona=(x,b,t,h,extra)=>`<a href="#ag-${agSlug(x.a)}" data-pc="${esc(x.a)}" class="ws" aria-label="${tip(x)}"><title>${tip(x)}</title><rect class="hl" x="${b[0]-t/2}" y="${b[1]-t}" width="${t}" height="${h}" rx="18" fill="transparent"/>${extra}</a>`;
+  const T=k=>k<6?144:172,mesas=pl.slice(0,OF3.mesas.length),en=mesas.filter(x=>x.donde==='mesa'),coc3=pl.filter(x=>x.donde==='cocina').map((x,i)=>[x,OF3.cocina[i],158]),sof3=pl.filter(x=>x.donde==='sofa').map((x,i)=>[x,OF3.sofa[i],172]);
+  const puesto=x=>{const o=OF3.mesas[x.k],t=T(x.k),[a,c,,d]=o.s,m=[(c[0]-a[0])/46,(c[1]-a[1])/46,(d[0]-a[0])/30,(d[1]-a[1])/30],e=a[0]-20*m[0]+48*m[2],f=a[1]-20*m[1]+48*m[3],q=x.k<6?1:1.18,P=ag(x.a),rol=an(x.a).toUpperCase().slice(0,18);
+   return zona(x,o.b,t,t*1.45,`<g transform="matrix(${[...m,e,f].map(v=>v.toFixed(4)).join(' ')})">${pant(x,x.k,0,0)}</g><g transform="translate(${o.n[0]} ${o.n[1]}) scale(${q})"><rect x="-58" y="-19" width="116" height="38" rx="9" fill="#FBF6EC" stroke="#30150E" stroke-opacity=".25"/><text y="-1" text-anchor="middle" font-size="16" fill="#530F0E" style="${mono}">${esc(P[0].toUpperCase())}</text><text y="12.5" text-anchor="middle" font-size="${rol.length>12?9.5:11}" fill="#7A5A4E" style="${mono}">${esc(rol)}</text></g>${x.donde==='mesa'?globo(x,o.b,t,x.k>5):''}`)};
+  const [rx,ry]=OF3.reloj,mano=(g,l,w,c)=>`<path d="M${rx} ${ry}l${(Math.sin(g*Math.PI/180)*l).toFixed(1)} ${(-Math.cos(g*Math.PI/180)*l).toFixed(1)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+  return `<svg class="of of3" viewBox="0 0 1600 800" role="img" aria-label="Tu oficina en 3D: ${trab.length} trabajando, ${esp.length} esperando tu revisión y ${otr.length} haciendo otras cosas">
+  <defs><linearGradient id="of-sky3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs>
+  <rect x="120" y="50" width="840" height="190" fill="url(#of-sky3)"/>${sky[2]?[[190,95],[250,140],[330,100],[480,90],[560,150],[610,105],[750,140],[800,95],[880,125]].map(([x,y])=>`<circle class="tw" cx="${x}" cy="${y}" r="2.4" fill="#F6F5EC"/>`).join(''):'<circle cx="330" cy="115" r="20" fill="#FFF3C4"/>'}
+  ${capa('fondo')}${mano(ha,14,4,'#30150E')}${mano(ma,21,2.8,'#530F0E')}<circle cx="${rx}" cy="${ry}" r="3" fill="#530F0E"/>
+  ${en.filter(x=>x.k<6).map(x=>chica(x,OF3.mesas[x.k].b,T(x.k),x.k)).join('')}${coc3.map((c,i)=>chica(...c,i)).join('')}${capa('mesas')}${mesas.filter(x=>x.k<6).map(puesto).join('')}
+  ${en.filter(x=>x.k>5).map(x=>chica(x,OF3.mesas[x.k].b,T(x.k),x.k)).join('')}<clipPath id="of-sofa"><rect x="1150" y="300" width="450" height="${Math.round(OF3.sofa[0][1]-300-36)}"/></clipPath><g clip-path="url(#of-sofa)">${sof3.map((c,i)=>chica(...c,i)).join('')}</g>${capa('delante')}
+  <g class="of-capa bot3">${im('robot',0,0,60,60)}</g>
+  ${coc3.map(([x,b,t])=>zona(x,b,t,t,globo(x,b,t))).join('')}${mesas.filter(x=>x.k>5).map(puesto).join('')}${sof3.map(([x,b,t])=>zona(x,b,t*.55,t,globo(x,b,t))).join('')}</svg>`};
+ return `<section class="panel of-wrap"><div class="ph"><h2>Tu <span class="m">oficina</span></h2><div class="of-vb"><span class="note">En directo · pulsa en una chica para ver su ordenador</span><div class="seg" role="group" aria-label="Cómo ver la oficina"><button data-ofvista="2d" aria-pressed="${ofVista()==='2d'}">Oficina 2D</button><button data-ofvista="3d" aria-pressed="${ofVista()==='3d'}">Oficina 3D</button></div></div></div>
  <div class="of-hud"><span class="of-chip">⏱ ${String(hr).padStart(2,'0')}:${String(mi).padStart(2,'0')}</span><span class="of-chip w">⌨ ${trab.length} trabajando</span><span class="of-chip a">! ${esp.length} te esperan</span><span class="of-chip">☕ ${otr.length} en otras cosas</span></div>
- <div class="of-scroll"><svg class="of" viewBox="0 0 1000 545" role="img" aria-label="Tu oficina: ${trab.length} trabajando, ${esp.length} esperando tu revisión y ${otr.length} haciendo otras cosas">
+ <div class="of-scroll">${ofVista()==='3d'?tresD():`<svg class="of" viewBox="0 0 1000 545" role="img" aria-label="Tu oficina: ${trab.length} trabajando, ${esp.length} esperando tu revisión y ${otr.length} haciendo otras cosas">
  <defs><linearGradient id="of-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient>
  <pattern id="of-tile" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#EADBC6"/><rect width="20" height="20" fill="#E2CFB6"/><rect x="20" y="20" width="20" height="20" fill="#E2CFB6"/></pattern>
  <filter id="of-glow" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
@@ -1478,7 +1501,7 @@ function vOficina(){const now=new Date(),hr=now.getHours(),mi=now.getMinutes(),p
  <text x="900" y="508" text-anchor="middle" font-size="9.5" fill="#7A5A4E" style="${mono}">ZONA CHILL</text>
  ${pl.map(desk).join('')}
  <g class="bot"><ellipse cx="0" cy="12" rx="17" ry="5" fill="#30150E" opacity=".18"/><rect x="-15" y="-6" width="30" height="18" rx="9" fill="#F6F5EC" stroke="#30150E" stroke-width="2"/><circle cx="-5" cy="2" r="2" fill="#30150E"/><circle cx="5" cy="2" r="2" fill="#30150E"/><path d="M0 -6v-6" stroke="#30150E" stroke-width="2"/><circle cx="0" cy="-13" r="3" fill="#E492B4" class="blk"/></g>
- </svg></div>
+ </svg>`}</div>
  <div class="of-who">
  <div><h3><i class="w"></i>Trabajando · ${trab.length}</h3>${trab.map(x=>row(x,x.tarea||'Con una tarea')).join('')||'<p class="note">Nadie trabajando ahora mismo.</p>'}</div>
  <div><h3><i class="a"></i>Esperándote · ${esp.length}</h3>${esp.map(x=>row(x,(x.s==='toca'?'Te toca: ':'Para revisar: ')+(x.tarea||''))).join('')||'<p class="note">Nadie te espera.</p>'}</div>
@@ -2007,6 +2030,7 @@ function ldAct(d){
  if(d.ldread){leadsRead(true);return true}
  if(d.ldtab){const n=$('ld-notas');const p=ldBy(S.ldId);if(n&&p)p.notas=n.value;S.ldTab=d.ldtab;render();return true}
  if(d.ldprep){const p=ldBy(d.ldprep);if(p){S.ldTab='prep';ldPrep(p,false)}return true}
+ if(d.ofvista){S.ofV=d.ofvista;try{localStorage.setItem('mp-of-vista',d.ofvista)}catch(e){}render();return true}
  if(d.ldvista){S.ldV=d.ldvista;try{localStorage.setItem('mp-ld-vista',d.ldvista)}catch(e){}render();return true}
  if(d.lddelr){const p=ldBy(d.lddelr);if(!p)return true;if(S.ldDelArm!==p.id){S.ldDelArm=p.id;render();setTimeout(()=>{if(S.ldDelArm===p.id){S.ldDelArm='';render()}},5000);return true}S.ldDelArm='';ldDiscard(p);return true}
  if(d.vgen){const p=ldBy(S.ldId);if(p&&!S.vBusy)ldVentaGen(p,d.vgen);return true}
