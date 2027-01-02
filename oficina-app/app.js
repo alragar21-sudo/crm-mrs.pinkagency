@@ -350,7 +350,7 @@ function inDay(t){const n=dayN(t),last=(()=>{let k=0,n2=0;while(k<5){n2++;if(dd(
 function tcard(t,showC){const c=CBY[t.c],n=dayN(t);
  return `<div class="tk2 ${t.s}" data-t="${t.i}" tabindex="0" role="button" draggable="true"><div class="top"><span class="st ${t.s}">${ST[t.s]}</span><span class="dchip ${late(t)?'late':''}">📅 ${late(t)?'Retrasada · '+t.d.getDate()+' '+MN[t.d.getMonth()]:dlabel(t.d)}</span></div>
  <b>${esc(t.t)}</b>${t.nueva?'<span class="tg">Nueva · propuesta por '+esc(propDe(t))+'</span>':''}
- <div class="ft"><span style="display:inline-flex;align-items:center;gap:6px">${agav(t.a)}${ag(t.a)[0]}${showC?' · '+esc(c.name):''}<span class="ftx"> · ${t.p}/3 pasos</span>${revOf(t)?` · <a class="tk-rev" href="#rev-${t.i}">Revisión cliente</a>`:''}</span><span class="bt"><button class="mini" data-tdesc="${t.i}" title="Descartar la tarea">Descartar</button>${t.s==='aprobar'||t.nueva?`<button class="mini pri" data-ok="${t.i}">Aprobar</button>`:''}${t.s==='toca'?`<button class="mini" data-t="${t.i}">Ver qué hacer</button>`:''}${t.s!=='hecha'?`<button class="chk" data-done="${t.i}" aria-label="Marcar como hecha" title="Marcar como hecha">✓</button>`:''}</span></div></div>`}
+ <div class="ft"><span style="display:inline-flex;align-items:center;gap:6px">${agav(t.a)}${ag(t.a)[0]}${showC?' · '+esc(c.name):''}<span class="ftx"> · ${dkArr(t.items).length?dkArr(t.items).filter(i=>i.ok).length+'/'+dkArr(t.items).length+' puntos':t.p+'/3 pasos'}</span>${revOf(t)?` · <a class="tk-rev" href="#rev-${t.i}">Revisión cliente</a>`:''}</span><span class="bt"><button class="mini" data-tdesc="${t.i}" title="Descartar la tarea">Descartar</button>${t.s==='aprobar'||t.nueva?`<button class="mini pri" data-ok="${t.i}">Aprobar</button>`:''}${t.s==='toca'?`<button class="mini" data-t="${t.i}">Ver qué hacer</button>`:''}${t.s!=='hecha'?`<button class="chk" data-done="${t.i}" aria-label="Marcar como hecha" title="Marcar como hecha">✓</button>`:''}</span></div></div>`}
 function boardHTML(list,showC){const vis=list.filter(t=>(S.view!=='tareas'&&S.view!=='cliente'?inDay(t):true)&&(!S.nohe||t.s!=='hecha')&&(!S.q||t.t.toLowerCase().includes(S.q.toLowerCase())));
  const ab=t=>t.s!=='hecha',FD=[['Retrasadas',t=>late(t),'#A3271F'],['Hoy',t=>ab(t)&&dayN(t)===0,'#E492B4'],['Mañana',t=>ab(t)&&dayN(t)===1,'#C98A1E'],['Pasado mañana',t=>ab(t)&&dayN(t)===2,'#C9BFB0'],['+3 días',t=>ab(t)&&dayN(t)>=3,'#7A5A52'],['Finalizadas',t=>t.s==='hecha','#5E8C5A']];
  const cols=S.grp==='area'?AREAS.filter(a=>list.some(t=>t.a===a)).map(a=>[a,vis.filter(t=>t.a===a)]):S.grp==='fecha'?FD.map(([h,f,col])=>[h,vis.filter(f),col]):STORD.map(s=>[ST[s],vis.filter(t=>t.s===s)]);
@@ -754,7 +754,7 @@ function openT(i){if(S.cmtT!==i){S.cmtImgs=[];S.cmtT=i}const t=T[i],c=CBY[t.c],P
  <section class="td-card"><small>Descripción</small><p>${esc(desc||'Sin descripción.')}</p></section>
  ${t.razon?`<section class="td-card td-why"><small>Por qué · te lo explica ${esc(P[0])}</small>${t.razon.diagnostico?`<div><b>Qué pasa</b><p>${esc(t.razon.diagnostico)}</p></div>`:''}${t.razon.opciones&&t.razon.opciones.length?`<div><b>Opciones</b><ul>${t.razon.opciones.map(o=>`<li>${esc(o)}</li>`).join('')}</ul></div>`:''}${t.razon.recomendacion?`<div class="td-rec"><b>Lo que recomiendo</b><p>${esc(t.razon.recomendacion)}</p></div>`:''}${t.razon.riesgos?`<div><b>Riesgos</b><p>${esc(t.razon.riesgos)}</p></div>`:''}${t.razon.medir?`<div><b>Qué voy a medir</b><p>${esc(t.razon.medir)}</p></div>`:''}${t.razon.revisar?`<div class="td-next"><b>${t.seguido?'Revisión programada':'Me lo apunto'}</b><p>${t.seguido?'Vuelvo a esta tarea el '+fd(t.razon.revisar.fecha)+' para revisar: ':'Cuando la apruebes, la reprogramo para el '+fd(t.razon.revisar.fecha)+' y reviso: '}${esc(t.razon.revisar.que)}</p></div>`:''}${t.razon.novedades?`<div><b>Novedades del sector</b><p>${esc(t.razon.novedades)}</p></div>`:''}</section>`:''}
  ${cruzHTML(t)}${elHTML(t)}${res?`<section class="td-card"><small>Resultado</small><div class="out">${esc(res)}</div></section>`:''}
- ${upsHTML(t)}<section class="td-card"><small>Comentarios para ${esc(P[0])}</small>${comsHTML(t)}<textarea id="cmt" rows="3" placeholder="Escribe a ${esc(P[0])}: te contesta aquí mismo. Puedes pegar capturas (Ctrl/Cmd+V)" aria-label="Comentario"></textarea><div id="cmt-imgs" class="cmt-imgs">${cmtPend()}</div><div class="td-cb"><label class="btn sec sm cmt-up" title="Adjuntar fotos o capturas">📎 Imagen<input type="file" id="cmt-file" accept="image/*" multiple hidden></label><button class="btn sm" data-send="${t.i}">Enviar</button>${t.s!=='hecha'?`<button class="btn sec sm" data-send="${t.i}" data-ind="1" title="Lo rehace con tu indicación">Pedir que lo rehaga</button>`:''}</div></section>
+ ${itemsHTML(t)}${upsHTML(t)}<section class="td-card"><small>Comentarios para ${esc(P[0])}</small>${comsHTML(t)}<textarea id="cmt" rows="3" placeholder="Escribe a ${esc(P[0])}: te contesta aquí mismo. Puedes pegar capturas (Ctrl/Cmd+V)" aria-label="Comentario"></textarea><div id="cmt-imgs" class="cmt-imgs">${cmtPend()}</div><div class="td-cb"><label class="btn sec sm cmt-up" title="Adjuntar fotos o capturas">📎 Imagen<input type="file" id="cmt-file" accept="image/*" multiple hidden></label><button class="btn sm" data-send="${t.i}">Enviar</button>${t.s!=='hecha'?`<button class="btn sec sm" data-send="${t.i}" data-ind="1" title="Lo rehace con tu indicación">Pedir que lo rehaga</button>`:''}</div></section>
  <details class="td-card td-hist"><summary><small>Historial de cambios · ${t.reg.length}</small></summary><ol>${[...t.reg].reverse().map(r=>`<li><span>${esc(r[0])}</span><small>${esc(r[1])}</small></li>`).join('')}</ol></details>`;
  let foot='';
  if(t.s==='aprobar')foot=`<button class="btn" data-ok="${t.i}">Aprobar</button><button class="btn sec" data-no="${t.i}">Que lo rehaga</button><button class="btn sec" data-tdesc="${t.i}">Descartar</button>`;
@@ -865,6 +865,8 @@ function act(b){const d=b.dataset;
  if(d.cfil!==undefined){S.cfil=d.cfil;render();return true}
  if(d.ldnr){const p=ldBy(d.ldnr);if(p){p.est=p.est==='sinresp'?'nuevo':'sinresp';ldSave(p);toast(p.est==='sinresp'?'Pasa a «No responden». Martina te prepara los seguimientos en su pestaña.':'Vuelve a Nuevos');render()}return true}
  if(d.ldfe!==undefined){S.ldFe=S.ldFe===d.ldfe?'':d.ldfe;render();return true}
+ if(d.itok){const [ti,k]=d.itok.split(':').map(Number),t=T[ti];if(t&&t.items&&t.items[k]){t.items[k].ok=!t.items[k].ok;tPersist();openT(ti);render()}return true}
+ if(d.itdel){const [ti,k]=d.itdel.split(':').map(Number),t=T[ti];if(t&&t.items){t.items.splice(k,1);tPersist();openT(ti);render()}return true}
  if(d.ctab){S.cTab=d.ctab;render();return true}
  if(d.docpres){S.prc=d.cid;S.prNew=0;S.prSend='';S.prId=d.docpres;location.hash='#pres-'+d.cid;return true}
  if(d.doccon){S.legTab='con';S.legCon=d.doccon;location.hash='#legal';return true}
@@ -930,7 +932,7 @@ function act(b){const d=b.dataset;
  if(d.madres){openMadres(d.madres);return true}
  if(d.pn){openPanel(d.pn,S.cli);return true}
  return false}
-document.getElementById('dr').addEventListener('click',e=>{const b=e.target.closest('[data-x],[data-ok],[data-no],[data-tdesc],[data-done],[data-run],[data-send],[data-ck],[data-t],[data-cxsave],[data-cxprobar],[data-cxdel],[data-cxpre],[data-cfgsave],[data-cfgsub],[data-cfgnew],[data-cfgsync],[data-recoff],[data-treset],[data-cfgtipo]');if(b)act(b)});
+document.getElementById('dr').addEventListener('click',e=>{const b=e.target.closest('[data-x],[data-ok],[data-no],[data-tdesc],[data-done],[data-run],[data-send],[data-ck],[data-t],[data-cxsave],[data-cxprobar],[data-cxdel],[data-cxpre],[data-cfgsave],[data-cfgsub],[data-cfgnew],[data-cfgsync],[data-recoff],[data-treset],[data-cfgtipo],[data-itok],[data-itdel]');if(b)act(b)});
 const V=$('view');
 V.addEventListener('click',e=>{const b=e.target.closest('button,a,.tk2,.ld-card');if(!b)return;const d=b.dataset;if(b.id==='ag-clr'){S.agc='';S.agst='';render();return}if(b.id==='t-cli-x'){S.tcli='';render();return}
  if(d.pc){e.preventDefault();openPC(d.pc);return}
@@ -1014,7 +1016,7 @@ async function AGRUN(t){
  const hist=(t.reg||[]).map(r=>r[0]).filter(Boolean).slice(-8).join('\n');
  const prompt=`Eres ${P.n}, la agente de ${af(area)} de Mrs. Pink Agency, una agencia de marketing.
 Trabajas para el cliente ${c.name}. Escribes en español de España, claro y concreto, con el tono de la marca del cliente.
-${cliWeb(c)}
+${cliWeb(c)}${dkArr(t.items).filter(i=>!i.ok).length?'\nPuntos que tienes que resolver DENTRO de esta tarea (todos, uno por uno, en el entregable):\n'+dkArr(t.items).filter(i=>!i.ok).map((i,k)=>(k+1)+'. '+i.txt+(i.de?' ('+i.de+')':'')).join('\n')+'\n':''}
 
 ${P.p}
 
@@ -1059,7 +1061,7 @@ Tarea: ${t.t}
  const src=(r.sources||[]).filter(s=>/^https?:\/\//.test(s.url||''));
  t.out=String(out.entregable||'')+(src.length?'\n\nFuentes consultadas:\n'+src.map(s=>'- '+(s.title||s.url)+': '+s.url).join('\n'):(web?'':'\n\n(Sin búsqueda web en esta vista: responde con lo que ya sabe.)'));
  t.sum=[out.contexto,out.hecho,out.queda,out.siguiente].map(x=>String(x||''));
- if(Array.isArray(out.subtareas)&&out.subtareas.length){const mk=tMadreKey(t);out.subtareas.slice(0,5).forEach(st=>{const tt=String(st&&st.titulo||'').trim().slice(0,200);if(!tt)return;const a3=AREAS.includes(st.area)?st.area:area;T.push({i:T.length,c:t.c,t:tt,a:a3,s:'pendiente',d:addLab(new Date(TODAY),Math.max(0,Math.min(30,Math.round(+st.en_dias||1)))),p:0,k:'apr',nueva:true,sum:null,out:'',mk,desc:String(st.porque||'').slice(0,300),origen:t.i,reg:[['Nace de «'+t.t+'»: '+String(st.porque||''),'ahora']]})});t.reg.push([P.n+' ha creado '+Math.min(5,out.subtareas.length)+' subtareas','ahora'])}
+ if(Array.isArray(out.subtareas)&&out.subtareas.length){const mk=tMadreKey(t);out.subtareas.slice(0,5).forEach(st=>{const tt=String(st&&st.titulo||'').trim().slice(0,200);if(!tt)return;const a3=AREAS.includes(st.area)?st.area:area;const mm=madreDe(t.c,a3,tt,t.i);if(mm){(mm.items=mm.items||[]).push({txt:tt,de:'Lo pide '+P.n+' desde «'+t.t.slice(0,80)+'»',at:iso(TODAY),ok:false});mm.reg.push(['Nuevo punto dentro: '+tt.slice(0,120),'ahora']);if(mm.s==='hecha'){mm.s='pendiente';mm.p=0}return}T.push({i:T.length,c:t.c,t:tt,a:a3,s:'pendiente',d:addLab(new Date(TODAY),Math.max(0,Math.min(30,Math.round(+st.en_dias||1)))),p:0,k:'apr',nueva:true,sum:null,out:'',mk,desc:String(st.porque||'').slice(0,300),origen:t.i,reg:[['Nace de «'+t.t+'»: '+String(st.porque||''),'ahora']]})});t.reg.push([P.n+' ha creado '+Math.min(5,out.subtareas.length)+' subtareas','ahora'])}
  t.razon={diagnostico:String(out.diagnostico||''),opciones:(Array.isArray(out.opciones)?out.opciones:[]).map(String).slice(0,5),recomendacion:String(out.recomendacion||''),riesgos:String(out.riesgos||''),medir:String(out.medir||''),novedades:String(out.novedades||''),revisar:(out.revisar&&+out.revisar.en_dias>0)?{fecha:iso(addLab(new Date(TODAY),Math.min(60,Math.round(+out.revisar.en_dias)))),que:String(out.revisar.que||out.medir||'').slice(0,300)}:null};
  const av=out.aviso;if(av&&typeof av==='object'&&AREAS.includes(av.area)&&av.area!==area&&av.que){const q2=String(av.que).slice(0,400);agentSays(area,'@'+ag(av.area)[0]+' sobre '+c.name+': '+q2);T.filter(x=>x.c===t.c&&x.a===av.area&&x.s!=='hecha').forEach(x=>x.reg.push(['Aviso de '+P.n+': '+q2,'ahora']))}
  if(out.aprendizaje&&typeof out.aprendizaje==='string'&&out.aprendizaje.trim()){let g=c.brain.find(b=>b[0]==='Aprendizajes del equipo');if(!g){g=['Aprendizajes del equipo',[]];c.brain.push(g)}g[1].unshift([out.aprendizaje.trim().slice(0,300),P.n+' · '+hoy()]);if(g[1].length>30)g[1].length=30;if(typeof cliSave==='function')cliSave(c)}
@@ -1431,7 +1433,7 @@ Responde solo con JSON: {"resumen":"3 a 5 frases","decisiones":["..."],"nuestras
  S.mtgImp='';render()}
 function applyMins(){setTimeout(calMerge,0);MINS.forEach(m=>{const c=CBY[m.cli];if(!c)return;const rid='m-'+m.id;let r=REU.find(x=>x.id===rid);
   if(!r){r={id:rid};REU.push(r)}Object.assign(r,{c:m.cli,t:m.t,w:m.w,l:m.l,res:m.res,dec:m.dec||[],ellos:m.ellos||[],src:1});
-  r.ac=(m.ac||[]).map(a=>{let ti=T.findIndex(t=>t.c===m.cli&&t.t===a.que);if(ti<0&&(!S.cliLoaded||!S.tReady))return {...a,ti:null};if(ti<0&&c.tReset&&String(m.w||'')<c.tReset)return {...a,ti:null};if(ti<0){ti=mkTask(m.cli,a.que,a.area,'Sale de la minuta de «'+m.t+'» del '+fd(m.w.slice(0,10))+' (Claude estuvo en la reunión)');const t=T[ti];t.nueva=false;if(a.alba)t.s='toca'}return {...a,ti}});
+  r.ac=(m.ac||[]).map(a=>{let ti=T.findIndex(t=>t.c===m.cli&&t.t===a.que);if(ti<0&&(!S.cliLoaded||!S.tReady))return {...a,ti:null};if(ti<0&&c.tReset&&String(m.w||'')<c.tReset)return {...a,ti:null};if(ti<0&&!(T.some(t=>t.c===m.cli&&dkArr(t.items).some(i=>i.txt===String(a.que).slice(0,300))))){ti=attachTask(m.cli,a.que,a.alba?'Estrategia':a.area,'Sale de la minuta de «'+m.t+'» del '+fd(m.w.slice(0,10)));const t=T[ti];if(t&&!dkArr(t.items).length){t.nueva=false;if(a.alba)t.s='toca'}}return {...a,ti}});
   const f=fd(m.w.slice(0,10));if(!c.min.some(x=>x[1]===m.t&&x[0]===f))c.min.unshift([f,m.t,m.res])})}
 function mtgPanel(){askCfg();const head=`<div class="ph"><h2>Minutas de <span class="m">Claude</span></h2><span>Las reuniones a las que mandas a Claude llegan solas</span></div>`;
  const L=[...MINS].sort((a,b)=>String(b.w).localeCompare(String(a.w))),last=MINS.reduce((a,m)=>m.importada&&m.importada>a?m.importada:a,'');
@@ -1690,7 +1692,7 @@ function erpAct(d){
  if(d.gdel){if(S.delArm!=='g:'+d.gdel){S.delArm='g:'+d.gdel;render();return true}S.delArm='';const k=GASTOS.findIndex(x=>x.id===d.gdel);if(k>=0)GASTOS.splice(k,1);delRow('gastos',d.gdel);render();toast('Gasto borrado');return true}
  if(d.adel){if(S.delArm!=='a:'+d.adel){S.delArm='a:'+d.adel;render();return true}S.delArm='';const k=ACC.findIndex(x=>x.id===d.adel);if(k>=0)ACC.splice(k,1);delRow('accesos',d.adel);render();toast('Acceso borrado');return true}
  if(d.pck){S.pck[d.pck]=!S.pck[d.pck];render();return true}
- if(d.acue){const [rid,k]=d.acue.split(':');const r=REU.find(x=>x.id===rid),a=r.ac[+k];a.ti=mkTask(r.c,a.que,a.area,'Sale de la reunión «'+r.t+'»');render();openT(a.ti);return true}
+ if(d.acue){const [rid,k]=d.acue.split(':');const r=REU.find(x=>x.id===rid),a=r.ac[+k];a.ti=attachTask(r.c,a.que,a.area,'Sale de la reunión «'+r.t+'»');render();openT(a.ti);return true}
  return false}
 /* ---------- Crear una tarea a mano ---------- */
 function newTask(cid){const hoyIso=iso(dd(3));
@@ -1712,11 +1714,20 @@ async function avisosLoad(){if(!tLoaded)return setTimeout(avisosLoad,3000);let j
   if(c&&a.t==='drive'){const ab=T.findIndex(t=>t.drive===a.drive&&t.c===a.c&&t.s!=='hecha'&&t.deDrive);
    if(ab>=0){ti=ab;const t=T[ab];t.desc=(t.desc?t.desc+'\n':'')+'• '+a.x;t.reg.push(['Nuevo comentario del cliente en Drive','ahora']);if(t.s==='hecha')t.s='pendiente'}
    else{ti=mkTask(a.c,'Aplicar los comentarios de '+c.name+' en «'+(a.archivo||'el archivo')+'»',areaDe(a.archivo+' '+a.x),'Sale de los comentarios del cliente en Drive');const t=T[ti];t.drive=a.drive;t.deDrive=1;t.nueva=false;t.d=dd(1);t.desc='Comentarios del cliente (la agente lee el archivo y todos los comentarios abiertos):\n• '+a.x}}
-  else if(c&&(a.t==='coment'||a.t==='acceso')){ti=mkTask(a.c,a.t==='acceso'?'Acceso nuevo que pide '+c.name:'Atender el comentario de '+c.name,a.t==='acceso'?'Estrategia':areaDe(a.x),'Sale del portal del cliente');const t=T[ti];t.nueva=false;t.d=dd(1);t.desc=a.x;if(a.t==='acceso')t.s='toca'}
+  else if(c&&(a.t==='coment'||a.t==='acceso')){if(a.t==='acceso'){ti=mkTask(a.c,'Acceso nuevo que pide '+c.name,'Estrategia','Sale del portal del cliente');const t=T[ti];t.nueva=false;t.d=dd(1);t.desc=a.x;t.s='toca'}else{ti=attachTask(a.c,a.x,areaDe(a.x),'Comentario del cliente en su portal');const t=T[ti];if(!dkArr(t.items).length){t.t='Atender el comentario de '+c.name;t.nueva=false;t.d=dd(1);t.desc=a.x}}}
   if(c)notify((c.short||c.name)+' · '+a.x.replace(/^Comentó en /,'comentó en ').slice(0,220),ti!=null?T[ti].a:null,ti,'cliente');
   fetch('/api/oficina/avisos',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:a.id,tarea:ti!=null?tKey(T[ti]):''})}).catch(()=>{})}
  if((j.avisos||[]).length){tPersist();render();toast((j.avisos.length===1?'1 novedad':j.avisos.length+' novedades')+' de clientes')}}
 setTimeout(avisosLoad,6000);setInterval(avisosLoad,8*60000);
+/* En vez de crear una tarea por cada cosa, los puntos nuevos (reuniones, comentarios del cliente, lo que pide otra agente) van dentro de la tarea abierta de ese cliente y esa área */
+const palabras=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').split(/[^a-z0-9]+/).filter(w=>w.length>3);
+function madreDe(cid,area,txt,excl){const L=T.filter(t=>t.c===cid&&t.s!=='hecha'&&t.i!==excl&&(t.a===area||(area==='Copywriting'&&t.a==='Contenidos')||(area==='Contenidos'&&t.a==='Copywriting')));if(!L.length)return null;
+ const w=new Set(palabras(txt));const sc=t=>{const v=palabras(t.t+' '+dkArr(t.items).map(i=>i.txt).join(' '));return v.filter(x=>w.has(x)).length+(dkArr(t.items).length?0.5:0)-(t.rec?0.7:0)};
+ return L.map(t=>[t,sc(t)]).sort((a,b)=>b[1]-a[1]||a[0].d-b[0].d)[0][0]}
+function attachTask(cid,txt,area,origen,excl){const a=AREAS.includes(area)?area:'Estrategia',m=madreDe(cid,a,txt,excl);
+ if(m){(m.items=m.items||[]).push({txt:String(txt).slice(0,300),de:String(origen||'').slice(0,160),at:iso(TODAY),ok:false});m.reg.push(['Nuevo punto dentro: '+String(txt).slice(0,120),'ahora']);if(m.s==='hecha'){m.s='pendiente';m.p=0}return m.i}
+ return mkTask(cid,txt,a,origen)}
+function itemsHTML(t){const I=dkArr(t.items);if(!I.length)return '';const n=I.filter(i=>i.ok).length;return `<section class="td-card"><small>Puntos dentro de esta tarea · ${n}/${I.length}</small><ul class="its">${I.map((x,k)=>`<li class="${x.ok?'ok':''}"><button type="button" class="pck ${x.ok?'on':''}" data-itok="${t.i}:${k}" aria-pressed="${!!x.ok}">${x.ok?'✓':''}</button><span>${esc(x.txt)}${x.de?`<small>${esc(x.de)}</small>`:''}</span><button type="button" class="mini" data-itdel="${t.i}:${k}" aria-label="Quitar punto">×</button></li>`).join('')}</ul></section>`}
 function mkTask(cid,tt,area,origen){const a=AREAS.includes(area)?area:'Estrategia',ti=T.length;T.push({i:ti,c:cid,t:tt,a,s:'pendiente',d:dd(2),p:0,k:'apr',nueva:true,sum:null,out:'',reg:[[origen,'ahora']]});return ti}
 async function resumenOlivia(){const sample=await getS();if(!sample){toast('Claude no está disponible en esta vista');return}S.resLoad=1;render();
  const al=alertas().map(x=>'- '+x[1]).join('\n')||'- Ninguna';
@@ -1757,8 +1768,8 @@ ${notas.slice(0,20000)}
 Responde solo con JSON: {"resumen":"3 a 5 frases","acuerdos":[{"que":"tarea concreta en una frase","area":"una de las áreas exactas"}]}`;
  try{const o=await sample.json(prompt,{modelTier:'default',cache:false});const ac=(Array.isArray(o.acuerdos)?o.acuerdos:[]).slice(0,10).map(a=>({que:String(a.que||'').slice(0,200),area:AREAS.includes(a.area)?a.area:'Estrategia'})).filter(a=>a.que);
   const r={id:'r'+Date.now(),c:cid,t:tit,w:iso(TODAY)+' '+hhmm(),l:'Notas de Alba',res:String(o.resumen||'').slice(0,2000),ac};
-  r.ac.forEach(a=>{a.ti=mkTask(cid,a.que,a.area,'Sale de la reunión «'+tit+'»')});REU.push(r);
-  agentSays('Estrategia','He resumido «'+tit+'» con '+c.name+' y he creado '+ac.length+' tarea'+(ac.length===1?'':'s')+' a partir de los acuerdos. Las tienes en Reuniones y en Tareas.');
+  r.ac.forEach(a=>{a.ti=attachTask(cid,a.que,a.area,'Sale de la reunión «'+tit+'»')});REU.push(r);
+  agentSays('Estrategia','He resumido «'+tit+'» con '+c.name+' y he repartido '+ac.length+' acuerdo'+(ac.length===1?'':'s')+' en las tareas de cada área (dentro de las que ya había abiertas). Las tienes en Reuniones y en Tareas.');
   notify('Olivia ha resumido «'+tit+'» y ha creado '+ac.length+' tareas','Estrategia',null,'chat');S.mtLoad=0;render();toast('Reunión resumida')}
  catch(e){S.mtLoad=0;render();toast(ERRS[e&&e.code]||'No se ha podido resumir.')}}
 function erpBind(){
