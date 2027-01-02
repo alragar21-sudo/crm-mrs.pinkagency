@@ -2572,6 +2572,11 @@ function tDiscard(t){aprende(t,t.nueva?'propuesta_descartada':'descartada');cons
  delete tCache[k];if(DB)DB.doc('tareas/'+k).delete().catch(()=>toast('No se ha podido borrar del servidor.'));toast('Tarea descartada');tPersist()}
 function tPersist(){if(!DB||!tLoaded)return;clearTimeout(tTimer);tTimer=setTimeout(()=>{T.forEach(t=>{const k=tKey(t);let j;try{j=JSON.stringify(tSer(t))}catch(e){return}if(tCache[k]===j)return;if(j.length>800000)return;tCache[k]=j;DB.doc('tareas/'+k).set(JSON.parse(j)).catch(()=>{})});
  const ch=CHAT.slice(-150).map(m=>m.ti!=null&&T[m.ti]?{...m,tk:tKey(T[m.ti])}:m);let cj='';try{cj=JSON.stringify(ch)}catch(e){}if(cj&&cj!==chCache){chCache=cj;DB.doc('ajustes/chat').set({m:JSON.parse(cj)}).catch(()=>{})}},1500)}
+/* Otra pestaña o dispositivo ha cambiado las tareas: se quitan las borradas y se traen las nuevas (sin pisar lo que estás editando aquí) */
+function tSync(docs){if(!tLoaded)return;const ks=new Set(docs.map(d=>d[0]));const gone=T.filter(t=>{const k=tKey(t);return tCache[k]!=null&&!ks.has(k)});
+ if(gone.length){const del=new Set(gone);gone.forEach(t=>delete tCache[tKey(t)]);for(let i=T.length-1;i>=0;i--)if(del.has(T[i]))T.splice(i,1);const map=new Map();T.forEach((x,j)=>map.set(x.i,j));T.forEach((x,j)=>{if(x.origen!=null)x.origen=map.has(x.origen)?map.get(x.origen):null;x.i=j});for(let n=NOTIF.length-1;n>=0;n--){const x=NOTIF[n];if(x.ti!=null){if(map.has(x.ti))x.ti=map.get(x.ti);else NOTIF.splice(n,1)}}CHAT.forEach(x=>{if(x.ti!=null)x.ti=map.has(x.ti)?map.get(x.ti):null})}
+ const have=new Set(T.map(tKey)),nuevos=docs.filter(d=>!have.has(d[0]));const cambiados=docs.filter(d=>have.has(d[0])&&tCache[d[0]]!=null&&tCache[d[0]]!==JSON.stringify(d[1]));
+ if(nuevos.length||cambiados.length)tLoad([...nuevos,...cambiados]);if(gone.length||nuevos.length||cambiados.length)soft()}
 function tLoad(docs){const ex=new Set(S.real?[]:[]);docs.forEach(([k,v])=>{if(!v||!v.t||!v.c||!C.some(c=>c.id===v.c))return;const o={...v};delete o.origenK;if(o.d)o.d=pd(String(o.d).slice(0,10));let t=T.find(x=>tKey(x)===k);if(t)Object.assign(t,o);else{t={...o,i:T.length,reg:o.reg||[]};T.push(t)}tCache[k]=JSON.stringify(v)});
  docs.forEach(([k,v])=>{if(v&&v.origenK){const t=T.find(x=>tKey(x)===k),o=T.find(x=>tKey(x)===v.origenK);if(t&&o)t.origen=o.i}})}
 /* ---------- Conexiones MCP de cada cliente (reales, desde tu servidor) ---------- */
@@ -2708,7 +2713,7 @@ async function dbInit(){let db=null;try{db=window.claude?await window.claude.use
  db.collection('presupuestos').onSnapshot(q=>{PRES.length=0;q.docs.forEach(d=>{const v=d.data();if(v&&v.D&&v.cli)PRES.push({id:d.id,...v})});presRef();soft()},()=>{presRef();soft()});
  db.collection('minutas').onSnapshot(q=>{MINS.length=0;q.docs.forEach(d=>MINS.push({id:d.id,...d.data()}));applyMins();soft()},()=>{});
  db.doc('ajustes/agencia').onSnapshot(sn=>{if(sn.exists){const v=sn.data();if(typeof v.costeH==='number')COSTE_H=v.costeH;if(v.real&&!S.realDone){S.real=1;realMode()}}S.agLoaded=1;tryLoadT();soft()},()=>{S.agLoaded=1;tryLoadT()});
- {let tl=null,cl=null;db.collection('tareas').onSnapshot(q=>{if(tl)return;tl=q.docs.map(d=>[d.id,d.data()]);tryLoadT()},()=>{tl=[];tryLoadT()});db.doc('ajustes/chat').onSnapshot(sn=>{if(cl)return;cl=sn.exists?(sn.data().m||[]):[];tryLoadT()},()=>{cl=[];tryLoadT()});
+ {let tl=null,cl=null;db.collection('tareas').onSnapshot(q=>{if(tl){tSync(q.docs.map(d=>[d.id,d.data()]));return}tl=q.docs.map(d=>[d.id,d.data()]);tryLoadT()},()=>{tl=[];tryLoadT()});db.doc('ajustes/chat').onSnapshot(sn=>{if(cl)return;cl=sn.exists?(sn.data().m||[]):[];tryLoadT()},()=>{cl=[];tryLoadT()});
   window.__tl=()=>[tl,cl];}
 }
 function tryLoadT(){if(tLoaded||!S.agLoaded||!window.__tl)return;const [tl,cl]=window.__tl();if(!tl||!cl)return;tLoad(tl);if(cl.length){CHAT.length=0;cl.forEach(m=>{if(m.tk){const t=T.find(x=>tKey(x)===m.tk);m.ti=t?t.i:null}else if(m.ti!=null&&!T[m.ti])m.ti=null;CHAT.push(m)});chCache=JSON.stringify(CHAT.slice(-150))}tLoaded=1;S.tReady=1;setTimeout(applyMins,0);soft()}
