@@ -47,7 +47,7 @@ const inRange = (s: unknown, desde?: string, hasta?: string) => {
   return true;
 };
 
-const AREAS_OF = ["Estrategia", "Ventas", "Datos", "Diseño", "CM", "Copywriting", "Ads", "CRM", "Web", "SEO y reputación"];
+const AREAS_OF = ["Estrategia", "Ventas", "Legal", "Datos", "Diseño", "CM", "Copywriting", "Ads", "CRM", "Web", "SEO y reputación"];
 const CLIENTES_BASE: Record<string, string> = { nuc: "NUC components", ohana: "Ohana Diving" };
 const str = (v: unknown, n: number) => String(v ?? "").slice(0, n);
 

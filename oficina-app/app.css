@@ -786,3 +786,4 @@ a.pt-c{text-decoration:none;color:var(--fg)}
 .ag-sel{border:1px solid var(--line2);border-radius:999px;padding:8px 14px;background:var(--surface);color:inherit;font:inherit;font-size:14px;min-height:40px;max-width:100%}
 .rv-sub{display:grid;gap:10px;padding-top:6px}.rv-sub+.rv-sub{border-top:1px solid var(--line2);padding-top:14px;margin-top:6px}
 .rv-subh{display:flex;align-items:center;gap:8px}.rv-subh b{font-size:15px}
+.lg-doc{line-height:1.55}.lg-doc h2{font-size:20px;margin:0 0 10px}.lg-doc h3{font-size:14px;margin:16px 0 4px;color:var(--ink,#530F0E)}.lg-doc p{margin:0 0 6px;font-size:14px}
