@@ -317,16 +317,6 @@ const SUMS={
 };
 // c, t, area, st, día (desde hoy), pasos hechos, permiso, nueva, sum, out
 const T=[
- ['nuc','Plantillas de WhatsApp para el CRM','CRM','aprobar',0,2,'apr',0,'wa',WA],
- ['nuc','Crear los formularios de Meta y conectarlos al CRM','Ads','toca',0,0,'apr',0,'forms',''],
- ['nuc','Guiones de los 5 ganchos de 15 s','CM','hecha',-1,3,'auto',0,'hooks',HOOKS],
- ['nuc','Resumen de preguntas abiertas para NUC','Estrategia','hecha',-1,3,'auto',0,null,PREG],
- ['nuc','Secuencia de email de 21 días (7 correos)','CRM','curso',3,1,'auto',0,null,''],
- ['nuc','Guion de llamada y plantilla del estudio de viabilidad','Estrategia','curso',3,1,'auto',0,null,''],
- ['nuc','Calendario orgánico: 4 publicaciones y 2 reels','CM','pendiente',4,0,'auto',1,null,''],
- ['nuc','Programar las publicaciones en Metricool','CM','pendiente',4,0,'apr',1,null,''],
- ['nuc','Prueba de 500 €: un lead recorre todo el circuito','Ads','pendiente',3,0,'apr',1,null,''],
- ['nuc','Carrusel "Obra tradicional frente a NUC"','Diseño','pendiente',5,0,'auto',1,null,''],
  ['sonrisa','Mover 15 % del presupuesto a Implantes','Ads','aprobar',-2,2,'apr',0,null,'Cambia el gasto en Meta Ads y Google Ads. Propuesta de Claude: hacerlo hoy y revisar el coste por lead el lunes.'],
  ['lumen','Palabras clave y SEO local para la página de reformas integrales','SEO y reputación','pendiente',2,0,'apr',0,null,''],
  ['sonrisa','Responder 6 reseñas nuevas de Google','SEO y reputación','aprobar',-1,2,'apr',0,null,'6 borradores listos. Revisa la reseña de 2 estrellas antes de publicar.'],
@@ -356,7 +346,7 @@ function inDay(t){const n=dayN(t),last=(()=>{let k=0,n2=0;while(k<5){n2++;if(dd(
  return S.day==='todos'||(S.day==='ret'&&late(t))||(S.day==='hoy'&&n===0)||(S.day==='despues'&&n>last)||(S.day==='d'+n)}
 function tcard(t,showC){const c=CBY[t.c],n=dayN(t);
  return `<div class="tk2 ${t.s}" data-t="${t.i}" tabindex="0" role="button" draggable="true"><div class="top"><span class="st ${t.s}">${ST[t.s]}</span><span class="dchip ${late(t)?'late':''}">📅 ${late(t)?'Retrasada · '+t.d.getDate()+' '+MN[t.d.getMonth()]:dlabel(t.d)}</span></div>
- <b>${esc(t.t)}</b>${t.nueva?'<span class="tg">Nueva · propuesta por Claude</span>':''}
+ <b>${esc(t.t)}</b>${t.nueva?'<span class="tg">Nueva · propuesta por '+esc(propDe(t))+'</span>':''}
  <div class="ft"><span style="display:inline-flex;align-items:center;gap:6px">${agav(t.a)}${ag(t.a)[0]}${showC?' · '+esc(c.name):''}<span class="ftx"> · ${t.p}/3 pasos</span>${revOf(t)?` · <a class="tk-rev" href="#rev-${t.i}">Revisión cliente</a>`:''}</span><span class="bt">${t.s==='aprobar'||t.nueva?`<button class="mini" data-tdesc="${t.i}" title="Descartar la tarea">Descartar</button><button class="mini pri" data-ok="${t.i}">Aprobar</button>`:''}${t.s==='toca'?`<button class="mini" data-t="${t.i}">Ver qué hacer</button>`:''}${t.s!=='hecha'?`<button class="chk" data-done="${t.i}" aria-label="Marcar como hecha" title="Marcar como hecha">✓</button>`:''}</span></div></div>`}
 function boardHTML(list,showC){const vis=list.filter(t=>(S.view!=='tareas'&&S.view!=='cliente'?inDay(t):true)&&(!S.nohe||t.s!=='hecha')&&(!S.q||t.t.toLowerCase().includes(S.q.toLowerCase())));
  const ab=t=>t.s!=='hecha',FD=[['Retrasadas',t=>late(t),'#A3271F'],['Hoy',t=>ab(t)&&dayN(t)===0,'#E492B4'],['Mañana',t=>ab(t)&&dayN(t)===1,'#C98A1E'],['Pasado mañana',t=>ab(t)&&dayN(t)===2,'#C9BFB0'],['+3 días',t=>ab(t)&&dayN(t)>=3,'#7A5A52'],['Finalizadas',t=>t.s==='hecha','#5E8C5A']];
@@ -388,14 +378,20 @@ function vRevisar(){const all=T.filter(t=>needs(t)||late(t)||t.nueva),F=t=>(!S.r
  ${tot?'':`<section class="panel"><p style="margin:0;font-size:15px">${S.rvC||S.rvE?'Nada con estos filtros.':'Todo al día. No hay nada esperándote ✓'}</p></section>`}
  ${blk('Para aprobar','Las agentes han terminado y esperan tu visto bueno',ap,ap.length>1?'<button class="btn sm" data-okall="1">Aprobar todo</button>':'','#E2B566')}
  ${blk('Te toca','Cosas que solo puedes hacer tú',to,'','#A3271F')}
- ${blk('Retrasadas','Claude propone pasarlas a hoy',la,'<button class="btn sm" data-latefix="1">Pasar todas a hoy</button>','#7A5A52')}
- ${blk('Propuestas nuevas','Claude las ha propuesto desde los objetivos',nu,'<button class="btn sm" data-newok="1">Aprobar todas</button>','#E492B4')}`}
+ ${blk('Retrasadas','Olivia propone pasarlas a hoy',la,'<button class="btn sm" data-latefix="1">Pasar todas a hoy</button>','#7A5A52')}
+ ${nuGrp(nu)}`}
+/* Quién propone cada tarea nueva: la agente que la pidió (su registro) o Olivia, que propone desde los objetivos */
+function propDe(t){const r=String(((t.reg||[])[0]||[])[0]||''),m=/Propuesta por ([A-ZÁÉÍÓÚ][a-záéíóúñ]+)/.exec(r);const n=m&&m[1];return n&&n!=='Claude'&&Object.values(AG).some(x=>x[0]===n)?n:'Olivia'}
+function nuGrp(nu){if(!nu.length)return '';const G={};nu.forEach(t=>{const n=propDe(t);(G[n]=G[n]||[]).push(t)});
+ const ks=Object.keys(G).sort((x,y)=>x==='Olivia'?-1:y==='Olivia'?1:x.localeCompare(y));
+ return `<section class="panel rv-b"><div class="ph"><h2><i class="cdot" style="background:#E492B4"></i> Propuestas nuevas · ${nu.length}</h2><span class="rv-a"><span class="note">Divididas por quién las propone</span><button class="btn sm" data-newok="1">Aprobar todas</button></span></div>
+ ${ks.map(n=>{const a=Object.keys(AG).find(k=>AG[k][0]===n)||'Estrategia',L=G[n].sort((x,y)=>x.d-y.d);return `<div class="rv-sub"><div class="rv-subh">${agav(a,'sm')}<b>${esc(n)}</b><span class="note">${n==='Olivia'?'desde los objetivos del cliente':'pide trabajo a otra área'} · ${L.length}</span></div><div class="rvg">${L.map(t=>tcard(t,true)).join('')}</div></div>`}).join('')}</section>`}
 function controls(list){const n=list.length,m=list.filter(needs).length;
  return `<div class="topr"><div class="tools"><span class="note">Agrupar por</span><div class="seg" role="group" aria-label="Agrupar"><button data-grp="area" aria-pressed="${S.grp==='area'}">Área</button><button data-grp="estado" aria-pressed="${S.grp==='estado'}">Estado</button><button data-grp="fecha" aria-pressed="${S.grp==='fecha'}">Fecha</button></div><div class="seg" role="group" aria-label="Detalle de las tarjetas"><button data-cmp="1" aria-pressed="${S.cmp}">Resumida</button><button data-cmp="0" aria-pressed="${!S.cmp}">Detallada</button></div></div>
  <div class="seg" role="group" aria-label="Qué ver"><button data-only="0" aria-pressed="${!S.only}">Todo · ${n}</button><button data-only="1" aria-pressed="${S.only}">Solo lo que me necesita · ${m}</button></div></div>`}
 function banners(list){const L=list.filter(late),N=list.filter(t=>t.nueva);let h='';
- if(L.length)h+=`<div class="bn late"><span><b>${L.length} retrasada${L.length>1?'s':''}</b> · Claude tiene una propuesta para cada una</span><span class="acts"><button class="btn sec sm" data-day="ret">Ver</button><button class="btn sm" data-latefix="1">Aprobar todo</button></span></div>`;
- if(N.length)h+=`<div class="bn new"><span><b>Nuevas tareas · ${N.length} por aprobar</b> · Claude las ha propuesto desde los objetivos; lo que encaja en una tarea abierta lo suma ahí</span><span class="acts"><button class="btn sec sm" data-shownew="1">Ver</button><button class="btn sm" data-newok="1">Aprobar todo</button></span></div>`;
+ if(L.length)h+=`<div class="bn late"><span><b>${L.length} retrasada${L.length>1?'s':''}</b> · Olivia tiene una propuesta para cada una</span><span class="acts"><button class="btn sec sm" data-day="ret">Ver</button><button class="btn sm" data-latefix="1">Aprobar todo</button></span></div>`;
+ if(N.length)h+=`<div class="bn new"><span><b>Nuevas tareas · ${N.length} por aprobar</b> · Olivia y el equipo las han propuesto desde los objetivos; lo que encaja en una tarea abierta lo suma ahí</span><span class="acts"><button class="btn sec sm" data-shownew="1">Ver</button><button class="btn sm" data-newok="1">Aprobar todo</button></span></div>`;
  return h}
 const fdate=d=>['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][d.getDay()]+', '+d.getDate()+' de '+['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'][d.getMonth()];
 const F1={ohana:'Presupuesto de las dos webs enviado el 10 de diciembre: 2.300 € a precio cerrado. Válido hasta el 9 de enero.',nuc:'Montando el circuito antes del lanzamiento en Meta del 7 de enero. Falta conectar el CRM y Meta.',sonrisa:'Los leads de implantes van bien; diciembre encarece el lead. Mover presupuesto si baja de 18 €.',brasa:'Campaña de cenas de empresa en marcha; los jueves aún no remontan.',lumen:'Llegan leads de reformas pequeñas: filtrando con palabras negativas.'};
@@ -874,8 +870,8 @@ V.addEventListener('click',e=>{const b=e.target.closest('button,a,.tk2,.ld-card'
  else if(d.only){S.only=d.only==='1';render()}
  else if(d.rng){S.rng=+d.rng;render()}
  else if(d.r){S.rcli=d.r}
- else if(d.latefix){const list=(S.view==='cliente'?T.filter(t=>t.c===S.cli):T).filter(late);list.forEach(t=>{t.d=new Date(TODAY);t.reg.push(['Aceptada la propuesta de Claude: pasa a hoy','ahora'])});toast(list.length+' retrasadas pasan a hoy con la propuesta de Claude');render()}
- else if(d.shownew){S.day='todos';S.only=false;render();toast('Las nuevas llevan la etiqueta «Nueva · propuesta por Claude»')}
+ else if(d.latefix){const list=(S.view==='cliente'?T.filter(t=>t.c===S.cli):T).filter(late);list.forEach(t=>{t.d=new Date(TODAY);t.reg.push(['Aceptada la propuesta de Olivia: pasa a hoy','ahora'])});toast(list.length+' retrasadas pasan a hoy con la propuesta de Claude');render()}
+ else if(d.shownew){S.day='todos';S.only=false;render();toast('Las nuevas llevan la etiqueta «Nueva · propuesta por…»')}
  else if(d.newok){const list=(S.view==='cliente'?T.filter(t=>t.c===S.cli):T).filter(t=>t.nueva);list.forEach(t=>{t.nueva=false;t.reg.push(['Aprobada para el tablero','ahora'])});toast(list.length+' tareas nuevas aprobadas');render()}
  else if(b.id==='plan'){newTask(S.view==='cliente'?S.cli:'')}});
 V.addEventListener('keydown',e=>{const c=e.target.closest('.tk2');if(c&&e.target===c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openT(+c.dataset.t)}});
