@@ -91,8 +91,8 @@ export async function pedirIA(o: {
   if (propias.length) propias[propias.length - 1] = { ...propias[propias.length - 1], cache_control: { type: "ephemeral" } } as Anthropic.Tool;
   const web = o.internet
     ? ([
-        { type: "web_search_20260209", name: "web_search", max_uses: nivel === "rapido" ? 3 : 6 },
-        { type: "web_fetch_20260209", name: "web_fetch", max_uses: nivel === "rapido" ? 3 : 6, max_content_tokens: 12000 },
+        { type: "web_search_20260209", name: "web_search", max_uses: nivel === "rapido" ? 2 : 4 },
+        { type: "web_fetch_20260209", name: "web_fetch", max_uses: nivel === "rapido" ? 2 : 4, max_content_tokens: 6000 },
       ] as unknown as Anthropic.Tool[])
     : [];
   const tools = propias.length || web.length ? [...propias, ...web] : undefined;

@@ -35,7 +35,9 @@ export async function POST(req: Request) {
   let herramientas: Parameters<typeof pedirIA>[0]["herramientas"];
   // Sin cliente (chat del equipo, resúmenes…) usan las conexiones de la agencia, que incluyen el porfolio de Meta con las cuentas de los clientes.
   if (!b.cli) b.cli = "agencia";
-  if (b.cli && /^[a-z0-9_-]{1,40}$/.test(b.cli)) {
+  // Ahorro: las herramientas de Meta y demás conexiones solo van cuando el texto habla de anuncios, campañas o métricas (cada definición cuesta tokens en cada llamada).
+  const quiereMCP = /meta|facebook|instagram|anuncio|campañ|ads\b|google ads|métric|metric|cpl|cpa|ctr|cpm|roas|conversi|inversión|gasto|presupuesto diario|cuenta publicitaria|insight|rendimiento|alcance|impresion/i.test(prompt);
+  if (quiereMCP && b.cli && /^[a-z0-9_-]{1,40}$/.test(b.cli)) {
     // Las del cliente y las de la agencia (por ejemplo, el porfolio de Meta de Mrs. Pink).
     const cons = [...(await conexionesDe(user.account_id, b.cli).catch(() => [])), ...(b.cli !== "agencia" ? await conexionesDe(user.account_id, "agencia").catch(() => []) : [])];
     const mapa = new Map<string, { id: string; tool: string }>();
@@ -103,7 +105,7 @@ export async function POST(req: Request) {
       adjuntos: imgs.length ? [...(adjuntos || []), ...imgs] : adjuntos,
       maxTokens: complex && Number(b.max) > 0 ? Math.min(Number(b.max), 16000) : fid ? 7000 : complex ? 6500 : 1400,
       herramientas,
-      internet: true,
+      internet: /https?:\/\/|busca|internet|investig|competenc|tendenc|novedad|normativ|mercado|fuente|actualidad|reseñ|biblioteca de anuncios|web|ley|plazo|formulario|irs|hacienda|boe/i.test(prompt + extra) || complex,
     });
     return NextResponse.json({ text: r.texto, usd: r.usd, modelo: r.modelo });
   } catch (e) {

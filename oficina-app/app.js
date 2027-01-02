@@ -895,14 +895,14 @@ function act(b){const d=b.dataset;
  if(d.ok&&T[+d.ok]&&T[+d.ok].s!=='aprobar'){const t=T[+d.ok];t.nueva=false;t.reg.push(['Propuesta aprobada por Alba','ahora']);toast('Aprobada: queda en el tablero de '+ag(t.a)[0]);tPersist();render();return true}
  if(d.agcta){const v=($('ag-cta')||{}).value;const c=CBY.agencia;if(!v||!c){toast('Elige una cuenta');return true}c.metaCuenta=v;cliSave(c);S.agAds=null;S.agAdsT=0;render();return true}
  if(d.tdesc){const t=T[+d.tdesc];if(!t)return true;if(S.tdArm!==t.i){S.tdArm=t.i;toast('Pulsa otra vez «Descartar» para borrar la tarea');setTimeout(()=>{S.tdArm=null},5000);return true}S.tdArm=null;tDiscard(t);close();render();return true}
- if(d.ok){const t=T[+d.ok];t.nueva=false;t.reg.push(['Aprobada por Alba','ahora']);const rv=t.razon&&t.razon.revisar;
+ if(d.ok){const t=T[+d.ok];aprende(t,t.nueva?'propuesta_aprobada':'aprobada');t.nueva=false;t.reg.push(['Aprobada por Alba','ahora']);const rv=t.razon&&t.razon.revisar;
  if(rv&&!t.seguido){t.seguido=1;t.s='pendiente';t.p=0;t.d=pd(rv.fecha);t.reg.push([ag(t.a)[0]+' la reprograma al '+fd(rv.fecha)+' para revisar: '+rv.que,'ahora']);agentSays(t.a,'Aprobado «'+t.t+'». Me la apunto para el '+fd(rv.fecha)+': '+rv.que);toast('Aprobada · '+ag(t.a)[0]+' vuelve a ella el '+fd(rv.fecha))}
  else{t.s='hecha';t.p=3;toast('Aprobada: '+t.t)}close();render();return true}
- if(d.no){const t=T[+d.no];t.s='curso';t.p=1;t.reg.push(['No aprobada: '+ag(t.a)[0]+' la rehace','ahora']);toast(ag(t.a)[0]+' la rehace con tus cambios');close();render();if(!LIVE)AGRUN(t);return true}
+ if(d.no){const t=T[+d.no];aprende(t,'no_aprobada');t.s='curso';t.p=1;t.reg.push(['No aprobada: '+ag(t.a)[0]+' la rehace','ahora']);toast(ag(t.a)[0]+' la rehace con tus cambios');close();render();if(!LIVE)AGRUN(t);return true}
  if(d.done){const t=T[+d.done];t.s='hecha';t.p=3;t.reg.push(['Finalizada','ahora']);toast('Hecha: '+t.t);close();render();return true}
  if(d.run&&LIVE){const t=T[+d.run];t.s='curso';t.p=1;t.nueva=false;t.reg.push(['Lanzada a mano','ahora']);toast(ag(t.a)[0]+' ha empezado');close();render();MPAG.run(t);return true}
  if(d.run){const t=T[+d.run];t.s='curso';t.p=1;t.nueva=false;t.reg.push(['Lanzada a mano','ahora']);toast(ag(t.a)[0]+' ha empezado a trabajar');close();render();AGRUN(t);return true}
- if(d.send){const t=T[+d.send],v=$('cmt').value.trim(),im=(S.cmtImgs||[]).filter(x=>x.id&&!x.up).map(x=>x.id);if((S.cmtImgs||[]).some(x=>x.up)){toast('Espera a que terminen de subir las imágenes');return true}if(!v&&!im.length)return true;S.cmtImgs=[];const ind=d.ind==='1';(t.coms=t.coms||[]).push({a:'Alba',txt:v,at:hhmm(),...(im.length?{imgs:im}:{})});
+ if(d.send){const t=T[+d.send],v=$('cmt').value.trim(),im=(S.cmtImgs||[]).filter(x=>x.id&&!x.up).map(x=>x.id);if((S.cmtImgs||[]).some(x=>x.up)){toast('Espera a que terminen de subir las imágenes');return true}if(!v&&!im.length)return true;S.cmtImgs=[];const ind=d.ind==='1';aprende(t,ind?'rehacer':'comentario',v);(t.coms=t.coms||[]).push({a:'Alba',txt:v,at:hhmm(),...(im.length?{imgs:im}:{})});
  if(ind){t.reg.push(['Indicación de Alba: '+v+(im.length?' (con '+im.length+' imagen'+(im.length>1?'es':'')+' en los comentarios)':''),'ahora']);t.s='curso';t.p=1;t.rehacer=1;toast(ag(t.a)[0]+' lo rehace con tu indicación');render();openT(t.i);if(!LIVE)AGRUN(t)}
  else{t.reg.push(['Comentario de Alba: '+(v||'(imagen)')+(im.length?' · '+im.length+' imagen'+(im.length>1?'es':''):''),'ahora']);render();openT(t.i);agentComment(t,v,im)}return true}
  if(d.ck){$('dr').querySelectorAll('[data-ck]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('cmt').placeholder=d.ck==='ind'?'Dile qué cambiar: lo rehace con tu indicación':'Escribe a la agente: te contesta aquí mismo';return true}
@@ -2196,7 +2196,7 @@ Cuando propongas un estilo, explica en qué referencia te inspiras. Pinterest no
 const NIVEL=`Nivel de la agencia (ejemplo real, el presupuesto de Ohana Diving): hallazgos concretos y verificables, con su consecuencia para el negocio («Solo está en español: gran parte de quien bucea en Miami Platja es turista y no encuentra la web en su idioma»); precios con su porqué y comparación («2.700 € cada una; como comparten base, las dos en 2.300 €»); titulares cortos y con personalidad («Dos webs que llenen la barca»); condiciones claras; frases cortas, sin relleno ni tecnicismos.`;
 const REVISOR={Legal:'Ventas',Ventas:'Estrategia',Estrategia:'Datos','Diseño':'Ads',CM:'Copywriting',Copywriting:'Estrategia',Contenidos:'Estrategia',Ads:'Datos',CRM:'Datos',Web:'SEO y reputación','SEO y reputación':'Web','Reputación':'Web',Datos:'Estrategia'};
 function brainOf(a){const b=BRAIN[a]||{},x=BRAIN_X[a]||{};return {ref:b.ref||'',checks:(x.checks&&x.checks.length?x.checks:b.checks)||[],errores:(x.errores&&x.errores.length?x.errores:b.errores)||[],bench:[b.bench,x.bench].filter(Boolean).join(' '),ejemplos:x.ejemplos||''}}
-function brainTxt(a){const b=brainOf(a);return `Tu cerebro profesional (métodos de referentes del sector: ${b.ref}).
+function brainTxt(a){const b=brainOf(a),ap=dkArr((BRAIN_X[a]||{}).aprendido).slice(0,20);return `${ap.length?'Lo que has aprendido de Alba (aplícalo siempre):\n'+ap.map(x=>'- '+x).join('\n')+'\n':''}Tu cerebro profesional (métodos de referentes del sector: ${b.ref}).
 Antes de entregar, repasa esta lista y corrige lo que no cumpla:
 ${b.checks.map(c=>'- '+c).join('\n')}
 Errores que no cometes:
@@ -2453,11 +2453,12 @@ const TSKIP=new Set(['i','elBusy','typing']);
 function tSer(t){const o={};for(const [k,v] of Object.entries(t)){if(TSKIP.has(k)||v===undefined||typeof v==='function')continue;o[k]=k==='d'&&v instanceof Date?iso(v):v}delete o.origen;if(t.origen!=null&&T[t.origen])o.origenK=tKey(T[t.origen]);return o}
 const tCache={};let tTimer=0,tLoaded=0,chCache='';
 /* Descartar una tarea: se borra del tablero y de la base de datos, y se recolocan los índices */
+function aprende(t,tipo,txt){try{if(!DB||!t)return;const id='ap'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);DB.doc('aprendizaje/'+id).set({a:t.a,sl:agSlug(t.a),c:t.c||'',tipo,txt:String(txt||'').slice(0,1500),tarea:String(t.t||'').slice(0,200),out:String(t.out||'').slice(0,1200),at:new Date().toISOString()}).catch(()=>{})}catch(e){}}
 function tDiscardMany(list){if(!list.length)return;const del=new Set(list);list.forEach(t=>{const k=tKey(t);delete tCache[k];if(DB)DB.doc('tareas/'+k).delete().catch(()=>{})});
  for(let i=T.length-1;i>=0;i--)if(del.has(T[i]))T.splice(i,1);const map=new Map();T.forEach((x,j)=>map.set(x.i,j));T.forEach((x,j)=>{if(x.origen!=null)x.origen=map.has(x.origen)?map.get(x.origen):null;x.i=j});
  for(let n=NOTIF.length-1;n>=0;n--){const x=NOTIF[n];if(x.ti!=null){if(map.has(x.ti))x.ti=map.get(x.ti);else NOTIF.splice(n,1)}}CHAT.forEach(x=>{if(x.ti!=null)x.ti=map.has(x.ti)?map.get(x.ti):null});
  toast(list.length===1?'1 propuesta descartada':list.length+' propuestas descartadas');tPersist()}
-function tDiscard(t){const k=tKey(t),i=T.indexOf(t);if(i<0)return;T.splice(i,1);
+function tDiscard(t){aprende(t,t.nueva?'propuesta_descartada':'descartada');const k=tKey(t),i=T.indexOf(t);if(i<0)return;T.splice(i,1);
  const map=new Map();T.forEach((x,j)=>{map.set(x.i,j)});T.forEach((x,j)=>{if(x.origen!=null)x.origen=map.has(x.origen)?map.get(x.origen):null});T.forEach((x,j)=>{x.i=j});
  for(let n=NOTIF.length-1;n>=0;n--){const x=NOTIF[n];if(x.ti!=null){if(map.has(x.ti))x.ti=map.get(x.ti);else NOTIF.splice(n,1)}}
  CHAT.forEach(x=>{if(x.ti!=null)x.ti=map.has(x.ti)?map.get(x.ti):null});
