@@ -23,6 +23,17 @@ export async function POST(req: Request) {
   const acc = user.account_id;
   const b = await req.json().catch(() => ({}));
   const cli = String(b.cli || "");
+  if (b.accion === "quitar-sub") {
+    // Quita la subcuenta de un cliente en el CRM solo si está vacía (sin contactos ni oportunidades).
+    const r = (await sql`SELECT data FROM crm_records WHERE account_id = ${acc} AND collection = 'of_clientes' AND id = ${cli}`) as Array<{ data: Record<string, unknown> }>;
+    const sub = String(r[0]?.data?.sub || "");
+    if (!sub || sub === SUB_AGENCIA) return NextResponse.json({ ok: true, sub: "" });
+    const uso = (await sql`SELECT count(*)::int AS n FROM crm_records WHERE account_id = ${acc} AND collection IN ('contactos','oportunidades','citas','facturas') AND data->>'sub' = ${sub}`) as Array<{ n: number }>;
+    if ((uso[0]?.n || 0) > 0) return NextResponse.json({ ok: false, motivo: "Su cuenta del CRM ya tiene contactos u oportunidades: no la borro." });
+    await sql`DELETE FROM crm_records WHERE account_id = ${acc} AND collection = 'subcuentas' AND id = ${sub}`;
+    await sql`UPDATE crm_records SET data = data || '{"sub":""}'::jsonb, updated_at = now() WHERE account_id = ${acc} AND collection = 'of_clientes' AND id = ${cli}`;
+    return NextResponse.json({ ok: true, sub: "" });
+  }
   if (b.accion === "portal-facturas") {
     // Lo que cada cliente ve en «Pagos» de su portal, para llevarlo a Facturación de la Oficina.
     const L = await listCol(acc, "pclientes");

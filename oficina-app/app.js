@@ -706,12 +706,12 @@ function openT(i){const t=T[i],c=CBY[t.c],P=ag(t.a),sm=t.sum?(Array.isArray(t.su
  $('tdate').addEventListener('change',e=>{const [y,m,d]=e.target.value.split('-').map(Number);if(!y)return;t.d=new Date(y,m-1,d);t.reg.push(['Fecha cambiada a '+d+' '+MN[m-1],'ahora']);tPersist();render();toast('Fecha cambiada')})}
 
 const MNL=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
-function cliSer(c){return {tReset:c.tReset||'',recOff:!!c.recOff,metaCuenta:c.metaCuenta||'',name:c.name,tel:c.tel||'',web:c.web||'',sub:c.sub||'',short:c.short,bg:c.bg,fg:c.fg,email:c.email||'',ct:CT[c.id]||null,sector:c.sector||'',meet:c.meet||'',resumen:F1[c.id]||'',
+function cliSer(c){return {contratado:!!c.contratado,tReset:c.tReset||'',recOff:!!c.recOff,metaCuenta:c.metaCuenta||'',name:c.name,tel:c.tel||'',web:c.web||'',sub:c.sub||'',short:c.short,bg:c.bg,fg:c.fg,email:c.email||'',ct:CT[c.id]||null,sector:c.sector||'',meet:c.meet||'',resumen:F1[c.id]||'',
  ficha:c.ficha.map(f=>({k:f[0],v:f[1]})),serv:[...c.serv],
  obj:c.obj.map(o=>({t:o[0],f:o[2]?o[2][0]+'-'+String(o[2][1]+1).padStart(2,'0')+'-'+String(o[2][2]).padStart(2,'0'):'',det:o[3]||'',pct:o[4]==null?null:o[4]})),
  mem:c.mem.map(m=>({k:m[0],v:m[1]})),brain:c.brain.map(g=>({g:g[0],items:g[1].map(m=>({t:m[0],src:m[1]||''}))})),
  integ:c.integ.map(g=>({code:g[0],n:g[1],desc:g[2],st:g[3],nota:g[4]||''}))}}
-function cliApply(c,v){if(!v)return;if(v.name)c.name=v.name;if(v.short)c.short=v.short;if(v.bg)c.bg=v.bg;if(v.fg)c.fg=v.fg;if('email' in v)c.email=v.email;if('metaCuenta' in v)c.metaCuenta=v.metaCuenta;if('tReset' in v)c.tReset=v.tReset||'';if('recOff' in v)c.recOff=!!v.recOff;if('tel' in v)c.tel=v.tel;if('web' in v)c.web=v.web;if('sub' in v)c.sub=v.sub;if(v.ct&&typeof v.ct==='object')CT[c.id]={...(CT[c.id]||{}),...v.ct};
+function cliApply(c,v){if(!v)return;if(v.name)c.name=v.name;if(v.short)c.short=v.short;if(v.bg)c.bg=v.bg;if(v.fg)c.fg=v.fg;if('email' in v)c.email=v.email;if('metaCuenta' in v)c.metaCuenta=v.metaCuenta;if('tReset' in v)c.tReset=v.tReset||'';if('contratado' in v)c.contratado=!!v.contratado;if('recOff' in v)c.recOff=!!v.recOff;if('tel' in v)c.tel=v.tel;if('web' in v)c.web=v.web;if('sub' in v)c.sub=v.sub;if(v.ct&&typeof v.ct==='object')CT[c.id]={...(CT[c.id]||{}),...v.ct};
  if(v.archivado){const k=C.indexOf(c);if(k>=0)C.splice(k,1);if(S.cli===c.id&&S.view==='cliente')location.hash='#clientes'}if('sector' in v)c.sector=v.sector;if('meet' in v)c.meet=v.meet;if('resumen' in v)F1[c.id]=v.resumen;
  if(Array.isArray(v.ficha))c.ficha=v.ficha.map(f=>[f.k||'',f.v||'']);if(Array.isArray(v.serv))c.serv=v.serv.map(String);
  if(Array.isArray(v.obj))c.obj=v.obj.filter(o=>o.t).map(o=>{const [y,m,d]=(o.f||iso(TODAY)).split('-').map(Number);return [o.t,d+' '+MNL[m-1]+' '+y,[y,m-1,d],o.det||'',o.pct==null||o.pct===''?null:+o.pct]});
@@ -858,7 +858,7 @@ function act(b){const d=b.dataset;
  if(d.madres){openMadres(d.madres);return true}
  if(d.pn){openPanel(d.pn,S.cli);return true}
  return false}
-document.getElementById('dr').addEventListener('click',e=>{const b=e.target.closest('[data-x],[data-ok],[data-no],[data-tdesc],[data-done],[data-run],[data-send],[data-ck],[data-t],[data-cxsave],[data-cxprobar],[data-cxdel],[data-cxpre],[data-cfgsave],[data-cfgsub],[data-cfgnew],[data-cfgsync],[data-recoff],[data-treset]');if(b)act(b)});
+document.getElementById('dr').addEventListener('click',e=>{const b=e.target.closest('[data-x],[data-ok],[data-no],[data-tdesc],[data-done],[data-run],[data-send],[data-ck],[data-t],[data-cxsave],[data-cxprobar],[data-cxdel],[data-cxpre],[data-cfgsave],[data-cfgsub],[data-cfgnew],[data-cfgsync],[data-recoff],[data-treset],[data-cfgtipo]');if(b)act(b)});
 const V=$('view');
 V.addEventListener('click',e=>{const b=e.target.closest('button,a,.tk2,.ld-card');if(!b)return;const d=b.dataset;if(b.id==='ag-clr'){S.agc='';S.agst='';render();return}
  if(d.pc){e.preventDefault();openPC(d.pc);return}
@@ -1216,7 +1216,7 @@ function vHoy(){const h=new Date().getHours(),sal=h<14?'Buenos días,':h<21?'Bue
  <div class="o-quick">${[['Tareas por revisar',nd.length,'Revisar','#revisar'],['Reuniones por fijar',REU.filter(r=>!r.w).length,'Ver agenda','#reuniones'],['Facturas pendientes',pen.length+ven.length,'Cobrar','#facturacion'],['Accesos por recibir',ACC.filter(a=>!a.rev).length,'Ver accesos','#accesos'],['Presupuestos sin firmar',sinFirma.length,'Ver clientes','#clientes']].map(([l,v,b,hr])=>`<a class="o-qk" href="${hr}"><small>${l}</small><b>${v}</b><span>${b} ↗</span></a>`).join('')}</div>
  <div class="o-grid">
  <section class="panel o-s8"><div class="ph"><h2>Clientes</h2><a class="o-go" href="#clientes">Contratos →</a></div>
-  <div class="scroll"><table class="tb"><thead><tr><th>Cliente</th><th>Estado</th><th>Importe</th><th>Próximo hito</th><th>Salud</th></tr></thead><tbody>${C.map(c=>{const k=ct(c),[o,d]=nextHito(c),hh=health(c);return `<tr><td><a class="tlink" href="#c-${c.id}"><span class="av sm" style="background:${c.bg};color:${c.fg}">${esc(c.short)}</span>${esc(c.name)}</a></td><td style="white-space:normal">${esc(k.est||'')}</td><td style="white-space:normal">${k.feeTxt?esc(k.feeTxt):eur(k.fee)+' al mes'}</td><td style="white-space:normal">${esc(o[0])} <small class="note">· ${d>=0?d+' días':'pasado'}</small></td><td><span class="sem ${hh[0]}"><i></i>${hh[1]}</span></td></tr>`}).join('')}</tbody></table></div></section>
+  <div class="scroll"><table class="tb"><thead><tr><th>Cliente</th><th>Estado</th><th>Importe</th><th>Próximo hito</th><th>Salud</th></tr></thead><tbody>${C.map(c=>{const k=ct(c),[o,d]=nextHito(c),hh=health(c);return `<tr><td><a class="tlink" href="#c-${c.id}"><span class="av sm" style="background:${c.bg};color:${c.fg}">${esc(c.short)}</span>${esc(c.name)}</a>${c.contratado?' <span class="pill">Proyecto contratado</span>':''}</td><td style="white-space:normal">${esc(k.est||'')}</td><td style="white-space:normal">${k.feeTxt?esc(k.feeTxt):eur(k.fee)+' al mes'}</td><td style="white-space:normal">${esc(o[0])} <small class="note">· ${d>=0?d+' días':'pasado'}</small></td><td><span class="sem ${hh[0]}"><i></i>${hh[1]}</span></td></tr>`}).join('')}</tbody></table></div></section>
  <div class="o-s4 o-col"><div class="o-ins"><small>Dato de la semana</small><h2>${esc(ins.t)}</h2><p>${esc(ins.p)}</p>${ins.ti!=null&&ins.ti>=0?`<button class="btn sec" data-t="${ins.ti}">${ins.b}</button>`:`<a class="btn sec" href="${ins.href}">${ins.b}</a>`}</div>
   ${S.resumen?`<section class="panel"><div class="ph"><h2>Resumen de Olivia</h2><span>${esc(S.resumenAt||'')}</span></div><div class="cm">${agav('Estrategia')}<div><p style="white-space:pre-wrap">${esc(S.resumen)}</p></div></div></section>`:''}</div>
  </div>`}
@@ -1474,13 +1474,13 @@ async function factAuto(){if(S.factAutoT||!DB||!S.dbReady||S.dbOff)return;S.fact
   const add=f=>{const x={id:'f'+MPAG.newId().slice(3),n:'',c:'',con:'',imp:0,em:'',ve:'',est:'prevista',...f};FACT.push(x);saveRow('facturas',x);nuevas++};
   // 1) Portal: Pagos de cada cliente
   const j=await cfgPost({accion:'portal-facturas'}).catch(()=>null);
-  (j&&j.clientes||[]).forEach(pc=>{if(!CBY[pc.cli])return;dkArr(pc.pagos).forEach(pg=>{if(!pg||!pg.id)return;const k='portal:'+pc.cli+':'+pg.id,pagado=/pagad|cobrad/i.test(pg.est||'');
+  (j&&j.clientes||[]).forEach(pc=>{if(!CBY[pc.cli]||CBY[pc.cli].contratado)return;dkArr(pc.pagos).forEach(pg=>{if(!pg||!pg.id)return;const k='portal:'+pc.cli+':'+pg.id,pagado=/pagad|cobrad/i.test(pg.est||'');
    const ex=FACT.find(f=>f.src===k||(pg.num&&f.n===pg.num&&f.c===pc.cli));
    if(ex){if(!ex.src){ex.src=k;saveRow('facturas',ex)}if(pagado&&ex.est!=='cobrada'){ex.est='cobrada';saveRow('facturas',ex);cambios++}marca(k);return}
    if(vis.has(k))return;add({n:pg.num||'',c:pc.cli,con:pg.con||'Pago',imp:eurNum(pg.imp),em:String(pg.fecha||'').slice(0,10),ve:String(pg.vence||'').slice(0,10),est:pagado?'cobrada':pg.num?'pendiente':'prevista',src:k});marca(k)})});
   // 2) Presupuesto de cada cliente: sus pagos, como facturas previstas
   const cliDe=x=>{if(CBY[x.cli])return x.cli;if(String(x.cli).startsWith('ld:')){const p=ldBy(String(x.cli).slice(3));return p&&p.cli&&CBY[p.cli]?p.cli:''}return ''};
-  const porCli={};PRES.forEach(x=>{const c=cliDe(x);if(!c||esAg(CBY[c])||CBY[c].ejemplo||x.tipo!=='Presupuesto')return;if(!porCli[c]||String(x.at||'')>String(porCli[c].at||''))porCli[c]=x});
+  const porCli={};PRES.forEach(x=>{const c=cliDe(x);if(!c||esAg(CBY[c])||CBY[c].ejemplo||CBY[c].contratado||x.tipo!=='Presupuesto')return;if(!porCli[c]||String(x.at||'')>String(porCli[c].at||''))porCli[c]=x});
   Object.entries(porCli).forEach(([c,x])=>{const sec=dkArr(x.D&&x.D.secciones).find(s=>dkArr(s.pagos).length);if(!sec)return;const usados=new Set();
    dkArr(sec.pagos).forEach((pg,i)=>{const k='pres:'+x.id+':'+i,imp=eurNum(pg.i);if(vis.has(k)||!imp){marca(k);return}
     const ya=FACT.find(f=>f.c===c&&!usados.has(f.id)&&Math.abs((+f.imp||0)-imp)<1);if(ya){usados.add(ya.id);marca(k);return}
@@ -2400,6 +2400,7 @@ function configHTML(c){if(!S.subs){S.subs='…';cfgPost({accion:'subcuentas'}).t
   <p class="note" style="margin:0 0 6px">${cur?`Vinculado a la subcuenta <b>${esc(cur.nombre)}</b>. Los datos y las conexiones de aquí se copian a su CRM (Integraciones).`:'Todavía no tiene subcuenta en el CRM. Vincúlalo a una o créala: así sus datos y conexiones salen también en su CRM.'}</p>
   <label class="ef"><span>Subcuenta</span><select id="cf-sub"><option value="">— Sin vincular —</option>${subs.map(x=>`<option value="${esc(x.id)}" ${x.id===c.sub?'selected':''}>${esc(x.nombre)}</option>`).join('')}</select></label>
   <div class="btnrow"><button class="btn sec sm" data-cfgsub="${esc(c.id)}">Vincular</button><button class="btn sec sm" data-cfgnew="${esc(c.id)}">Crear su subcuenta en el CRM</button>${c.sub?`<button class="btn sm" data-cfgsync="${esc(c.id)}">Sincronizar ahora</button><a class="btn sec sm" href="https://crm.mrspinkagency.com/crm" target="_blank" rel="noopener">Abrir el CRM ↗</a>`:''}</div>`}</section>
+ <section class="td-card"><small>Tipo</small><p class="note" style="margin:0 0 6px">${c.contratado?'<b>Proyecto contratado:</b> trabajas para su proyecto. Sin portal, sin presupuestos ni facturas automáticas y sin cuenta en el CRM.':'Cliente de la agencia: con portal, presupuestos y su cuenta en el CRM.'}</p><div class="btnrow"><button class="btn sec sm" data-cfgtipo="${esc(c.id)}">${c.contratado?'Pasar a cliente':'Marcar como proyecto contratado'}</button></div></section>
  <section class="td-card"><small>Tareas</small><p class="note" style="margin:0 0 6px">${c.recOff?'Las tareas recurrentes (revisiones, seguimientos semanales…) están <b>pausadas</b>: no se crea ninguna nueva hasta que las actives.':'Las tareas recurrentes se crean solas según sus servicios.'}${c.tReset?' Empezado de cero el '+fd(c.tReset.slice(0,10))+': las minutas anteriores ya no crean tareas.':''}</p>
   <div class="btnrow"><button class="btn sec sm" data-recoff="${esc(c.id)}">${c.recOff?'Activar las recurrentes':'Pausar las recurrentes'}</button><button class="btn sec sm ${S.delArm==='tr:'+c.id?'danger':''}" data-treset="${esc(c.id)}">${S.delArm==='tr:'+c.id?'¿Seguro? Se borran todas sus tareas':'Empezar de cero'}</button></div></section>
  <section class="td-card"><small>Conexiones MCP de ${esc(c.name)}</small></section>${conexHTML(c)}`}
@@ -2408,7 +2409,8 @@ function tResetCli(c){const L=T.filter(t=>t.c===c.id);L.forEach(t=>{const k=tKey
  for(let i=T.length-1;i>=0;i--)if(T[i].c===c.id)T.splice(i,1);const map=new Map();T.forEach((x,j)=>map.set(x.i,j));T.forEach((x,j)=>{if(x.origen!=null)x.origen=map.has(x.origen)?map.get(x.origen):null;x.i=j});
  for(let n=NOTIF.length-1;n>=0;n--){const x=NOTIF[n];if(x.ti!=null){if(map.has(x.ti))x.ti=map.get(x.ti);else NOTIF.splice(n,1)}}CHAT.forEach(x=>{if(x.ti!=null)x.ti=map.has(x.ti)?map.get(x.ti):null});
  c.tReset=new Date().toISOString();c.recOff=true;cliSave(c);tPersist();toast(L.length+' tareas de '+c.name+' borradas. Empezáis de cero.')}
-function cfgAct(d){if(d.recoff){const c=CBY[d.recoff];if(c){c.recOff=!c.recOff;cliSave(c);if(!c.recOff)ensureRec();tPersist();openPanel('config',c.id);render()}return true}
+function cfgAct(d){if(d.cfgtipo){const c=CBY[d.cfgtipo];if(c){c.contratado=!c.contratado;cliSave(c).then(()=>c.contratado?cfgPost({accion:'quitar-sub',cli:c.id}).then(j=>{if(j&&j.ok)c.sub='';else if(j&&j.motivo)toast(j.motivo)}).catch(()=>{}):(S.autoSubs=0,autoSubs())).then(()=>{openPanel('config',c.id);render()});toast(c.contratado?c.name+': proyecto contratado':c.name+': cliente')}return true}
+ if(d.recoff){const c=CBY[d.recoff];if(c){c.recOff=!c.recOff;cliSave(c);if(!c.recOff)ensureRec();tPersist();openPanel('config',c.id);render()}return true}
  if(d.treset){const c=CBY[d.treset];if(!c)return true;if(S.delArm!=='tr:'+c.id){S.delArm='tr:'+c.id;openPanel('config',c.id);return true}S.delArm='';tResetCli(c);openPanel('config',c.id);render();return true}
  
  if(d.cfgsave){const c=CBY[d.cfgsave];if(!c)return true;const g=id=>($(id)||{}).value||'';c.name=g('cf-n').trim()||c.name;c.sector=g('cf-s').trim();c.email=g('cf-e').trim();c.tel=g('cf-t').trim();c.web=g('cf-w').trim();
@@ -2425,7 +2427,7 @@ function vConector(){const cn=S.cn;
 
 /* Cada cliente de la Oficina tiene su cuenta (subcuenta) en el CRM, creada y sincronizada sola */
 async function autoSubs(){if(S.autoSubs||!DB)return;S.autoSubs=1;let hechos=0;
- for(const c of C){if(c.ejemplo||c.arch||c.archivado)continue;if(esAg(c)){if(!c.sub)c.sub='s-mrspink-agency';await cfgPost({accion:'sincronizar',cli:'agencia'}).catch(()=>{});continue}
+ for(const c of C){if(c.ejemplo||c.arch||c.archivado||c.contratado)continue;if(esAg(c)){if(!c.sub)c.sub='s-mrspink-agency';await cfgPost({accion:'sincronizar',cli:'agencia'}).catch(()=>{});continue}
   try{if(!c.sub){const j=await cfgPost({accion:'crear-sub',cli:c.id,nombre:c.name||c.short||c.id,sector:c.sector||'',email:c.email||''});if(j&&j.sub){c.sub=j.sub;await DB.doc('clientes/'+c.id).set(c._base?{...cliSer(c),base:c._base}:cliSer(c));hechos++}}
    else await cfgPost({accion:'sincronizar',cli:c.id})}catch(e){}}
  if(hechos)toast(hechos===1?'He creado su cuenta en el CRM a 1 cliente':'He creado su cuenta en el CRM a '+hechos+' clientes');S.subs=null}
