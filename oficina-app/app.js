@@ -2516,7 +2516,7 @@ async function dbInit(){let db=null;try{db=window.claude?await window.claude.use
  {let tl=null,cl=null;db.collection('tareas').onSnapshot(q=>{if(tl)return;tl=q.docs.map(d=>[d.id,d.data()]);tryLoadT()},()=>{tl=[];tryLoadT()});db.doc('ajustes/chat').onSnapshot(sn=>{if(cl)return;cl=sn.exists?(sn.data().m||[]):[];tryLoadT()},()=>{cl=[];tryLoadT()});
   window.__tl=()=>[tl,cl];}
 }
-function tryLoadT(){if(tLoaded||!S.agLoaded||!window.__tl)return;const [tl,cl]=window.__tl();if(!tl||!cl)return;tLoad(tl);if(cl.length){CHAT.length=0;cl.forEach(m=>{if(m.tk){const t=T.find(x=>tKey(x)===m.tk);m.ti=t?t.i:null}else if(m.ti!=null&&!T[m.ti])m.ti=null;CHAT.push(m)});chCache=JSON.stringify(CHAT.slice(-150))}tLoaded=1;S.tReady=1;soft()}
+function tryLoadT(){if(tLoaded||!S.agLoaded||!window.__tl)return;const [tl,cl]=window.__tl();if(!tl||!cl)return;tLoad(tl);if(cl.length){CHAT.length=0;cl.forEach(m=>{if(m.tk){const t=T.find(x=>tKey(x)===m.tk);m.ti=t?t.i:null}else if(m.ti!=null&&!T[m.ti])m.ti=null;CHAT.push(m)});chCache=JSON.stringify(CHAT.slice(-150))}tLoaded=1;S.tReady=1;setTimeout(applyMins,0);soft()}
 dbInit();
 
 MPAG.boot();
