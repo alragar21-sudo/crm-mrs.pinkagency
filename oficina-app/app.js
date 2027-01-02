@@ -297,7 +297,10 @@ const avsvg=(n,bg)=>{const L=LOOK[n]||LOOK.Claude,h=L.h,sk=L.sk;let back='',fron
  const fr=L.fr?[[14,23.6],[15.6,24.4],[13.4,25.2],[26,23.6],[24.4,24.4],[26.6,25.2]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r=".35" fill="#8A4A2A" opacity=".7"/>`).join(''):'';
  const hb=L.hb?`<path d="M11.4 16.2Q20 9.2 28.6 16.2" fill="none" stroke="${L.hb}" stroke-width="1.7" stroke-linecap="round"/>`:'';
  return `<svg viewBox="0 0 40 40" aria-hidden="true" style="width:100%;height:100%;display:block"><rect width="40" height="40" fill="${bg}"/>${back}<path d="M7 40Q8 31 20 31Q32 31 33 40Z" fill="${L.top}"/><rect x="17.5" y="27" width="5" height="5" fill="${sk}"/><ellipse cx="20" cy="21" rx="8.6" ry="9.6" fill="${sk}"/>${front}<circle cx="16.4" cy="22" r="1.05" fill="#30150E"/><circle cx="23.6" cy="22" r="1.05" fill="#30150E"/><circle cx="14.6" cy="25" r="1.5" fill="#E492B4" opacity=".55"/><circle cx="25.4" cy="25" r="1.5" fill="#E492B4" opacity=".55"/><path d="M17.8 26.3Q20 28.2 22.2 26.3" fill="none" stroke="${L.lip||'#530F0E'}" stroke-width="${L.lip?1.3:.9}" stroke-linecap="round"/>${fr}${hb}${gl}${ear}</svg>`};
-const agav=(a,cls)=>{const g=ag(a);return `<span class="av ${cls||'sm'}" title="${g[0]}" style="background:${g[1]};border-radius:50%;overflow:hidden;padding:0">${avsvg(g[0],g[1])}</span>`};
+// Retratos de las agentes (personas inventadas, hechas con IA). Si falta la foto o no carga, queda el dibujo.
+const FOTO={Olivia:'olivia',Vera:'vera',Nora:'nora',Martina:'martina','Lucía':'lucia',Frida:'frida',Lola:'lola',Clara:'clara',Ada:'ada',Greta:'greta',Iris:'iris'};
+const avfoto=(n,bg)=>avsvg(n,bg)+(FOTO[n]?`<img src="/oficina/lib/agentes/${FOTO[n]}.webp" alt="" onerror="this.remove()" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block">`:'');
+const agav=(a,cls)=>{const g=ag(a);return `<span class="av ${cls||'sm'}" title="${g[0]}" style="background:${g[1]};border-radius:50%;overflow:hidden;padding:0;position:relative">${avfoto(g[0],g[1])}</span>`};
 const ST={toca:'Te toca',aprobar:'Para aprobar',curso:'Agente trabajando',pendiente:'Pendiente',hecha:'Hecha'};
 const STORD=['toca','aprobar','curso','pendiente','hecha'];
 const dd=(n)=>{const d=new Date(TODAY);d.setDate(d.getDate()+n);return d};
