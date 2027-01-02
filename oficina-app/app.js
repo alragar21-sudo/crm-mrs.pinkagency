@@ -858,7 +858,7 @@ function act(b){const d=b.dataset;
  if(d.madres){openMadres(d.madres);return true}
  if(d.pn){openPanel(d.pn,S.cli);return true}
  return false}
-document.getElementById('dr').addEventListener('click',e=>{const b=e.target.closest('[data-x],[data-ok],[data-no],[data-tdesc],[data-done],[data-run],[data-send],[data-ck],[data-t],[data-cxsave],[data-cxprobar],[data-cxdel],[data-cxpre],[data-cfgsave],[data-cfgsub],[data-cfgnew],[data-cfgsync]');if(b)act(b)});
+document.getElementById('dr').addEventListener('click',e=>{const b=e.target.closest('[data-x],[data-ok],[data-no],[data-tdesc],[data-done],[data-run],[data-send],[data-ck],[data-t],[data-cxsave],[data-cxprobar],[data-cxdel],[data-cxpre],[data-cfgsave],[data-cfgsub],[data-cfgnew],[data-cfgsync],[data-recoff],[data-treset]');if(b)act(b)});
 const V=$('view');
 V.addEventListener('click',e=>{const b=e.target.closest('button,a,.tk2,.ld-card');if(!b)return;const d=b.dataset;if(b.id==='ag-clr'){S.agc='';S.agst='';render();return}
  if(d.pc){e.preventDefault();openPC(d.pc);return}
