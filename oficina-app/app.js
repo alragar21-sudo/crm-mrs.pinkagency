@@ -488,7 +488,7 @@ function tMadreKey(t){if(t.mk)return t.mk;const c=CBY[t.c];if(!c)return '';const
  return M[0].key}
 function madreByKey(key){const c=CBY[key.split(':')[0]];return c?madresDe(c).find(m=>m.key===key):null}
 function recNext(m,last){const d=last?new Date(last):new Date(TODAY);if(last){if(m.f==='semana')d.setDate(d.getDate()+7);else d.setMonth(d.getMonth()+1)}while(!(d.getDay()%6))d.setDate(d.getDate()+1);if(d<TODAY)return new Date(TODAY);return d}
-function ensureRec(){if(!tLoaded)return;C.forEach(c=>c.recOff?null:madresDe(c).filter(m=>m.f).forEach(m=>{const mine=T.filter(t=>t.rec===m.key);if(mine.some(t=>t.s!=='hecha'))return;
+function ensureRec(){if(!S.tReady)return;C.forEach(c=>c.recOff?null:madresDe(c).filter(m=>m.f).forEach(m=>{const mine=T.filter(t=>t.rec===m.key);if(mine.some(t=>t.s!=='hecha'))return;
  const last=mine.filter(t=>t.s==='hecha').sort((a,b)=>b.d-a.d)[0],d=recNext(m,last&&last.d);
  const lbl=m.f==='semana'?'semana del '+d.getDate()+' '+MN[d.getMonth()]:MES[d.getMonth()];
  T.push({i:T.length,c:c.id,t:m.n+' · '+lbl,a:m.a,s:'pendiente',d,p:0,k:'apr',nueva:false,sum:null,out:'',rec:m.key,mk:m.key,desc:m.n+' de '+c.name+' ('+FREQ[m.f].toLowerCase()+'). Revisar: '+m.sub.join(', ').toLowerCase()+'. Si hay que actuar, crear las subtareas.',reg:[['Tarea recurrente de «'+m.n+'» ('+FREQ[m.f].toLowerCase()+')','ahora']]})}))}
@@ -2388,7 +2388,7 @@ async function dbInit(){let db=null;try{db=window.claude?await window.claude.use
  {let tl=null,cl=null;db.collection('tareas').onSnapshot(q=>{if(tl)return;tl=q.docs.map(d=>[d.id,d.data()]);tryLoadT()},()=>{tl=[];tryLoadT()});db.doc('ajustes/chat').onSnapshot(sn=>{if(cl)return;cl=sn.exists?(sn.data().m||[]):[];tryLoadT()},()=>{cl=[];tryLoadT()});
   window.__tl=()=>[tl,cl];}
 }
-function tryLoadT(){if(tLoaded||!S.agLoaded||!window.__tl)return;const [tl,cl]=window.__tl();if(!tl||!cl)return;tLoad(tl);if(cl.length){CHAT.length=0;cl.forEach(m=>{if(m.tk){const t=T.find(x=>tKey(x)===m.tk);m.ti=t?t.i:null}else if(m.ti!=null&&!T[m.ti])m.ti=null;CHAT.push(m)});chCache=JSON.stringify(CHAT.slice(-150))}tLoaded=1;soft()}
+function tryLoadT(){if(tLoaded||!S.agLoaded||!window.__tl)return;const [tl,cl]=window.__tl();if(!tl||!cl)return;tLoad(tl);if(cl.length){CHAT.length=0;cl.forEach(m=>{if(m.tk){const t=T.find(x=>tKey(x)===m.tk);m.ti=t?t.i:null}else if(m.ti!=null&&!T[m.ti])m.ti=null;CHAT.push(m)});chCache=JSON.stringify(CHAT.slice(-150))}tLoaded=1;S.tReady=1;soft()}
 dbInit();
 
 MPAG.boot();
