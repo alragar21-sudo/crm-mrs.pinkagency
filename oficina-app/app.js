@@ -1453,19 +1453,41 @@ function vEquipo(){const cap=capTot(),h=horasCli();return `${hdr('Equipo '+ejemp
  ${vTablero()}`}
 
 function fMes(f){return (f.em||f.ve||'').slice(0,7)}
-function vFact(){const meses=[...new Set(FACT.map(fMes).filter(Boolean))].sort().reverse();if(S.fmes==null)S.fmes='';
- const vis=FACT.filter(f=>S.fmes===''||(S.fmes==='sin'?!fMes(f):fMes(f)===S.fmes)),tot=st=>vis.filter(f=>fest(f)===st).reduce((a,f)=>a+(+f.imp||0),0);
+function vFact(){if(!S.factAutoQ){S.factAutoQ=1;setTimeout(factAuto,2500)}const meses=[...new Set(FACT.map(fMes).filter(Boolean))].sort().reverse();if(S.fmes==null)S.fmes='';if(S.fcli==null)S.fcli='';
+ const vis=FACT.filter(f=>(S.fmes===''||(S.fmes==='sin'?!fMes(f):fMes(f)===S.fmes))&&(S.fcli===''||(S.fcli==='_ag'?!f.c:f.c===S.fcli))),tot=st=>vis.filter(f=>fest(f)===st).reduce((a,f)=>a+(+f.imp||0),0);
  const mLab=m=>{const [y,mm]=m.split('-');return MES[+mm-1][0].toUpperCase()+MES[+mm-1].slice(1)+' '+y};
  const sel=`<select class="sel" data-fmes="1" aria-label="Mes">${opt(S.fmes,[['','Todos los meses'],...meses.map(m=>[m,mLab(m)]),...(FACT.some(f=>!fMes(f))?[['sin','Sin fecha']]:[])])}</select>`;
  return `${hdr('Dinero','Tus cobros','Facturas emitidas, cobros pendientes y pagos previstos. Todo se edita en la tabla y se guarda al salir de cada casilla.',`<span class="btnrow" style="margin:0"><button class="btn sec" data-prepf="1">Preparar facturas de ${MES[ym(1).getMonth()]}</button><button class="btn" data-fadd="1">+ Añadir factura</button></span>`)}
  ${dbNote()}
- <div class="tools" style="margin-bottom:12px">${sel}<span class="note">${vis.length} factura${vis.length===1?'':'s'} · ${eur(vis.reduce((a,f)=>a+(+f.imp||0),0))}</span></div>
+ <div class="tools" style="margin-bottom:12px">${sel}<select class="sel" data-fcli="1" aria-label="Cliente">${opt(S.fcli,[['','Todos los clientes'],...C.filter(c=>FACT.some(f=>f.c===c.id)).map(c=>[c.id,c.name+' · '+FACT.filter(f=>f.c===c.id).length]),...(FACT.some(f=>!f.c)?[['_ag','Sin cliente']]:[])])}</select><span class="note">${vis.length} factura${vis.length===1?'':'s'} · ${eur(vis.reduce((a,f)=>a+(+f.imp||0),0))}</span></div>
  <div class="kpis">${kp('Cobrado',eur(tot('cobrada')),S.fmes?'en este mes':'en total')}${kp('Pendiente',eur(tot('pendiente')),'dentro de plazo')}${kp('Vencido',eur(tot('vencida')),(n=>n+(n===1?' factura':' facturas'))(vis.filter(f=>fest(f)==='vencida').length))}${kp('Previsto',eur(tot('prevista')+tot('borrador')),'previstas y borradores')}</div>
  <section class="panel"><div class="ph"><h2>Facturas</h2></div>
  <div class="scroll"><table class="tb edt"><thead><tr><th>Número</th><th>Cliente</th><th>Concepto</th><th>Importe €</th><th>Emitida</th><th>Vence</th><th>Estado</th><th></th></tr></thead><tbody>
  ${[...vis].sort((a,b)=>(b.em||b.ve||'9').localeCompare(a.em||a.ve||'9')).map(f=>{const e=fest(f),id=esc(f.id);return `<tr><td><input data-ff="${id}:n" value="${esc(f.n||'')}" aria-label="Número" placeholder="2027-001" style="width:96px"></td><td><select data-ff="${id}:c" aria-label="Cliente">${cliOpts(f.c)}</select></td><td><input data-ff="${id}:con" value="${esc(f.con||'')}" aria-label="Concepto" placeholder="Concepto" style="min-width:220px"></td><td><input data-ff="${id}:imp" type="number" step="0.01" class="num" value="${esc(f.imp??'')}" aria-label="Importe"></td><td><input data-ff="${id}:em" type="date" value="${esc(f.em||'')}" aria-label="Emitida"></td><td><input data-ff="${id}:ve" type="date" value="${esc(f.ve||'')}" aria-label="Vence"></td><td><select data-ff="${id}:est" aria-label="Estado">${opt(f.est||'borrador',[['prevista','Prevista'],['borrador','Borrador'],['pendiente',e==='vencida'?'Vencida':'Pendiente'],['cobrada','Cobrada']])}</select></td><td class="acts">${e==='vencida'?`<button class="mini pri" data-recor="${id}">Recordatorio</button>`:''}<button class="mini ${S.delArm==='f:'+f.id?'pri':''}" data-fdel="${id}">${S.delArm==='f:'+f.id?'¿Borrar?':'Borrar'}</button></td></tr>`}).join('')||'<tr><td colspan="8" class="note">No hay facturas'+(S.fmes?' en este mes':'')+'. Pulsa «Añadir factura».</td></tr>'}
- </tbody></table></div><p class="note" style="margin:0">Las facturas legales se emiten en tu programa de facturación; aquí se sigue el cobro. Una factura pendiente pasa a vencida sola cuando pasa su fecha.</p></section>`}
+ </tbody></table></div><p class="note" style="margin:0">Se añaden solas: las de «Pagos» del portal de cada cliente y, cuando un cliente tiene presupuesto, sus pagos previstos. Si borras una que se ha añadido sola, no vuelve. Las facturas legales se emiten en tu programa de facturación; aquí se sigue el cobro. Una factura pendiente pasa a vencida sola cuando pasa su fecha.</p></section>`}
 
+/* Facturas que se añaden solas: las del portal de cada cliente (Pagos) y los pagos del presupuesto de cada cliente. Lo ya traído se apunta para no repetirlo aunque lo borres. */
+const eurNum=v=>{if(typeof v==='number')return v;const t=String(v||'').replace(/[^\d,.-]/g,'');if(!t)return 0;return +(t.includes(',')?t.replace(/\./g,'').replace(',','.'):t.replace(/\.(?=\d{3}(\D|$))/g,''))||0};
+async function factAuto(){if(S.factAutoT||!DB||!S.dbReady||S.dbOff)return;S.factAutoT=1;
+ try{let hecho={};try{hecho=((await (await fetch('/api/oficina/db?col=ajustes&id=factauto',{credentials:'same-origin'})).json()).doc)||{}}catch(e){}
+  const vis=new Set(dkArr(hecho.k));let nuevas=0,cambios=0;const marca=k=>vis.add(k);
+  const add=f=>{const x={id:'f'+MPAG.newId().slice(3),n:'',c:'',con:'',imp:0,em:'',ve:'',est:'prevista',...f};FACT.push(x);saveRow('facturas',x);nuevas++};
+  // 1) Portal: Pagos de cada cliente
+  const j=await cfgPost({accion:'portal-facturas'}).catch(()=>null);
+  (j&&j.clientes||[]).forEach(pc=>{if(!CBY[pc.cli])return;dkArr(pc.pagos).forEach(pg=>{if(!pg||!pg.id)return;const k='portal:'+pc.cli+':'+pg.id,pagado=/pagad|cobrad/i.test(pg.est||'');
+   const ex=FACT.find(f=>f.src===k||(pg.num&&f.n===pg.num&&f.c===pc.cli));
+   if(ex){if(!ex.src){ex.src=k;saveRow('facturas',ex)}if(pagado&&ex.est!=='cobrada'){ex.est='cobrada';saveRow('facturas',ex);cambios++}marca(k);return}
+   if(vis.has(k))return;add({n:pg.num||'',c:pc.cli,con:pg.con||'Pago',imp:eurNum(pg.imp),em:String(pg.fecha||'').slice(0,10),ve:String(pg.vence||'').slice(0,10),est:pagado?'cobrada':pg.num?'pendiente':'prevista',src:k});marca(k)})});
+  // 2) Presupuesto de cada cliente: sus pagos, como facturas previstas
+  const cliDe=x=>{if(CBY[x.cli])return x.cli;if(String(x.cli).startsWith('ld:')){const p=ldBy(String(x.cli).slice(3));return p&&p.cli&&CBY[p.cli]?p.cli:''}return ''};
+  const porCli={};PRES.forEach(x=>{const c=cliDe(x);if(!c||esAg(CBY[c])||CBY[c].ejemplo||x.tipo!=='Presupuesto')return;if(!porCli[c]||String(x.at||'')>String(porCli[c].at||''))porCli[c]=x});
+  Object.entries(porCli).forEach(([c,x])=>{const sec=dkArr(x.D&&x.D.secciones).find(s=>dkArr(s.pagos).length);if(!sec)return;const usados=new Set();
+   dkArr(sec.pagos).forEach((pg,i)=>{const k='pres:'+x.id+':'+i,imp=eurNum(pg.i);if(vis.has(k)||!imp){marca(k);return}
+    const ya=FACT.find(f=>f.c===c&&!usados.has(f.id)&&Math.abs((+f.imp||0)-imp)<1);if(ya){usados.add(ya.id);marca(k);return}
+    add({c,con:[x.D.ref||x.tipo,pg.p,pg.c].filter(Boolean).join(' · ').slice(0,160),imp,est:'prevista',src:k});marca(k)})});
+  if(nuevas||cambios||vis.size!==dkArr(hecho.k).length)DB.doc('ajustes/factauto').set({k:[...vis].slice(-2000),at:new Date().toISOString()}).catch(()=>{});
+  if(nuevas||cambios){toast(nuevas?(nuevas===1?'He añadido 1 factura':'He añadido '+nuevas+' facturas')+' desde los portales y presupuestos':'Facturas puestas al día con los portales');render()}}
+ catch(e){}}
 function dbNote(){return S.dbOff?'<div class="bn new"><span><b>No se está guardando.</b> Esta vista no puede usar la base de datos: lo que cambies se perderá al recargar.</span></div>':(!S.dbReady?'<p class="note">Cargando tus datos…</p>':'')}
 const CATS=['IA','Desarrollo','Oficina','Diseño','CRM y marketing','Anuncios','Reputación','Equipo externo','Asesoría y gestoría','Otros'];
 const opt=(v,list)=>list.map(([k,l])=>`<option value="${esc(k)}" ${String(v)===String(k)?'selected':''}>${esc(l)}</option>`).join('');
@@ -2436,6 +2458,7 @@ function draftsBack(){for(const id in DRAFT){const el=document.getElementById(id
 document.addEventListener('change',e=>{const el=e.target;
  if(el.id==='cfg-costeH'){COSTE_H=Math.max(0,+el.value||0);if(DB)DB.doc('ajustes/agencia').set({costeH:COSTE_H}).catch(()=>toast('No se ha podido guardar.'));toast('Coste por hora guardado');return}
  if(el.dataset&&el.dataset.fmes){S.fmes=el.value;render();return}
+ if(el.dataset&&el.dataset.fcli){S.fcli=el.value;render();return}
  if(el.dataset&&el.dataset.ctf){const [id,f]=el.dataset.ctf.split(':'),c=CBY[id];if(!c)return;const k=CT[id]=CT[id]||{};k[f]=el.type==='number'?(el.value===''?null:+el.value):el.value;if(f==='fee'&&k.fee)k.feeTxt=k.feeTxt||'';cliSave(c);S.later=1;return}
  const ds=el.dataset||{},key=ds.gf||ds.af||ds.pf||ds.ff;if(!key)return;
  const col=ds.gf?'gastos':ds.af?'accesos':ds.ff?'facturas':'personas',list=ds.gf?GASTOS:ds.af?ACC:ds.ff?FACT:PERS,[id,f]=key.split(':'),row=list.find(x=>x.id===id);if(!row)return;

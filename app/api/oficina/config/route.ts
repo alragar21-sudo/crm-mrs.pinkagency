@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getTeamUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
+import { listCol } from "@/lib/plataforma";
 import { leadAlCRM, SUB_AGENCIA } from "@/lib/leads-crm";
 import { crearSubcuenta, sincronizarCliente, subcuentas } from "@/lib/sync-crm";
 
@@ -22,6 +23,11 @@ export async function POST(req: Request) {
   const acc = user.account_id;
   const b = await req.json().catch(() => ({}));
   const cli = String(b.cli || "");
+  if (b.accion === "portal-facturas") {
+    // Lo que cada cliente ve en «Pagos» de su portal, para llevarlo a Facturación de la Oficina.
+    const L = await listCol(acc, "pclientes");
+    return NextResponse.json({ clientes: L.filter((c) => c && c.id && !c.ejemplo).map((c) => ({ cli: String(c.id), pagos: Array.isArray(c.pagos) ? c.pagos : [] })) });
+  }
   if (b.accion === "subcuentas") return NextResponse.json({ subcuentas: await subcuentas(acc) });
   if (b.accion === "leads-crm") {
     // Pasa al CRM todos los leads de la Oficina y mueve a la subcuenta de la agencia los que entraron con «s-mrspink».
