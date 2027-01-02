@@ -416,12 +416,12 @@ function vClientes(){return `<div><div class="upd">Un cliente por tarjeta · pul
 function sumCol(h,list,col){return `<div class="scol"><div class="sch"><i style="background:${col}"></i><b>${h}</b><span>${list.length}</span></div>${list.length?list.slice(0,8).map(t=>`<button class="srow" data-t="${t.i}">${agav(t.a)}<span><b>${esc(t.t)}</b><small>${esc(ag(t.a)[0])} · ${esc(CBY[t.c].short)}</small></span></button>`).join('')+(list.length>8?`<a class="note" href="#tareas">y ${list.length-8} más en Tareas</a>`:''):'<p class="note" style="margin:4px 0">Nada por aquí</p>'}</div>`}
 const agSlug=a=>ag(a)[0].toLowerCase();
 const agTasks=a=>T.filter(t=>t.a===a||(a==='Copywriting'&&t.a==='Contenidos'));
-function vAgente(){const a=S.agv,P=ag(a),ts=agTasks(a),q=(S.q||'').toLowerCase();
- const vis=ts.filter(t=>(!q||t.t.toLowerCase().includes(q))&&(S.agh!==false||t.s!=='hecha'));
- const n=s=>ts.filter(t=>t.s===s).length,cls=C.filter(c=>ts.some(t=>t.c===c.id));
+function vAgente(){const a=S.agv,P=ag(a),ts=agTasks(a),q=(S.q||'').toLowerCase(),fc=S.agc&&CBY[S.agc]?S.agc:'',fs=ST[S.agst]?S.agst:'';
+ const vis=ts.filter(t=>(!q||t.t.toLowerCase().includes(q))&&(fs?t.s===fs:(S.agh!==false||t.s!=='hecha'))&&(!fc||t.c===fc));
+ const n=s=>ts.filter(t=>t.s===s).length,all=C.filter(c=>ts.some(t=>t.c===c.id)),cls=fc?all.filter(c=>c.id===fc):all;
  return `${hdr(`<a href="#equipo">Equipo</a> › ${esc(af(a))}`,'Tablero de '+P[0],'Una columna por cliente. Dentro, primero lo que te necesita y al final lo hecho. Pulsa una tarjeta para abrirla.',`<span class="ag-big">${agav(a,'lg')}</span>`)}
  <div class="kpis">${kp('En curso',n('curso'),'trabajando ahora')}${kp('Para aprobar',n('aprobar')+n('toca'),'te necesitan')}${kp('Pendientes',n('pendiente'),'en cola')}${kp('Hechas',n('hecha'),'terminadas')}</div>
- <div class="tools"><div class="seg" role="group" aria-label="Hechas"><button data-agh="1" aria-pressed="${S.agh!==false}">Con hechas</button><button data-agh="0" aria-pressed="${S.agh===false}">Sin hechas</button></div><input class="srch" id="q" type="search" placeholder="Buscar tareas" value="${esc(S.q||'')}" aria-label="Buscar tareas"></div>
+ <div class="tools"><div class="seg" role="group" aria-label="Hechas"><button data-agh="1" aria-pressed="${S.agh!==false}">Con hechas</button><button data-agh="0" aria-pressed="${S.agh===false}">Sin hechas</button></div><select id="ag-cli" class="ag-sel" aria-label="Cliente"><option value="">Todos los clientes</option>${all.map(c=>`<option value="${esc(c.id)}" ${fc===c.id?'selected':''}>${esc(c.name)} · ${ts.filter(t=>t.c===c.id).length}</option>`).join('')}</select><select id="ag-st" class="ag-sel" aria-label="Estado"><option value="">Todos los estados</option>${STORD.map(k=>`<option value="${k}" ${fs===k?'selected':''}>${esc(ST[k])} · ${n(k)}</option>`).join('')}</select>${fc||fs?'<button class="mini" id="ag-clr" type="button">Quitar filtros</button>':''}<input class="srch" id="q" type="search" placeholder="Buscar tareas" value="${esc(S.q||'')}" aria-label="Buscar tareas"></div>
  ${cls.length?`<div class="kb-cols" style="--n:${cls.length}">${cls.map(c=>{const ct=vis.filter(t=>t.c===c.id).sort((x,y)=>STORD.indexOf(x.s)-STORD.indexOf(y.s)),nd=ct.filter(needs).length;return `<div class="kb-col"><div class="kb-ch"><span class="av sm" style="background:${c.bg};color:${c.fg}">${esc(c.short)}</span><a href="#c-${c.id}" class="kb-cn" title="Ficha del cliente">${esc(c.name)}</a><span>${ct.length}</span></div>${nd?`<div class="kb-nd">${nd} te necesita${nd>1?'n':''}</div>`:''}${ct.length?ct.map(t=>tcard(t,false)).join(''):'<div class="kb-empty">Nada con estos filtros</div>'}</div>`}).join('')}</div>`:`<section class="panel"><p class="note" style="margin:0">${esc(P[0])} no tiene tareas todavía.</p></section>`}`}
 function vTablero(){const L=S.agf?T.filter(t=>t.a===S.agf||(S.agf==='Copywriting'&&t.a==='Contenidos')):T;
  return `${teamGlance()}
@@ -794,7 +794,7 @@ function route(){const h=location.hash.slice(1);close();
  else if(h.startsWith('pres-')&&CBY[h.slice(5)]){if(S.prc!==h.slice(5)){S.prNew=0;S.prSend='';S.prId=''}S.prc=h.slice(5);S.view='pres'}
  else if(h.startsWith('lead-')){const id=h.slice(5);if(S.ldId!==id){const q=ldBy(id);S.ldTab=q&&(esPresu(q)||q.est==='presu')?'pres':'prep'}S.ldId=id;S.view='lead'}
  else if(h.startsWith('rev-')&&T[+h.slice(4)]){S.view='revision';if(S.rvT!==+h.slice(4)){S.rvV=0;S.rvPrep=-1}S.rvT=+h.slice(4)}
- else if(h.startsWith('ag-')&&AREAS.some(a=>agSlug(a)===h.slice(3))){const a=AREAS.find(a=>agSlug(a)===h.slice(3));if(S.agv!==a){S.agc='';S.q=''}S.agv=a;S.view='agente'}
+ else if(h.startsWith('ag-')&&AREAS.some(a=>agSlug(a)===h.slice(3))){const a=AREAS.find(a=>agSlug(a)===h.slice(3));if(S.agv!==a){S.agc='';S.agst='';S.q=''}S.agv=a;S.view='agente'}
  else S.view=VIEWS[h]?h:'hoy';render();window.scrollTo(0,0)}
 window.addEventListener('hashchange',route);
 function act(b){const d=b.dataset;
@@ -864,7 +864,7 @@ function act(b){const d=b.dataset;
  return false}
 document.getElementById('dr').addEventListener('click',e=>{const b=e.target.closest('[data-x],[data-ok],[data-no],[data-tdesc],[data-done],[data-run],[data-send],[data-ck],[data-t],[data-cxsave],[data-cxprobar],[data-cxdel],[data-cxpre],[data-cfgsave],[data-cfgsub],[data-cfgnew],[data-cfgsync]');if(b)act(b)});
 const V=$('view');
-V.addEventListener('click',e=>{const b=e.target.closest('button,a,.tk2,.ld-card');if(!b)return;const d=b.dataset;
+V.addEventListener('click',e=>{const b=e.target.closest('button,a,.tk2,.ld-card');if(!b)return;const d=b.dataset;if(b.id==='ag-clr'){S.agc='';S.agst='';render();return}
  if(d.pc){e.preventDefault();openPC(d.pc);return}
  if(b.tagName==='BUTTON'&&b.closest('.tk2')&&!d.t){e.stopPropagation();act(b);return}
  if(act(b))return;
@@ -879,7 +879,7 @@ V.addEventListener('click',e=>{const b=e.target.closest('button,a,.tk2,.ld-card'
  else if(d.newok){const list=(S.view==='cliente'?T.filter(t=>t.c===S.cli):T).filter(t=>t.nueva);list.forEach(t=>{t.nueva=false;t.reg.push(['Aprobada para el tablero','ahora'])});toast(list.length+' tareas nuevas aprobadas');render()}
  else if(b.id==='plan'){newTask(S.view==='cliente'?S.cli:'')}});
 V.addEventListener('keydown',e=>{const c=e.target.closest('.tk2');if(c&&e.target===c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openT(+c.dataset.t)}});
-V.addEventListener('change',e=>{if(e.target.id==='rv-cli'){S.rvC=e.target.value;render();return}if(e.target.id==='rcli'){S.rcli=e.target.value;S.crmErr='';render()}});
+V.addEventListener('change',e=>{if(e.target.id==='ag-cli'){S.agc=e.target.value;render();return}if(e.target.id==='ag-st'){S.agst=e.target.value;render();return}if(e.target.id==='rv-cli'){S.rvC=e.target.value;render();return}if(e.target.id==='rcli'){S.rcli=e.target.value;S.crmErr='';render()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 
 /* ---------- Datos reales (modo conectado al CRM) ---------- */

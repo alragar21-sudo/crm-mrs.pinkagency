@@ -783,3 +783,4 @@ a.pt-c{text-decoration:none;color:var(--fg)}
 .pr-vbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:0 0 10px;font-size:13px}.pr-vbar>span{color:var(--muted,#7A6259);margin-right:2px}
 .pr-vnote{background:#F7E6EC;border-radius:12px;padding:10px 12px;font-size:13px;margin:0 0 10px}
 .pr-pk{display:flex;gap:8px;align-items:center;font-size:13.5px;margin:4px 0 12px;cursor:pointer}
+.ag-sel{border:1px solid var(--line2);border-radius:999px;padding:8px 14px;background:var(--surface);color:inherit;font:inherit;font-size:14px;min-height:40px;max-width:100%}
