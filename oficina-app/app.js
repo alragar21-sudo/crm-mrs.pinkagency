@@ -450,7 +450,7 @@ function vCliente(){const c=CBY[S.cli],ts=T.filter(t=>t.c===c.id),cx=cxOf(c.id),
  const pr=c.obj.filter(o=>o[4]!=null),avg=pr.length?pr.reduce((a,o)=>a+o[4],0)/pr.length:null,nx=c.obj.find(o=>days(...o[2])>=0)||c.obj[c.obj.length-1];
  const need=ts.filter(needs),F=FACT.filter(f=>f.c===c.id),cobr=F.filter(f=>f.est==='cobrada').reduce((a,f)=>a+(+f.imp||0),0),pend=F.filter(f=>f.est!=='cobrada').reduce((a,f)=>a+(+f.imp||0),0);
  const nDocs=PRES.filter(x=>x.cli===c.id).length+((LEG&&LEG.con)||[]).filter(x=>x.cli===c.id).length;
- const head=`<a class="ld-back" href="#clientes">← Clientes</a><div class="cl-head"><span class="av lg" style="background:${c.bg};color:${c.fg}">${esc(c.short)}</span><div class="cl-id"><h1>${esc(c.name)}</h1><div class="note">${esAg(c)?'Tu agencia · tu proyecto':esc(c.sector||'Sin sector')}${c.contratado?' · proyecto contratado':''}${c.ejemplo?' · cliente de ejemplo':''}</div>
+ const head=`<a class="ld-back" href="#clientes">← Clientes</a><div class="cl-head">${avLogo(c,'lg')}<div class="cl-id"><h1>${esc(c.name)}</h1><div class="note">${esAg(c)?'Tu agencia · tu proyecto':esc(c.sector||'Sin sector')}${c.contratado?' · proyecto contratado':''}${c.ejemplo?' · cliente de ejemplo':''}</div>
   <div class="cl-st"><span class="sem ${health(c)[0]}" style="margin:0"><i></i>${health(c)[1]}</span>${F1[c.id]?`<span>${esc(F1[c.id])}</span>`:''}</div></div>
   <div class="cl-acts">${esAg(c)?`<a class="btn sec sm" href="https://crm.mrspinkagency.com/crm" target="_blank" rel="noopener">Mi CRM ↗</a>`:c.contratado?'':`<a class="btn sec sm" href="/plataforma?c=${c.id}#p-inicio" target="_blank" rel="noopener">Ver su portal ↗</a>`}<button class="btn sec sm" data-pn="config" title="Configuración">⚙ Configuración</button></div></div>`;
  const tabs=`<div class="seg cl-tabs" role="tablist">${[['resumen','Resumen',''],['tareas','Tareas',need.length?`<i class="cl-bd">${need.length}</i>`:' · '+ts.length],['docs','Documentos',nDocs||F.length?' · '+(nDocs+F.length):''],['ficha','Ficha y memoria','']].map(([k,l,x])=>`<button role="tab" data-ctab="${k}" aria-pressed="${tab===k}">${l}${x}</button>`).join('')}</div>`;
@@ -481,6 +481,9 @@ function contratadoHTML(c){const k=ct(c),pid=x=>x.cli===c.id||(String(x.cli).sta
   <div class="cl-con-c"><div><small>Cuota</small><b>${k.fee?eur(k.fee)+'/mes':esc(k.feeTxt||'Por definir')}</b></div><div><small>Desde</small><b>${k.inicio?esc(fd(k.inicio)):'—'}</b></div><div><small>Renueva o vence</small><b>${k.renov?esc(fd(k.renov)):'—'}</b></div><div><small>Estado</small><b>${esc(k.est||'Activo')}</b></div>
    ${pagos.length?`<div class="cl-con-p"><small>Pagos</small>${pagos.map(pg=>`<span>${esc([pg.p,pg.c].filter(Boolean).join(' · '))} <b>${esc(pg.i||'')}</b></span>`).join('')}</div>`:''}</div></div>
   ${filas.length&&c.serv.length?`<div class="cl-chips" style="margin-top:10px">${c.serv.map(x=>`<span class="chip">${esc(x)}</span>`).join('')}</div>`:''}</section>`}
+/* Logo de cada cliente: el que subas en Configuración o, si no, el icono de su web; si no hay, sus iniciales */
+function cliLogo(c){if(!c)return '';if(c.logo)return c.logo;const w=String(c.web||((c.ficha||[]).find(f=>/^web$/i.test(f[0]))||[])[1]||'').trim();const m=w.match(/^(?:https?:\/\/)?([^\/\s]+\.[a-z]{2,})/i);return m?'https://www.google.com/s2/favicons?domain='+encodeURIComponent(m[1])+'&sz=128':''}
+function avLogo(c,cls){const u=cliLogo(c);return u?`<span class="av ${cls||''} av-logo"><img src="${esc(u)}" alt="" loading="lazy" onerror="this.parentNode.classList.remove('av-logo');this.parentNode.style.background='${c.bg}';this.parentNode.style.color='${c.fg}';this.parentNode.textContent='${esc(c.short).replace(/'/g,'')}'"></span>`:`<span class="av ${cls||''}" style="background:${c.bg};color:${c.fg}">${esc(c.short)}</span>`}
 /* Documentos del cliente: presupuestos y propuestas (también los de cuando era lead), contratos y facturas */
 function docsCli(c){if(!LEG)legLoad();const P=PRES.filter(x=>x.cli===c.id||(String(x.cli).startsWith('ld:')&&(ldBy(String(x.cli).slice(3))||{}).cli===c.id)).sort((a,b)=>String(b.at||'').localeCompare(String(a.at||''))),K=(LEG&&LEG.con||[]).filter(x=>x.cli===c.id).sort((a,b)=>String(b.at||'').localeCompare(String(a.at||''))),F=FACT.filter(f=>f.c===c.id);
  const fch=x=>x&&x.at?new Date(x.at).toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'}):'';
@@ -769,12 +772,12 @@ function openT(i){if(S.cmtT!==i){S.cmtImgs=[];S.cmtT=i}const t=T[i],c=CBY[t.c],P
  $('tdate').addEventListener('change',e=>{const [y,m,d]=e.target.value.split('-').map(Number);if(!y)return;t.d=new Date(y,m-1,d);t.reg.push(['Fecha cambiada a '+d+' '+MN[m-1],'ahora']);tPersist();render();toast('Fecha cambiada')})}
 
 const MNL=['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
-function cliSer(c){return {contratado:!!c.contratado,tReset:c.tReset||'',recOff:!!c.recOff,metaCuenta:c.metaCuenta||'',name:c.name,tel:c.tel||'',web:c.web||'',sub:c.sub||'',short:c.short,bg:c.bg,fg:c.fg,email:c.email||'',ct:CT[c.id]||null,sector:c.sector||'',meet:c.meet||'',resumen:F1[c.id]||'',
+function cliSer(c){return {logo:c.logo||'',contratado:!!c.contratado,tReset:c.tReset||'',recOff:!!c.recOff,metaCuenta:c.metaCuenta||'',name:c.name,tel:c.tel||'',web:c.web||'',sub:c.sub||'',short:c.short,bg:c.bg,fg:c.fg,email:c.email||'',ct:CT[c.id]||null,sector:c.sector||'',meet:c.meet||'',resumen:F1[c.id]||'',
  ficha:c.ficha.map(f=>({k:f[0],v:f[1]})),serv:[...c.serv],
  obj:c.obj.map(o=>({t:o[0],f:o[2]?o[2][0]+'-'+String(o[2][1]+1).padStart(2,'0')+'-'+String(o[2][2]).padStart(2,'0'):'',det:o[3]||'',pct:o[4]==null?null:o[4]})),
  mem:c.mem.map(m=>({k:m[0],v:m[1]})),brain:c.brain.map(g=>({g:g[0],items:g[1].map(m=>({t:m[0],src:m[1]||''}))})),
  integ:c.integ.map(g=>({code:g[0],n:g[1],desc:g[2],st:g[3],nota:g[4]||''}))}}
-function cliApply(c,v){if(!v)return;if(v.name)c.name=v.name;if(v.short)c.short=v.short;if(v.bg)c.bg=v.bg;if(v.fg)c.fg=v.fg;if('email' in v)c.email=v.email;if('metaCuenta' in v)c.metaCuenta=v.metaCuenta;if('tReset' in v)c.tReset=v.tReset||'';if('contratado' in v)c.contratado=!!v.contratado;if('recOff' in v)c.recOff=!!v.recOff;if('tel' in v)c.tel=v.tel;if('web' in v)c.web=v.web;if('sub' in v)c.sub=v.sub;if(v.ct&&typeof v.ct==='object')CT[c.id]={...(CT[c.id]||{}),...v.ct};
+function cliApply(c,v){if(!v)return;if(v.name)c.name=v.name;if(v.short)c.short=v.short;if(v.bg)c.bg=v.bg;if(v.fg)c.fg=v.fg;if('email' in v)c.email=v.email;if('metaCuenta' in v)c.metaCuenta=v.metaCuenta;if('tReset' in v)c.tReset=v.tReset||'';if('contratado' in v)c.contratado=!!v.contratado;if('logo' in v)c.logo=v.logo||'';if('recOff' in v)c.recOff=!!v.recOff;if('tel' in v)c.tel=v.tel;if('web' in v)c.web=v.web;if('sub' in v)c.sub=v.sub;if(v.ct&&typeof v.ct==='object')CT[c.id]={...(CT[c.id]||{}),...v.ct};
  if(v.archivado){const k=C.indexOf(c);if(k>=0)C.splice(k,1);if(S.cli===c.id&&S.view==='cliente')location.hash='#clientes'}if('sector' in v)c.sector=v.sector;if('meet' in v)c.meet=v.meet;if('resumen' in v)F1[c.id]=v.resumen;
  if(Array.isArray(v.ficha))c.ficha=v.ficha.map(f=>[f.k||'',f.v||'']);if(Array.isArray(v.serv))c.serv=v.serv.map(String);
  if(Array.isArray(v.obj))c.obj=v.obj.filter(o=>o.t).map(o=>{const [y,m,d]=(o.f||iso(TODAY)).split('-').map(Number);return [o.t,d+' '+MNL[m-1]+' '+y,[y,m-1,d],o.det||'',o.pct==null||o.pct===''?null:+o.pct]});
@@ -876,6 +879,7 @@ function act(b){const d=b.dataset;
  if(d.tagrup){if(S.delArm!=='ag:'+d.tagrup){S.delArm='ag:'+d.tagrup;render();return true}S.delArm='';const n=agruparCli(d.tagrup);toast(n?n+' tareas sueltas pasan a ser puntos dentro de su tarea madre':'No había tareas sueltas que agrupar');render();return true}
  if(d.itok){const [ti,k]=d.itok.split(':').map(Number),t=T[ti];if(t&&t.items&&t.items[k]){t.items[k].ok=!t.items[k].ok;tPersist();openT(ti);render()}return true}
  if(d.itdel){const [ti,k]=d.itdel.split(':').map(Number),t=T[ti];if(t&&t.items){t.items.splice(k,1);tPersist();openT(ti);render()}return true}
+ if(d.logox){const c=CBY[d.logox];if(c){c.logo='';cliSave(c);openPanel('config',c.id);render()}return true}
  if(d.ctab){S.cTab=d.ctab;render();return true}
  if(d.docpres){S.prc=d.cid;S.prNew=0;S.prSend='';S.prId=d.docpres;location.hash='#pres-'+d.cid;return true}
  if(d.doccon){S.legTab='con';S.legCon=d.doccon;location.hash='#legal';return true}
@@ -941,7 +945,7 @@ function act(b){const d=b.dataset;
  if(d.madres){openMadres(d.madres);return true}
  if(d.pn){openPanel(d.pn,S.cli);return true}
  return false}
-document.getElementById('dr').addEventListener('click',e=>{const b=e.target.closest('[data-x],[data-ok],[data-no],[data-tdesc],[data-done],[data-run],[data-send],[data-ck],[data-t],[data-cxsave],[data-cxprobar],[data-cxdel],[data-cxpre],[data-cfgsave],[data-cfgsub],[data-cfgnew],[data-cfgsync],[data-recoff],[data-treset],[data-cfgtipo],[data-itok],[data-itdel],[data-fmkpdf],[data-fsend],[data-fcob],[data-fxask],[data-fdel2]');if(b)act(b)});
+document.getElementById('dr').addEventListener('click',e=>{const b=e.target.closest('[data-x],[data-ok],[data-no],[data-tdesc],[data-done],[data-run],[data-send],[data-ck],[data-t],[data-cxsave],[data-cxprobar],[data-cxdel],[data-cxpre],[data-cfgsave],[data-cfgsub],[data-cfgnew],[data-cfgsync],[data-recoff],[data-treset],[data-cfgtipo],[data-itok],[data-itdel],[data-fmkpdf],[data-fsend],[data-fcob],[data-fxask],[data-fdel2],[data-logox]');if(b)act(b)});
 const V=$('view');
 V.addEventListener('click',e=>{const b=e.target.closest('button,a,.tk2,.ld-card');if(!b)return;const d=b.dataset;if(b.id==='ag-clr'){S.agc='';S.agst='';render();return}if(b.id==='t-cli-x'){S.tcli='';render();return}
  if(d.pc){e.preventDefault();openPC(d.pc);return}
@@ -1125,6 +1129,8 @@ function imgReduce(file){return new Promise((ok,ko)=>{const u=URL.createObjectUR
 async function cmtAdd(files){S.cmtImgs=S.cmtImgs||[];for(const f of [...files].filter(f=>/^image\//.test(f.type)).slice(0,6-S.cmtImgs.length)){const x={up:1,src:''};S.cmtImgs.push(x);cmtPaint();
   try{const d=await imgReduce(f);x.src=d;cmtPaint();const id='im'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);if(!DB)throw new Error('Sin base de datos');await DB.doc('imagenes/'+id).set({data:d,at:new Date().toISOString()});x.id=id;x.up=0}
   catch(e){const k=S.cmtImgs.indexOf(x);if(k>=0)S.cmtImgs.splice(k,1);toast('No se ha podido subir la imagen')}cmtPaint()}}
+document.addEventListener('change',async e=>{const el=e.target;if(!el||!el.dataset||!el.dataset.logoup||!el.files||!el.files[0])return;const c=CBY[el.dataset.logoup],file=el.files[0];el.value='';if(!c||!DB)return;
+ try{const d=await imgReduce(file);const id='lg'+Date.now().toString(36);await DB.doc('imagenes/'+id).set({data:d,at:new Date().toISOString()});c.logo='/api/oficina/img/'+id;await cliSave(c);toast('Logo guardado');openPanel('config',c.id);render()}catch(err){toast('No se ha podido subir el logo')}});
 document.addEventListener('paste',e=>{if(!e.target||e.target.id!=='cmt')return;const fs=[...(e.clipboardData&&e.clipboardData.items||[])].filter(i=>i.kind==='file'&&/^image\//.test(i.type)).map(i=>i.getAsFile()).filter(Boolean);if(fs.length){e.preventDefault();cmtAdd(fs)}});
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='cmt-file'){cmtAdd(e.target.files||[]);e.target.value=''}});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-cmtx]');if(!b)return;e.preventDefault();e.stopPropagation();(S.cmtImgs||[]).splice(+b.dataset.cmtx,1);cmtPaint()},true);
@@ -1390,7 +1396,7 @@ function vContratos(){const vista=S.cvista||'tarjetas',fil=S.cfil||'',hoyT=Date.
  <div class="ld-vbar"><div class="seg" role="group" aria-label="Vista"><button data-cvista="tarjetas" aria-pressed="${vista==='tarjetas'}">Tarjetas</button><button data-cvista="tabla" aria-pressed="${vista==='tabla'}">Tabla para editar</button></div>
   <div class="seg" role="group" aria-label="Tipo"><button data-cfil="" aria-pressed="${!fil}">Todos · ${base.length}</button><button data-cfil="cli" aria-pressed="${fil==='cli'}">Clientes · ${base.filter(c=>!c.contratado).length}</button><button data-cfil="contr" aria-pressed="${fil==='contr'}">Proyectos contratados · ${base.filter(c=>c.contratado).length}</button></div></div>
  ${vista==='tabla'?tabla:`<div class="cc-grid">${LST.map(c=>{const k=ct(c),d=k.renov?dfrom(k.renov):null,h=health(c),nd=T.filter(t=>t.c===c.id&&needs(t)).length,pf=FACT.filter(f=>f.c===c.id&&f.est!=='cobrada').reduce((a,f)=>a+(+f.imp||0),0);
-  return `<a class="cc" href="#c-${esc(c.id)}"><div class="cc-h"><span class="av" style="background:${c.bg};color:${c.fg}">${esc(c.short)}</span><div><b>${esc(c.name)}</b><small>${esc(c.sector||'Sin sector')}</small></div><span class="sem ${h[0]}"><i></i>${h[1]}</span></div>
+  return `<a class="cc" href="#c-${esc(c.id)}"><div class="cc-h">${avLogo(c,'')}<div><b>${esc(c.name)}</b><small>${esc(c.sector||'Sin sector')}</small></div><span class="sem ${h[0]}"><i></i>${h[1]}</span></div>
    <div class="cc-m"><div><small>Al mes</small><b>${k.fee?eur(k.fee):esc(k.feeTxt||'Por definir')}</b></div><div><small>Renueva</small><b class="${d!=null&&d<=45&&d>=0?'warn':''}">${d==null?'—':d<0?'Vencido':d===0?'Hoy':'en '+d+' d'}</b></div><div><small>Por cobrar</small><b>${pf?eur(pf):'—'}</b></div></div>
    <div class="cc-f">${c.contratado?'<span class="pill">Proyecto contratado</span>':`<span class="pill">${esc(k.est||'Activo')}</span>`}${nd?`<span class="cc-nd">${nd} te necesita${nd>1?'n':''}</span>`:''}</div></a>`}).join('')||'<p class="note">Aún no hay clientes. Pulsa «Añadir cliente».</p>'}
   ${ag&&!fil?`<a class="cc cc-ag" href="#c-${esc(ag.id)}"><span class="av" style="background:${ag.bg};color:${ag.fg}">${esc(ag.short)}</span><div><b>${esc(ag.name)}</b><small>Tu agencia como proyecto: objetivos, leads y anuncios</small></div><span aria-hidden="true">→</span></a>`:''}</div>`}`}
@@ -2624,6 +2630,7 @@ function configHTML(c){if(!S.subs){S.subs='…';cfgPost({accion:'subcuentas'}).t
   <label class="ef"><span>Email de contacto</span><input id="cf-e" type="email" value="${v('email')}"></label>
   <label class="ef"><span>Teléfono</span><input id="cf-t" value="${v('tel')}"></label>
   <label class="ef"><span>Web</span><input id="cf-w" value="${v('web')}" placeholder="https://"></label>
+  <div class="ef"><span>Logo</span><div style="display:flex;align-items:center;gap:10px">${avLogo(c,'lg')}<label class="btn sec sm" style="cursor:pointer">Subir logo<input type="file" accept="image/*" hidden data-logoup="${esc(c.id)}"></label>${c.logo?`<button class="mini" data-logox="${esc(c.id)}">Quitar</button>`:''}</div><small class="note">Si no subes ninguno, se usa el icono de su web.</small></div>
   <div class="btnrow"><button class="btn sm" data-cfgsave="${esc(c.id)}">Guardar datos</button></div></section>
  <section class="td-card"><small>Su CRM</small>${!Array.isArray(S.subs)?'<p class="note">Cargando subcuentas…</p>':`
   <p class="note" style="margin:0 0 6px">${cur?`Vinculado a la subcuenta <b>${esc(cur.nombre)}</b>. Los datos y las conexiones de aquí se copian a su CRM (Integraciones).`:'Todavía no tiene subcuenta en el CRM. Vincúlalo a una o créala: así sus datos y conexiones salen también en su CRM.'}</p>

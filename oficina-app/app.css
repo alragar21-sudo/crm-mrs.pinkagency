@@ -871,3 +871,4 @@ a.pt-c{text-decoration:none;color:var(--fg)}
 .fx-no{margin-top:24px;font-size:11.5px;color:#5E463F}
 .fx-scale .fx-a4{transform:none;margin:0;zoom:.8}.fx-scale{max-height:none}.fx-prev{max-height:none}
 .drawer .db>.fx-prev,.drawer .db>.td-card,.drawer .db>.pr-dudas{flex:none}
+.av-logo{background:#fff!important;border:1px solid var(--line2);overflow:hidden;padding:0}.av-logo img{width:100%;height:100%;object-fit:contain;display:block}
