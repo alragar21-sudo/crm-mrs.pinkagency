@@ -828,6 +828,8 @@ function act(b){const d=b.dataset;
  if(d.gmcli){const id=($('gm-id')||{}).value||'',sec=($('gm-sec')||{}).value||'';fetch('/api/google/gmail/cliente',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({client_id:id,client_secret:sec})}).then(r=>r.json().then(j=>{if(!r.ok)throw new Error(j.error||'No se ha podido guardar');S.gmCli=0;S.gmAsk=0;S.gm=null;toast('Guardado. Ahora pulsa «Conectar Gmail».');askCfg();render()})).catch(e=>toast(e.message));return true}
  if(d.cadd){newClient();return true}
  if(d.cdel){if(S.delArm!=='c:'+d.cdel){S.delArm='c:'+d.cdel;render();return true}S.delArm='';const c=CBY[d.cdel];if(c){const k=C.indexOf(c);if(k>=0)C.splice(k,1);if(DB)DB.doc('clientes/'+c.id).set({...(c._base?{...cliSer(c),base:c._base}:cliSer(c)),archivado:true}).then(()=>toast(c.name+' quitado'),()=>toast('No se ha podido guardar.'))}render();return true}
+ if(d.cvista){S.cvista=d.cvista;render();return true}
+ if(d.cfil!==undefined){S.cfil=d.cfil;render();return true}
  if(d.ldnr){const p=ldBy(d.ldnr);if(p){p.est=p.est==='sinresp'?'nuevo':'sinresp';ldSave(p);toast(p.est==='sinresp'?'Pasa a «No responden». Martina te prepara los seguimientos en su pestaña.':'Vuelve a Nuevos');render()}return true}
  if(d.ldfe!==undefined){S.ldFe=S.ldFe===d.ldfe?'':d.ldfe;render();return true}
  if(d.ctab){S.cTab=d.ctab;render();return true}
@@ -1310,22 +1312,31 @@ function pvCalc(){const p=S.pv,u=pvUnit(),base=mrr(),cap0=capTot(),h0=horasCli()
   const cost=gastoEnMes(d)+p.inv+extra;
   out.push({d,ing,cost,ben:ing-cost,cap:Math.round(h/cap*100),act,cl:C.filter(c=>ct(c).fee).length+act,hire:hire&&hire.i===i})}
  return {out,hire}}
-function vContratos(){const tot=mrr(),prev=FACT.filter(f=>f.est==='prevista'||f.est==='borrador').reduce((a,f)=>a+(+f.imp||0),0),nx=[...C].filter(c=>ct(c).renov).sort((a,b)=>ct(a).renov.localeCompare(ct(b).renov))[0];
- return `${hdr('Clientes','Tus clientes','Contratos, importes, vencimientos y rentabilidad. Todo se edita en la tabla y se guarda al salir de cada casilla; el resto de la ficha, dentro de cada cliente.',`<button class="btn" data-cadd="1">+ Añadir cliente</button>`)}
- ${dbNote()}
- <div class="kpis">${kp('Ingresos recurrentes',eur(tot),'al mes')}${kp('Previsto en facturas',eur(prev),'previstas y borradores')}${kp('Rentabilidad',(()=>{const cs=C.filter(c=>rent(c)!=null&&ct(c).fee);return cs.length?Math.round(cs.reduce((a,c)=>a+rent(c),0)/cs.reduce((a,c)=>a+ct(c).fee,0)*100)+' %':'Por definir'})(),'solo clientes con fee y horas')}${kp('Próximo vencimiento',nx?esc(nx.short)+' · '+dfrom(ct(nx).renov)+' d':'—','')}</div>
- <section class="panel"><div class="scroll"><table class="tb edt"><thead><tr><th>Cliente</th><th>Estado</th><th>Fee al mes €</th><th>Importe (texto)</th><th>Desde</th><th>Vence o renueva</th><th>Horas al mes</th><th>Rentabilidad</th><th></th></tr></thead><tbody>
- ${C.map(c=>{const k=ct(c),r=rent(c),d=k.renov?dfrom(k.renov):null,id=esc(c.id);return `<tr><td><a class="tlink" href="#c-${id}"><span class="av sm" style="background:${c.bg};color:${c.fg}">${esc(c.short)}</span>${esc(c.name)}</a></td>
+function vContratos(){const vista=S.cvista||'tarjetas',fil=S.cfil||'',hoyT=Date.now();
+ const base=C.filter(c=>!esAg(c)&&!c.ejemplo),LST=base.filter(c=>!fil||(fil==='contr'?c.contratado:!c.contratado)),ag=C.find(esAg);
+ const tot=mrr(),pend=FACT.filter(f=>f.est==='pendiente').reduce((a,f)=>a+(+f.imp||0),0),venc=FACT.filter(f=>fest(f)==='vencida').length;
+ const ren=base.filter(c=>ct(c).renov&&dfrom(ct(c).renov)>=0&&dfrom(ct(c).renov)<=45).sort((a,b)=>ct(a).renov.localeCompare(ct(b).renov));
+ const tabla=`<section class="panel"><div class="scroll"><table class="tb edt"><thead><tr><th>Cliente</th><th>Estado</th><th>Fee al mes €</th><th>Importe (texto)</th><th>Desde</th><th>Vence o renueva</th><th>Horas al mes</th><th>Rentabilidad</th><th></th></tr></thead><tbody>
+ ${LST.map(c=>{const k=ct(c),r=rent(c),d=k.renov?dfrom(k.renov):null,id=esc(c.id);return \`<tr><td><a class="tlink" href="#c-${id}"><span class="av sm" style="background:${c.bg};color:${c.fg}">${esc(c.short)}</span>${esc(c.name)}</a></td>
  <td><input data-ctf="${id}:est" value="${esc(k.est||'')}" aria-label="Estado" placeholder="Activo, propuesta…" style="min-width:170px"></td>
  <td><input data-ctf="${id}:fee" type="number" min="0" step="1" class="num" value="${esc(k.fee??'')}" aria-label="Fee al mes"></td>
  <td><input data-ctf="${id}:feeTxt" value="${esc(k.feeTxt||'')}" aria-label="Importe en texto" placeholder="Opcional: 2.300 € el proyecto" style="min-width:190px"></td>
  <td><input data-ctf="${id}:inicio" type="date" value="${esc(k.inicio||'')}" aria-label="Desde"></td>
- <td><input data-ctf="${id}:renov" type="date" value="${esc(k.renov||'')}" aria-label="Vence">${d!=null&&d>=0&&d<=45?` <span class="pill warn">${d} días</span>`:''}</td>
+ <td><input data-ctf="${id}:renov" type="date" value="${esc(k.renov||'')}" aria-label="Vence">${d!=null&&d>=0&&d<=45?\` <span class="pill warn">${d} días</span>\`:''}</td>
  <td><input data-ctf="${id}:horas" type="number" min="0" step="1" class="num" value="${esc(k.horas??'')}" aria-label="Horas al mes"></td>
- <td>${r==null||!k.fee?'<span class="note">Por definir</span>':`<b class="${r<0?'neg':''}">${eur(r)}</b> <small class="note">${Math.round(r/k.fee*100)} %</small>`}</td>
- <td class="acts"><a class="mini" href="#c-${id}">Ficha</a><button class="mini ${S.delArm==='c:'+c.id?'pri':''}" data-cdel="${id}">${S.delArm==='c:'+c.id?'¿Quitar?':'Quitar'}</button></td></tr>`}).join('')||'<tr><td colspan="9" class="note">Aún no hay clientes. Pulsa «Añadir cliente».</td></tr>'}
- </tbody></table></div><p class="note" style="margin:0">Rentabilidad = fee − horas × ${COSTE_H} € − gastos asignados. Nombre, sector, servicios, objetivos y memoria se editan en la ficha de cada cliente («Contexto inicial» y «Memoria» → ✎ Editar). «Quitar» lo saca de la Oficina sin borrar sus tareas ni sus reuniones.</p></section>
- ${glance()}`}
+ <td>${r==null||!k.fee?'<span class="note">Por definir</span>':\`<b class="${r<0?'neg':''}">${eur(r)}</b> <small class="note">${Math.round(r/k.fee*100)} %</small>\`}</td>
+ <td class="acts"><a class="mini" href="#c-${id}">Ficha</a><button class="mini ${S.delArm==='c:'+c.id?'pri':''}" data-cdel="${id}">${S.delArm==='c:'+c.id?'¿Quitar?':'Quitar'}</button></td></tr>\`}).join('')||'<tr><td colspan="9" class="note">Aún no hay clientes. Pulsa «Añadir cliente».</td></tr>'}
+ </tbody></table></div><p class="note" style="margin:0">Rentabilidad = fee − horas × ${COSTE_H} € − gastos asignados. Nombre, sector, servicios, objetivos y memoria se editan en la ficha de cada cliente («Contexto inicial» y «Memoria» → ✎ Editar). «Quitar» lo saca de la Oficina sin borrar sus tareas ni sus reuniones.</p></section>`;
+ return `${hdr('Clientes','Tus clientes','Quién trabaja contigo, cuánto entra cada mes y qué renueva pronto.',`<button class="btn" data-cadd="1">+ Añadir cliente</button>`)}
+ ${dbNote()}
+ <div class="cl-kpis">${[['Ingresos recurrentes',eur(tot),'al mes · '+base.filter(c=>ct(c).fee).length+' con fee',1],['Pendiente de cobro',eur(pend),venc?venc+' factura'+(venc>1?'s':'')+' vencida'+(venc>1?'s':''):'nada vencido',0],['Renuevan pronto',ren.length,ren[0]?esc(ren[0].name)+' en '+dfrom(ct(ren[0]).renov)+' días':'en los próximos 45 días',0],['Clientes',base.filter(c=>!c.contratado).length,base.filter(c=>c.contratado).length?base.filter(c=>c.contratado).length+' proyecto contratado':'activos',0]].map(([l,v,sub,hot])=>`<div class="cl-k ${hot?'hot':''}"><small>${l}</small><b>${v}</b><span>${sub}</span></div>`).join('')}</div>
+ <div class="ld-vbar"><div class="seg" role="group" aria-label="Vista"><button data-cvista="tarjetas" aria-pressed="${vista==='tarjetas'}">Tarjetas</button><button data-cvista="tabla" aria-pressed="${vista==='tabla'}">Tabla para editar</button></div>
+  <div class="seg" role="group" aria-label="Tipo"><button data-cfil="" aria-pressed="${!fil}">Todos · ${base.length}</button><button data-cfil="cli" aria-pressed="${fil==='cli'}">Clientes · ${base.filter(c=>!c.contratado).length}</button><button data-cfil="contr" aria-pressed="${fil==='contr'}">Proyectos contratados · ${base.filter(c=>c.contratado).length}</button></div></div>
+ ${vista==='tabla'?tabla:`<div class="cc-grid">${LST.map(c=>{const k=ct(c),d=k.renov?dfrom(k.renov):null,h=health(c),nd=T.filter(t=>t.c===c.id&&needs(t)).length,pf=FACT.filter(f=>f.c===c.id&&f.est!=='cobrada').reduce((a,f)=>a+(+f.imp||0),0);
+  return `<a class="cc" href="#c-${esc(c.id)}"><div class="cc-h"><span class="av" style="background:${c.bg};color:${c.fg}">${esc(c.short)}</span><div><b>${esc(c.name)}</b><small>${esc(c.sector||'Sin sector')}</small></div><span class="sem ${h[0]}"><i></i>${h[1]}</span></div>
+   <div class="cc-m"><div><small>Al mes</small><b>${k.fee?eur(k.fee):esc(k.feeTxt||'Por definir')}</b></div><div><small>Renueva</small><b class="${d!=null&&d<=45&&d>=0?'warn':''}">${d==null?'—':d<0?'Vencido':d===0?'Hoy':'en '+d+' d'}</b></div><div><small>Por cobrar</small><b>${pf?eur(pf):'—'}</b></div></div>
+   <div class="cc-f">${c.contratado?'<span class="pill">Proyecto contratado</span>':`<span class="pill">${esc(k.est||'Activo')}</span>`}${nd?`<span class="cc-nd">${nd} te necesita${nd>1?'n':''}</span>`:''}</div></a>`}).join('')||'<p class="note">Aún no hay clientes. Pulsa «Añadir cliente».</p>'}
+  ${ag&&!fil?`<a class="cc cc-ag" href="#c-${esc(ag.id)}"><span class="av" style="background:${ag.bg};color:${ag.fg}">${esc(ag.short)}</span><div><b>${esc(ag.name)}</b><small>Tu agencia como proyecto: objetivos, leads y anuncios</small></div><span aria-hidden="true">→</span></a>`:''}</div>`}`}
 const PALETA=[['#530F0E','#F6F5EC'],['#224E55','#F1EFE9'],['#1F6F8B','#F6F5EC'],['#EEABC5','#30150E'],['#30150E','#F6F5EC'],['#F6DCE6','#530F0E'],['#5B6B3A','#F6F5EC'],['#C9813B','#30150E']];
 function newClient(){side('Nuevo cliente',`<form id="nc-f" class="td-card" style="display:grid;gap:10px">
   <label class="ef"><span>Nombre</span><input id="nc-n" required maxlength="80" autocomplete="off"></label>
