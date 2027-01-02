@@ -842,3 +842,4 @@ a.pt-c{text-decoration:none;color:var(--fg)}
 .cl-con-p{grid-column:1/-1;display:grid;gap:4px;border-top:1px solid rgba(48,21,14,.08);padding-top:8px}.cl-con-p span{font-size:13px;display:flex;justify-content:space-between;gap:8px}
 .cl-chips{display:flex;flex-wrap:wrap;gap:6px}
 @media(max-width:800px){.cl-con-g{grid-template-columns:1fr}}
+.tc-bar{display:flex;align-items:center;gap:10px;margin:0 0 10px}

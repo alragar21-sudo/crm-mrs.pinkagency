@@ -426,8 +426,9 @@ function vTablero(){const L=S.agf?T.filter(t=>t.a===S.agf||(S.agf==='Copywriting
  return `${teamGlance()}
  <section class="panel" style="gap:12px"><div class="ph"><h2>Resumen de <span class="m">tareas</span>${S.agf?' · '+esc(ag(S.agf)[0]):''}</h2><a class="note" href="#tareas">Ver todas en Tareas →</a></div>
  <div class="sgrid">${sumCol('En curso',L.filter(t=>t.s==='curso'),SC.curso)}${sumCol('Por revisar',L.filter(needs),SC.aprobar)}${sumCol('Terminadas',L.filter(t=>t.s==='hecha'),SC.hecha)}</div></section>`}
-function vTareas(){S.day='todos';const L=S.agf?T.filter(t=>t.a===S.agf||(S.agf==='Copywriting'&&t.a==='Contenidos')):T;
+function vTareas(){S.day='todos';const L0=S.agf?T.filter(t=>t.a===S.agf||(S.agf==='Copywriting'&&t.a==='Contenidos')):T,tc=S.tcli&&CBY[S.tcli]?S.tcli:'',L=tc?L0.filter(t=>t.c===tc):L0,cls=C.filter(c=>L0.some(t=>t.c===c.id));
  return `${hdr('Equipo'+(S.agf?' <span class="c-tag">Solo '+esc(ag(S.agf)[0])+'</span> <button class="mini" data-agf="'+esc(S.agf)+'">Ver a todas</button>':''),'Tareas','Todo el trabajo del equipo. Lo que necesita una decisión tuya está en «Te necesitan».',`<span class="btnrow" style="margin:0"><button class="btn sec" data-madres="all">Tareas madre</button><button class="btn" id="plan">+ Nueva tarea</button></span>`)}
+ <div class="tc-bar"><span class="note">Cliente</span><select class="sel" id="t-cli" aria-label="Cliente"><option value="">Todos los clientes · ${L0.length}</option>${cls.map(c=>`<option value="${esc(c.id)}" ${tc===c.id?'selected':''}>${esc(c.name)} · ${L0.filter(t=>t.c===c.id).length}</option>`).join('')}</select>${tc?'<button class="mini" id="t-cli-x" type="button">Quitar</button>':''}</div>
  ${toolbar(L)}
  ${boardHTML(L,true)}`}
 /* Tu agencia como proyecto: objetivos, leads, facturación y anuncios de Mrs. Pink Agency */
@@ -911,7 +912,7 @@ function act(b){const d=b.dataset;
  return false}
 document.getElementById('dr').addEventListener('click',e=>{const b=e.target.closest('[data-x],[data-ok],[data-no],[data-tdesc],[data-done],[data-run],[data-send],[data-ck],[data-t],[data-cxsave],[data-cxprobar],[data-cxdel],[data-cxpre],[data-cfgsave],[data-cfgsub],[data-cfgnew],[data-cfgsync],[data-recoff],[data-treset],[data-cfgtipo]');if(b)act(b)});
 const V=$('view');
-V.addEventListener('click',e=>{const b=e.target.closest('button,a,.tk2,.ld-card');if(!b)return;const d=b.dataset;if(b.id==='ag-clr'){S.agc='';S.agst='';render();return}
+V.addEventListener('click',e=>{const b=e.target.closest('button,a,.tk2,.ld-card');if(!b)return;const d=b.dataset;if(b.id==='ag-clr'){S.agc='';S.agst='';render();return}if(b.id==='t-cli-x'){S.tcli='';render();return}
  if(d.pc){e.preventDefault();openPC(d.pc);return}
  if(b.tagName==='BUTTON'&&b.closest('.tk2')&&!d.t){e.stopPropagation();act(b);return}
  if(act(b))return;
@@ -927,7 +928,7 @@ V.addEventListener('click',e=>{const b=e.target.closest('button,a,.tk2,.ld-card'
  if(d.newok){const list=(S.view==='cliente'?T.filter(t=>t.c===S.cli):T).filter(t=>t.nueva);list.forEach(t=>{t.nueva=false;t.reg.push(['Aprobada para el tablero','ahora'])});toast(list.length+' tareas nuevas aprobadas');render()}
  else if(b.id==='plan'){newTask(S.view==='cliente'?S.cli:'')}});
 V.addEventListener('keydown',e=>{const c=e.target.closest('.tk2');if(c&&e.target===c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();openT(+c.dataset.t)}});
-V.addEventListener('change',e=>{if(e.target.id==='ag-cli'){S.agc=e.target.value;render();return}if(e.target.id==='ag-st'){S.agst=e.target.value;render();return}if(e.target.id==='rv-cli'){S.rvC=e.target.value;render();return}if(e.target.id==='rcli'){S.rcli=e.target.value;S.crmErr='';render()}});
+V.addEventListener('change',e=>{if(e.target.id==='t-cli'){S.tcli=e.target.value;render();return}if(e.target.id==='ag-cli'){S.agc=e.target.value;render();return}if(e.target.id==='ag-st'){S.agst=e.target.value;render();return}if(e.target.id==='rv-cli'){S.rvC=e.target.value;render();return}if(e.target.id==='rcli'){S.rcli=e.target.value;S.crmErr='';render()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 
 /* ---------- Datos reales (modo conectado al CRM) ---------- */
