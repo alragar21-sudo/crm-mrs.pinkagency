@@ -454,8 +454,19 @@ function vCliente(){const c=CBY[S.cli],ts=T.filter(t=>t.c===c.id),cx=cxOf(c.id),
  <button type="button" class="vc" data-pn="conex" style="cursor:pointer;text-align:left;font:inherit;color:inherit;width:100%"><small>Conexiones MCP</small><div class="row"><b class="num">${ok}/${cx.length}</b>${ring(cx.length?ok/cx.length*100:0,64,'var(--ok)')}</div><span class="sub">${!cx.length?'Ninguna todavía · pulsa para conectar':cx.some(i=>i.st==='err')?'Hay una con error':cx.some(i=>i.st==='auth')?'Falta autorizar alguna':'Todo conectado'}</span></button>
 
  <div class="vc"><small>Memoria</small><div class="row"><b class="num">${c.mem.length+c.brain.reduce((a,g)=>a+g[1].length,0)}</b><span class="dl up">${c.autom.length} automatizables</span></div><span class="sub">Lo que Claude lee antes de cada tarea de ${esc(c.name)}</span></div></div>
+ ${esAg(c)?'':docsCli(c)}
  ${toolbar(ts)}${boardHTML(ts,false)}`}
 
+/* Documentos del cliente: presupuestos y propuestas (también los de cuando era lead), contratos y facturas */
+function docsCli(c){if(!LEG)legLoad();const P=PRES.filter(x=>x.cli===c.id||(String(x.cli).startsWith('ld:')&&(ldBy(String(x.cli).slice(3))||{}).cli===c.id)).sort((a,b)=>String(b.at||'').localeCompare(String(a.at||''))),K=(LEG&&LEG.con||[]).filter(x=>x.cli===c.id).sort((a,b)=>String(b.at||'').localeCompare(String(a.at||''))),F=FACT.filter(f=>f.c===c.id);
+ const fch=x=>x&&x.at?new Date(x.at).toLocaleDateString('es-ES',{day:'numeric',month:'short',year:'numeric'}):'';
+ const EST={borrador:'Borrador',enviado:'Enviado',cambiado:'Cambiado tras enviar'};
+ const li=(ico,t,sub,attr)=>`<button type="button" class="doc-it" ${attr}><span class="doc-ic" aria-hidden="true">${ico}</span><span><b>${esc(t)}</b><small>${esc(sub)}</small></span><span aria-hidden="true">→</span></button>`;
+ const cobr=F.filter(f=>f.est==='cobrada').reduce((a,f)=>a+(+f.imp||0),0),pend=F.filter(f=>f.est!=='cobrada').reduce((a,f)=>a+(+f.imp||0),0);
+ return `<section class="panel docs-cli"><div class="ph"><h2>Documentos</h2><span class="rv-a">${c.contratado?'':`<a class="btn sm" href="#pres-${c.id}">+ Presupuesto o propuesta</a>`}<button class="btn sec sm" data-docnewcon="${esc(c.id)}">+ Contrato</button></span></div>
+ <div class="docs-g"><div><small class="docs-h">Presupuestos y propuestas · ${P.length}</small>${P.length?P.slice(0,8).map(x=>li('€',(x.tipo||'Presupuesto')+(x.D&&x.D.ref?' · '+x.D.ref:''),(EST[x.estado]||'Borrador')+' · '+fch(x)+(String(x.cli).startsWith('ld:')?' · de cuando era lead':''),`data-docpres="${esc(x.id)}" data-cid="${esc(c.id)}"`)).join(''):`<p class="note">${c.contratado?'Es un proyecto contratado: sin presupuestos.':'Todavía no hay. Martina te lo prepara.'}</p>`}</div>
+ <div><small class="docs-h">Contratos · ${K.length}</small>${!LEG?'<p class="note">Cargando…</p>':K.length?K.slice(0,8).map(x=>li('§',(x.D&&x.D.titulo)||'Contrato',fch(x)+(dkArr(x.hist).length>1?' · '+(x.hist.length-1)+' cambio'+(x.hist.length>2?'s':''):''),`data-doccon="${esc(x.id)}"`)).join(''):'<p class="note">Todavía no hay. Lucía te lo prepara a partir del presupuesto.</p>'}</div>
+ <div><small class="docs-h">Facturas · ${F.length}</small>${F.length?li('#',F.length+' factura'+(F.length>1?'s':''),eur(cobr)+' cobrado · '+eur(pend)+' pendiente o previsto',`data-docfact="${esc(c.id)}"`):'<p class="note">Sin facturas todavía.</p>'}</div></div></section>`}
 /* ---------- Paneles laterales ---------- */
 function side(title,body,foot){$('dr').innerHTML=`<div class="scrim" data-x="1"></div><div class="drawer ndw" role="dialog" aria-modal="true" aria-label="${esc(String(title).replace(/<[^>]*>/g,''))}"><div class="dh"><div><h2>${title&&!/</.test(title)?wrapM(title):title}</h2></div><button class="x" data-x="1" aria-label="Cerrar">×</button></div><div class="db">${body}</div>${foot?`<div class="df">${foot}</div>`:''}</div>`}
 function close(){$('dr').innerHTML='';S.edp=''}
@@ -798,6 +809,10 @@ function act(b){const d=b.dataset;
  if(d.gmcli){const id=($('gm-id')||{}).value||'',sec=($('gm-sec')||{}).value||'';fetch('/api/google/gmail/cliente',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({client_id:id,client_secret:sec})}).then(r=>r.json().then(j=>{if(!r.ok)throw new Error(j.error||'No se ha podido guardar');S.gmCli=0;S.gmAsk=0;S.gm=null;toast('Guardado. Ahora pulsa «Conectar Gmail».');askCfg();render()})).catch(e=>toast(e.message));return true}
  if(d.cadd){newClient();return true}
  if(d.cdel){if(S.delArm!=='c:'+d.cdel){S.delArm='c:'+d.cdel;render();return true}S.delArm='';const c=CBY[d.cdel];if(c){const k=C.indexOf(c);if(k>=0)C.splice(k,1);if(DB)DB.doc('clientes/'+c.id).set({...(c._base?{...cliSer(c),base:c._base}:cliSer(c)),archivado:true}).then(()=>toast(c.name+' quitado'),()=>toast('No se ha podido guardar.'))}render();return true}
+ if(d.docpres){S.prc=d.cid;S.prNew=0;S.prSend='';S.prId=d.docpres;location.hash='#pres-'+d.cid;return true}
+ if(d.doccon){S.legTab='con';S.legCon=d.doccon;location.hash='#legal';return true}
+ if(d.docnewcon){S.legTab='con';S.legCon='';S.legCli=d.docnewcon;location.hash='#legal';return true}
+ if(d.docfact){S.fcli=d.docfact;S.fmes='';location.hash='#facturacion';return true}
  if(legAct(d)||ldAct(d)||prAct(d)||elAct(d)||cxAct(d)||cfgAct(d))return true;
  if(d.cncopy){const e=$('cn-url');if(e){navigator.clipboard.writeText(e.value).then(()=>toast('Copiada'),()=>{e.select();toast('Cópiala con Ctrl+C')})}return true}
  if(d.realm!=null){const on=d.realm==='1';if(!DB){toast('Aquí no se puede guardar');return true}DB.doc('ajustes/agencia').set({costeH:COSTE_H,real:on}).then(()=>{if(on){S.real=1;realMode();toast('Modo real activado');render()}else{toast('Recargando con los ejemplos…');setTimeout(()=>location.reload(),600)}},()=>toast('No se ha podido guardar.'));return true}
@@ -1938,7 +1953,7 @@ function vLegal(){if(!LEG){legLoad();return `${hdr('Dinero','Legal y fiscal','Lu
  let body='';
  if(tab==='con'){const x=LEG.con.find(y=>y.id===S.legCon),cl=C.filter(c=>!esAg(c)&&!c.ejemplo);
   body=`<section class="panel pr-new"><div class="ph"><h2>Nuevo contrato</h2></div>${say('Dime para qué cliente y lo preparo a partir de su presupuesto y sus servicios. Lo que no sepa (razón social, NIF, domicilio…) te lo dejo marcado como pendiente.')}
-   <label class="ef"><span>Cliente</span><select id="lg-cli">${cl.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('')}</select></label>
+   <label class="ef"><span>Cliente</span><select id="lg-cli">${cl.map(c=>`<option value="${esc(c.id)}" ${S.legCli===c.id?'selected':''}>${esc(c.name)}</option>`).join('')}</select></label>
    <label class="ef"><span>Indicaciones</span><textarea id="lg-ind" class="ld-ta" rows="3" placeholder="Por ejemplo: permanencia de 6 meses, 2 rondas de cambios, pago 60/40"></textarea></label>
    <div class="ld-rowb"><button class="btn" data-lggen="1" ${S.legBusy?'disabled':''}>${b('con')&&!x?'Lucía está redactando…':'Que Lucía prepare el contrato'}</button></div></section>
    ${LEG.con.length?`<div class="pr-vers">${LEG.con.slice().reverse().map(y=>`<button class="chip ${x&&y.id===x.id?'on':''}" data-lgcon="${esc(y.id)}">${esc(cname(y.cli))} · ${esc(new Date(y.at).toLocaleDateString('es-ES',{day:'numeric',month:'short'}))}</button>`).join('')}</div>`:''}
