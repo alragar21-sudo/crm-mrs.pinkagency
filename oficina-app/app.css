@@ -872,3 +872,23 @@ a.pt-c{text-decoration:none;color:var(--fg)}
 .fx-scale .fx-a4{transform:none;margin:0;zoom:.8}.fx-scale{max-height:none}.fx-prev{max-height:none}
 .drawer .db>.fx-prev,.drawer .db>.td-card,.drawer .db>.pr-dudas{flex:none}
 .av-logo{background:#fff!important;border:1px solid var(--line2);overflow:hidden;padding:0}.av-logo img{width:100%;height:100%;object-fit:contain;display:block}
+/* ===== Revisión de diseño (2 ene 2027): tipografía coherente, nada se corta y contraste sobre granate ===== */
+.drawer .db,.panel,.td-card,.cb,.ld-mb,.ups-out,.its li{overflow-wrap:anywhere;word-break:normal}
+a{overflow-wrap:anywhere}
+code,kbd,samp,.mono,pre{white-space:pre-wrap;word-break:break-all;font-size:12.5px}
+.drawer .db p:not([class]),.td-card>p:not([class]),.td-card p.note{font-size:13.5px;line-height:1.55}
+.td-card>small,.td-card>.sec{font-size:11.5px;letter-spacing:.06em}
+.ef>span{font-size:12.5px}
+.ef input,.ef textarea,.ef select,.td-card select,.drawer select:not(.mini){font:inherit;font-size:14px;color:#30150E;border:1px solid rgba(48,21,14,.14);border-radius:12px;padding:9px 12px;background:#F9F8F4;min-height:40px;width:100%;box-sizing:border-box}
+select.sel{font:inherit;font-size:14px;color:#30150E;border:1px solid rgba(48,21,14,.14);border-radius:999px;padding:8px 32px 8px 14px;background:#fff;min-height:40px;max-width:100%}
+.note{font-size:13px;line-height:1.5}
+h2{overflow-wrap:anywhere}
+.btn,.mini{white-space:nowrap}
+.btnrow,.pr-btns,.rv-a,.cl-acts,.ld-rowb{flex-wrap:wrap}
+/* Contraste: nada granate sobre fondo granate */
+.cm.me .cb a,.cm.me .cb .mt,.hot a,.cl-k.hot a,.fx-top a,.p-alba a,.o-hero a:not(.btn),.rv-mode a,.ch-send a{color:#F6DCE6!important;text-decoration:underline}
+.cm.me .cb small,.hot .note,.cl-k.hot .note{color:rgba(246,245,236,.75)}
+.hot .btn:not(.sec),.cl-k.hot .btn:not(.sec),.o-hero .btn:not(.sec){background:#EEABC5;color:#530F0E;border-color:#EEABC5}
+.hot .btn.sec,.cl-k.hot .btn.sec,.o-hero .btn.sec,.hot .mini,.o-hero .mini{background:transparent;color:#F6F5EC;border-color:rgba(246,245,236,.45)}
+.hot .mano,.o-hero .mano,.fx-top .mano{color:#EEABC5}
+.hot .pill,.hot .chip{background:rgba(246,245,236,.15);color:#F6F5EC}
