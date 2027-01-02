@@ -1317,15 +1317,15 @@ function vContratos(){const vista=S.cvista||'tarjetas',fil=S.cfil||'',hoyT=Date.
  const tot=mrr(),pend=FACT.filter(f=>f.est==='pendiente').reduce((a,f)=>a+(+f.imp||0),0),venc=FACT.filter(f=>fest(f)==='vencida').length;
  const ren=base.filter(c=>ct(c).renov&&dfrom(ct(c).renov)>=0&&dfrom(ct(c).renov)<=45).sort((a,b)=>ct(a).renov.localeCompare(ct(b).renov));
  const tabla=`<section class="panel"><div class="scroll"><table class="tb edt"><thead><tr><th>Cliente</th><th>Estado</th><th>Fee al mes €</th><th>Importe (texto)</th><th>Desde</th><th>Vence o renueva</th><th>Horas al mes</th><th>Rentabilidad</th><th></th></tr></thead><tbody>
- ${LST.map(c=>{const k=ct(c),r=rent(c),d=k.renov?dfrom(k.renov):null,id=esc(c.id);return \`<tr><td><a class="tlink" href="#c-${id}"><span class="av sm" style="background:${c.bg};color:${c.fg}">${esc(c.short)}</span>${esc(c.name)}</a></td>
+ ${LST.map(c=>{const k=ct(c),r=rent(c),d=k.renov?dfrom(k.renov):null,id=esc(c.id);return `<tr><td><a class="tlink" href="#c-${id}"><span class="av sm" style="background:${c.bg};color:${c.fg}">${esc(c.short)}</span>${esc(c.name)}</a></td>
  <td><input data-ctf="${id}:est" value="${esc(k.est||'')}" aria-label="Estado" placeholder="Activo, propuesta…" style="min-width:170px"></td>
  <td><input data-ctf="${id}:fee" type="number" min="0" step="1" class="num" value="${esc(k.fee??'')}" aria-label="Fee al mes"></td>
  <td><input data-ctf="${id}:feeTxt" value="${esc(k.feeTxt||'')}" aria-label="Importe en texto" placeholder="Opcional: 2.300 € el proyecto" style="min-width:190px"></td>
  <td><input data-ctf="${id}:inicio" type="date" value="${esc(k.inicio||'')}" aria-label="Desde"></td>
- <td><input data-ctf="${id}:renov" type="date" value="${esc(k.renov||'')}" aria-label="Vence">${d!=null&&d>=0&&d<=45?\` <span class="pill warn">${d} días</span>\`:''}</td>
+ <td><input data-ctf="${id}:renov" type="date" value="${esc(k.renov||'')}" aria-label="Vence">${d!=null&&d>=0&&d<=45?` <span class="pill warn">${d} días</span>`:''}</td>
  <td><input data-ctf="${id}:horas" type="number" min="0" step="1" class="num" value="${esc(k.horas??'')}" aria-label="Horas al mes"></td>
- <td>${r==null||!k.fee?'<span class="note">Por definir</span>':\`<b class="${r<0?'neg':''}">${eur(r)}</b> <small class="note">${Math.round(r/k.fee*100)} %</small>\`}</td>
- <td class="acts"><a class="mini" href="#c-${id}">Ficha</a><button class="mini ${S.delArm==='c:'+c.id?'pri':''}" data-cdel="${id}">${S.delArm==='c:'+c.id?'¿Quitar?':'Quitar'}</button></td></tr>\`}).join('')||'<tr><td colspan="9" class="note">Aún no hay clientes. Pulsa «Añadir cliente».</td></tr>'}
+ <td>${r==null||!k.fee?'<span class="note">Por definir</span>':`<b class="${r<0?'neg':''}">${eur(r)}</b> <small class="note">${Math.round(r/k.fee*100)} %</small>`}</td>
+ <td class="acts"><a class="mini" href="#c-${id}">Ficha</a><button class="mini ${S.delArm==='c:'+c.id?'pri':''}" data-cdel="${id}">${S.delArm==='c:'+c.id?'¿Quitar?':'Quitar'}</button></td></tr>`}).join('')||'<tr><td colspan="9" class="note">Aún no hay clientes. Pulsa «Añadir cliente».</td></tr>'}
  </tbody></table></div><p class="note" style="margin:0">Rentabilidad = fee − horas × ${COSTE_H} € − gastos asignados. Nombre, sector, servicios, objetivos y memoria se editan en la ficha de cada cliente («Contexto inicial» y «Memoria» → ✎ Editar). «Quitar» lo saca de la Oficina sin borrar sus tareas ni sus reuniones.</p></section>`;
  return `${hdr('Clientes','Tus clientes','Quién trabaja contigo, cuánto entra cada mes y qué renueva pronto.',`<button class="btn" data-cadd="1">+ Añadir cliente</button>`)}
  ${dbNote()}
