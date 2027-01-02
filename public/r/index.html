@@ -44,6 +44,9 @@ textarea{min-height:96px;resize:vertical}
 .coms{border-top:1px solid var(--line);margin-top:6px;padding-top:12px;display:flex;flex-direction:column;gap:10px}
 .com{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:14px}
 .com.mp{background:var(--rosasoft)}
+.resps{margin-top:8px;padding-left:10px;border-left:2px solid var(--line);display:grid;gap:6px}.resp{font-size:13px}.resp b{font-size:12px}.resp.mp b{color:var(--mano)}.resp p{margin:2px 0 0}
+.rbtn{margin-top:6px;background:none;border:0;padding:0;font:inherit;font-size:12.5px;color:var(--mano);cursor:pointer;text-decoration:underline}
+.rf{margin-top:8px;display:grid;gap:6px}.rf textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:10px;padding:8px;font:inherit;font-size:13px;resize:vertical}.rf div{display:flex;gap:6px;justify-content:flex-end}.rf button{font:inherit;font-size:12.5px;border-radius:999px;padding:5px 12px;border:1px solid var(--line);background:#fff;cursor:pointer}.rf button[type=submit]{background:var(--mano,#530F0E);color:#fff;border-color:transparent}
 .com b{font-size:13px}.com .at{display:inline-block;margin-left:6px;font-size:11.5px;font-weight:600;color:var(--mano);background:var(--rosasoft);border-radius:999px;padding:1px 8px}
 .com small{display:block;color:var(--muted);font-size:11.5px;margin-top:2px}.com p{margin:4px 0 0}
 .empty{color:var(--muted);font-size:13.5px}
@@ -134,8 +137,10 @@ function render(){const v=tabs[tab].v,isV=v==='video'||v==='video1',st=R.estado,
   ${isV?`<label class="chk" style="margin-top:8px"><input type="checkbox" id="atsc" ${scene!=null?'checked':''} ${scene==null?'disabled':''}> ${scene==null?'Toca una escena para señalarla':'Sobre la escena '+(scene+1)+' · '+esc((v==='video'?SC:SC1)[scene][1])}</label>`:''}
   <div class="apr" style="margin-top:12px"><button class="btn" type="submit">Enviar comentario</button></div></form>
   ${st||!isCli()?'':`<div class="apr"><button class="btn sec" id="ok">Aprobar tal cual</button></div>`}
-  <div class="coms">${L.length?L.map(x=>`<div class="com ${x.w==='Mrs. Pink'?'mp':''} ${x.pin?'haspin':''}" ${x.pin?`data-goto="${coms().indexOf(x)}" tabindex="0" role="button"`:''}><b>${x.pin?`<span class="pinn">${x.pin.n}</span>`:''}${esc(x.w)}</b>${x.sc!=null?`<span class="at">Escena ${x.sc+1}</span>`:''}${x.pin?`<span class="at">${esc(x.pin.p.split('/').pop().replace(/\.html$/,'').replace(/-/g,' '))}</span>`:''}<p>${esc(x.x)}</p><small>${esc(x.h)}</small></div>`).join(''):'<div class="empty">Todavía no hay comentarios.</div>'}</div>
+  <div class="coms">${L.length?L.map(x=>`<div class="com ${x.w==='Mrs. Pink'?'mp':''} ${x.pin?'haspin':''}" ${x.pin?`data-goto="${coms().indexOf(x)}" tabindex="0" role="button"`:''}><b>${x.pin?`<span class="pinn">${x.pin.n}</span>`:''}${esc(x.w)}</b>${x.sc!=null?`<span class="at">Escena ${x.sc+1}</span>`:''}${x.pin?`<span class="at">${esc(x.pin.p.split('/').pop().replace(/\.html$/,'').replace(/-/g,' '))}</span>`:''}<p>${esc(x.x)}</p><small>${esc(x.h)}</small>${respHTML(x,coms().indexOf(x))}</div>`).join(''):'<div class="empty">Todavía no hay comentarios.</div>'}</div>
  </aside></div>`;fitDesk();wireFrame();if(FOCO!=null)marcar()}
+function respHTML(x,ci){const R2=Array.isArray(x.resp)?x.resp:[];return `${R2.length?`<div class="resps">${R2.map(q=>`<div class="resp ${q.eq||String(q.w).includes('Mrs. Pink')?'mp':''}"><b>${esc(q.w)}</b><p>${esc(q.x)}</p><small>${esc(q.h||'')}</small></div>`).join('')}</div>`:''}${RESP===ci?`<form class="rf" data-rf="${ci}"><textarea rows="2" placeholder="Escribe tu respuesta" required></textarea><div><button type="button" class="rfx" data-rfx="1">Cancelar</button><button type="submit">Responder</button></div></form>`:`<button type="button" class="rbtn" data-resp="${ci}">Responder${R2.length?' · '+R2.length:''}</button>`}`}
+let RESP=null;
 function fitDesk(){document.querySelectorAll('.dsk').forEach(w=>{const f=w.querySelector('iframe'),k=Math.min(1,w.clientWidth/1366);f.style.transform='scale('+k+')';f.style.height=(w.clientHeight/k)+'px'})}
 addEventListener('resize',fitDesk);
 /* ---------- Comentarios sobre la web, como en Figma ---------- */
@@ -166,6 +171,8 @@ function now(){const d=new Date();return 'hoy, '+String(d.getHours()).padStart(2
 function send(body){return fetch('/api/plataforma/portal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(async r=>{const j=await r.json().catch(()=>({}));if(r.status===401){login();return false}if(!r.ok){toast(j.error||'No se ha podido enviar');return false}apply(j);return true}).catch(()=>{toast('No se ha podido enviar. Revisa la conexión.');return false})}
 function saveTeam(){return fetch('/api/plataforma/previsiones/'+encodeURIComponent(id),{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(R)}).then(r=>{if(r.status===401){login();return false}if(!r.ok)throw 0;return true}).catch(()=>{toast('No se ha podido guardar.');return false})}
 document.addEventListener('click',e=>{
+ {const rb=e.target.closest('[data-resp]');if(rb){e.stopPropagation();RESP=+rb.dataset.resp;render();const t=document.querySelector('.rf textarea');if(t)t.focus();return}
+  if(e.target.closest('[data-rfx]')){RESP=null;render();return}if(e.target.closest('.rf'))return}
  if(e.target.closest('#pinmode')){PINMODE=!PINMODE;const tx=($('tx')||{}).value||'';render();if($('tx'))$('tx').value=tx;return}
  if(e.target.closest('#pinx')){PIN=null;const tx=($('tx')||{}).value||'';render();$('tx').value=tx;return}
  const g=e.target.closest('[data-goto]');if(g){const k=coms()[+g.dataset.goto];if(k&&k.pin)irA(k);return}
@@ -173,7 +180,11 @@ document.addEventListener('click',e=>{
  if(b.dataset.tab){tab=+b.dataset.tab;scene=null;render();return}
  if(b.dataset.sc!=null){const i=+b.dataset.sc;scene=scene===i?null:i;const tx=$('tx').value;render();$('tx').value=tx;$('tx').focus();return}
  if(b.id==='ok'){b.disabled=true;send({accion:'rev-aprobar',entregable:id,tab}).then(ok=>{render();if(ok)toast('¡Gracias! Alba recibe el aviso.')})}});
-document.addEventListener('submit',e=>{if(e.target.id!=='f')return;e.preventDefault();const tx=$('tx').value.trim();if(!tx)return;const at=$('atsc');const sc=at&&at.checked?scene:null;
+document.addEventListener('submit',e=>{if(e.target.dataset&&e.target.dataset.rf!=null){e.preventDefault();const ci=+e.target.dataset.rf,tx=e.target.querySelector('textarea').value.trim();if(!tx)return;
+  if(isCli()){send({accion:'rev-responder',entregable:id,ci,texto:tx}).then(ok=>{if(ok){RESP=null;render();toast('Respuesta enviada.')}});return}
+  const k=coms()[ci];if(!k)return;const n=new Date();(k.resp||(k.resp=[])).push({w:'Mrs. Pink',x:tx,h:n.getDate()+' '+['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][n.getMonth()]+', '+String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0'),eq:1});
+  saveTeam().then(ok=>{if(ok){RESP=null;render();toast('Respuesta guardada. El cliente la ve aquí.')}});return}
+ if(e.target.id!=='f')return;e.preventDefault();const tx=$('tx').value.trim();if(!tx)return;const at=$('atsc');const sc=at&&at.checked?scene:null;
  if(isCli()){send({accion:'rev-comentar',entregable:id,texto:tx,tab,sc,pin:PIN}).then(ok=>{if(ok){scene=null;PIN=null;render();toast('Comentario enviado. Alba lo recibe al momento.')}});return}
  const n=new Date();const pin=PIN?{...PIN,n:(R.coms||[]).filter(k=>k.pin).length+1}:undefined;PIN=null;(R.coms||(R.coms=[])).push({w:'Mrs. Pink',pin,x:tx,h:n.getDate()+' '+['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'][n.getMonth()]+', '+String(n.getHours()).padStart(2,'0')+':'+String(n.getMinutes()).padStart(2,'0'),tab,sc});
  saveTeam().then(ok=>{if(ok){scene=null;render();toast('Respuesta guardada. El cliente la ve en esta página.')}})});

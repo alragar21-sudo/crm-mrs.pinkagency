@@ -23,12 +23,14 @@ export async function portalDe(acc: string, cli: string): Promise<string> {
   const titulo = new Map(arr(c.entregables).map((e) => [t((e as Doc).id, 80), t((e as Doc).t, 140)]));
   const revs = (await listCol(acc, "previsiones").catch(() => [])).filter((r: Doc) => ids.has(t(r.id, 80)));
   const lr = revs.map((r: Doc) => {
-    const coms = arr(r.coms).slice(-25).map((k0) => {
+    const todos = arr(r.coms), ini = Math.max(0, todos.length - 25);
+    const coms = todos.slice(-25).map((k0, j) => {
       const k = k0 as Doc, pin = k.pin as Doc | undefined;
       const donde = pin ? ` [página ${t(pin.p, 200).split("/").pop()!.replace(/\.html$/, "")}, punto ${t(pin.n, 5)}${k.tab != null ? ", " + (Number(k.tab) === 1 ? "móvil" : "escritorio") : ""}]` : k.sc != null ? ` [escena ${Number(k.sc) + 1}]` : "";
-      return `  - ${t(k.w, 40)}${donde}: «${t(k.x, 500)}»`;
+      const rs = arr(k.resp).slice(-3).map((q0) => { const q = q0 as Doc; return `${t(q.w, 40)}: «${t(q.x, 200)}»`; });
+      return `  - #${ini + j} ${t(k.w, 40)}${donde}: «${t(k.x, 500)}»${rs.length ? ` (respuestas: ${rs.join(" | ")})` : ""}`;
     });
-    return `- ${titulo.get(t(r.id, 80)) || t(r.id, 80)}${r.estado ? " (" + t(r.estado, 30) + ")" : ""}${coms.length ? "\n" + coms.join("\n") : " · sin comentarios"}`;
+    return `- [rev ${t(r.id, 80)}] ${titulo.get(t(r.id, 80)) || t(r.id, 80)}${r.estado ? " (" + t(r.estado, 30) + ")" : ""}${coms.length ? "\n" + coms.join("\n") : " · sin comentarios"}`;
   });
   if (lr.length) out.push("Comentarios en sus revisiones (páginas de revisión del portal):\n" + lr.join("\n"));
   if (!out.length) return "";

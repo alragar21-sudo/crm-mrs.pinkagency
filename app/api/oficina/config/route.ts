@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getTeamUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
-import { listCol, putDoc } from "@/lib/plataforma";
+import { getDoc, listCol, putDoc } from "@/lib/plataforma";
 import { leadAlCRM, SUB_AGENCIA } from "@/lib/leads-crm";
 import { crearSubcuenta, sincronizarCliente, subcuentas } from "@/lib/sync-crm";
 
@@ -33,6 +33,18 @@ export async function POST(req: Request) {
     await sql`DELETE FROM crm_records WHERE account_id = ${acc} AND collection = 'subcuentas' AND id = ${sub}`;
     await sql`UPDATE crm_records SET data = data || '{"sub":""}'::jsonb, updated_at = now() WHERE account_id = ${acc} AND collection = 'of_clientes' AND id = ${cli}`;
     return NextResponse.json({ ok: true, sub: "" });
+  }
+  if (b.accion === "rev-responder") {
+    // Respuesta del equipo (o de una agente) a un comentario de una página de revisión del cliente.
+    const rev = String(b.rev || ""), ci = Number(b.ci), x = String(b.texto || "").trim().slice(0, 1500), w = String(b.quien || "Mrs. Pink").slice(0, 60);
+    if (!/^[\w-]{1,80}$/.test(rev) || !Number.isInteger(ci) || !x) return NextResponse.json({ error: "Datos no válidos." }, { status: 400 });
+    const r = await getDoc(acc, "previsiones", rev);
+    const k = r && Array.isArray(r.coms) ? r.coms[ci] : null;
+    if (!r || !k) return NextResponse.json({ error: "No encuentro ese comentario." }, { status: 404 });
+    const n = new Date(), h = n.toLocaleString("es-ES", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Madrid" });
+    (k.resp ||= []).push({ w, x, h, eq: 1 });
+    await putDoc(acc, "previsiones", rev, r);
+    return NextResponse.json({ ok: true });
   }
   if (b.accion === "factura-pdf") {
     // PDF de una factura de la Oficina: se guarda como las del portal (pfacturas) y solo lo ve el equipo o ese cliente.

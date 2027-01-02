@@ -231,6 +231,16 @@ export async function accionPortal(u: AuthUser, b: Doc) {
       await aviso(acc, "coment", c.id, `Comentó en «${it.t}»${pag}: «${x}»`);
       break;
     }
+    case "rev-responder": {
+      const { r, it } = await revision();
+      const ci = Number(b.ci), x = texto(b.texto);
+      const k = Array.isArray(r.coms) && Number.isInteger(ci) ? r.coms[ci] : null;
+      if (!k) throw new PortalError("No encuentro ese comentario.");
+      (k.resp ||= []).push({ w: quien, x, h: ahora() });
+      await putDoc(acc, "previsiones", r.id, r);
+      await aviso(acc, "coment", c.id, `Respondió en «${it.t}»${k.pin ? " (punto " + k.pin.n + ")" : ""}: «${x}»`);
+      break;
+    }
     case "rev-aprobar": {
       const { r, it } = await revision();
       if (r.estado) throw new PortalError("Ya está aprobado.");
