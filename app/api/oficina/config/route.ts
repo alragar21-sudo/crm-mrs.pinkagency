@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getTeamUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
-import { listCol } from "@/lib/plataforma";
+import { listCol, putDoc } from "@/lib/plataforma";
 import { leadAlCRM, SUB_AGENCIA } from "@/lib/leads-crm";
 import { crearSubcuenta, sincronizarCliente, subcuentas } from "@/lib/sync-crm";
 
@@ -33,6 +33,15 @@ export async function POST(req: Request) {
     await sql`DELETE FROM crm_records WHERE account_id = ${acc} AND collection = 'subcuentas' AND id = ${sub}`;
     await sql`UPDATE crm_records SET data = data || '{"sub":""}'::jsonb, updated_at = now() WHERE account_id = ${acc} AND collection = 'of_clientes' AND id = ${cli}`;
     return NextResponse.json({ ok: true, sub: "" });
+  }
+  if (b.accion === "factura-pdf") {
+    // PDF de una factura de la Oficina: se guarda como las del portal (pfacturas) y solo lo ve el equipo o ese cliente.
+    const fid = String(b.fid || ""), pdf = String(b.pdf || "");
+    if (!/^[\w-]{1,60}$/.test(fid) || !/^[a-z0-9]{1,40}$/.test(cli)) return NextResponse.json({ error: "Datos no válidos." }, { status: 400 });
+    if (!/^JVBER/.test(pdf) || pdf.length > 4_000_000) return NextResponse.json({ error: "Tiene que ser un PDF de menos de 3 MB." }, { status: 400 });
+    const id = "of-" + fid;
+    await putDoc(acc, "pfacturas", id, { id, c: cli, nombre: String(b.nombre || id + ".pdf").slice(0, 120), pdf });
+    return NextResponse.json({ ok: true, id });
   }
   if (b.accion === "portal-facturas") {
     // Lo que cada cliente ve en «Pagos» de su portal, para llevarlo a Facturación de la Oficina.
