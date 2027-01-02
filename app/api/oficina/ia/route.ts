@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { portalDe } from "@/lib/portal-ctx";
 import { getTeamUser } from "@/lib/auth";
 import { pedirIA, LimiteIA } from "@/lib/ia";
 import { conexionesDe, llamarHerramienta } from "@/lib/mcp-remoto";
@@ -66,6 +67,8 @@ export async function POST(req: Request) {
       extra = `\n\n(No se ha podido abrir el archivo de Drive: ${(e as Error).message})`;
     }
   }
+  // Lo que el cliente ve y comenta en su portal (tareas, comentarios, revisiones con su página y punto)
+  if (b.cli && b.cli !== "agencia") extra += await portalDe(user.account_id, b.cli).catch(() => "");
   try {
     const r = await pedirIA({
       accountId: user.account_id,
