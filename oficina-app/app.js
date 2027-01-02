@@ -962,7 +962,7 @@ function teamCtx(t){const otros=T.filter(x=>x.c===t.c&&x!==t&&x.a!==t.a&&(x.sum|
 async function AGRUN(t){
  const c=CBY[t.c],area=t.a,P=PROC[area]||{n:ag(area)[0],p:''};
  const sample=await getS();if(!sample){falla(t,'Claude no está disponible en esta vista.');return}
- let web=false;try{web=!!(await sample.limits()).webSearch}catch(e){}
+ let web=true;
  const mem={nombre:c.name,sector:c.sector,ficha:c.ficha,servicios:c.serv,cerebro:c.brain,memoria:c.mem,objetivos:c.obj};
  const hist=(t.reg||[]).map(r=>r[0]).filter(Boolean).slice(-8).join('\n');
  const prompt=`Eres ${P.n}, la agente de ${af(area)} de Mrs. Pink Agency, una agencia de marketing.
@@ -1101,10 +1101,10 @@ function micClick(){if(!DICT)return;if(S.rec){S.vozSend=1;DICT.stop().catch(()=>
  p.catch(e=>{S.rec=0;render();toast(e&&e.code==='not_granted'?'Sin permiso para el micrófono: puedes seguir escribiendo':'No se ha podido grabar ahora.')})}
 async function newsRound(){if(S.typing)return;const sample=await getS();if(!sample){toast('Claude no está disponible en esta vista');return}S.typing=1;render();
  let web=false;try{web=!!(await sample.limits()).webSearch}catch(e){}
- try{const out=await sample.json(`Eres el equipo de agentes de Mrs. Pink Agency, una agencia de marketing en España. Fecha de hoy: ${hoy()}. Cada agente busca la novedad más útil de las últimas semanas en su área y la cuenta en el chat del equipo: qué ha cambiado, por qué importa a la agencia y qué haría con sus clientes (${C.map(c=>c.name).join(', ')}). Solo novedades reales que encuentres con la búsqueda, con su fuente. Si en un área no hay nada relevante, esa agente no habla.
+ try{const out=await sample.json(`Eres el equipo de agentes de Mrs. Pink Agency, una agencia de marketing en España. Fecha de hoy: ${hoy()}. Primero usa web_search (varias búsquedas, una por área que importe a los clientes) y después escribe. Cada agente busca la novedad más útil de las últimas semanas en su área y la cuenta en el chat del equipo: qué ha cambiado, por qué importa a la agencia y qué haría con sus clientes (${C.map(c=>c.name).join(', ')}). Solo novedades reales que encuentres con la búsqueda, con su fuente. Si en un área no hay nada relevante, esa agente no habla.
 Agentes: ${AREAS.map(a=>ag(a)[0]+' ('+af(a)+')').join(', ')}.
-Español de España, 2 a 3 frases cada una, sin emojis.
-Responde solo con JSON: {"novedades":[{"agente":"Nombre","texto":"...","fuente":"https://..."}]}`,{modelTier:'default',cache:false,webSearch:web});
+Español de España, 2 a 3 frases cada una, con su tono de compañera cercana, sin sonar a robot. Entre 3 y 6 agentes, las que tengan algo de verdad.
+Responde solo con JSON: {"novedades":[{"agente":"Nombre","texto":"...","fuente":"https://..."}]}`,{modelTier:'complex',cache:false,maxTokens:6000});
   const L=Array.isArray(out&&out.novedades)?out.novedades.slice(0,8):[];
   L.forEach(n=>{const a=areaOf(n.agente);if(!a)return;const f=/^https:\/\//.test(n.fuente||'')?'\nFuente: '+n.fuente:'';CHAT.push({a,txt:String(n.texto||'').slice(0,900)+f,at:hhmm()})});
   if(!L.length)CHAT.push({a:'sys',txt:'Hoy no han encontrado novedades relevantes.'});if(!web)CHAT.push({a:'sys',txt:'En esta vista no pueden buscar en internet: lo que cuentan sale de lo que ya saben.'})}
