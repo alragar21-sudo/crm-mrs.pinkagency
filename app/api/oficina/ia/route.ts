@@ -25,7 +25,7 @@ Cuando te pidan JSON, devuelve solo JSON válido, sin texto antes ni después y 
 export async function POST(req: Request) {
   const user = await getTeamUser();
   if (!user) return NextResponse.json({ error: "No autenticado." }, { status: 401 });
-  let b: { prompt?: string; tier?: string; json?: boolean; cli?: string; drive?: string };
+  let b: { prompt?: string; tier?: string; json?: boolean; cli?: string; drive?: string; max?: number };
   try { b = await req.json(); } catch { return NextResponse.json({ error: "JSON no válido." }, { status: 400 }); }
   const prompt = String(b.prompt || "").slice(0, 60_000);
   if (!prompt) return NextResponse.json({ error: "Falta el texto." }, { status: 400 });
@@ -79,7 +79,7 @@ export async function POST(req: Request) {
       system: SYSTEM,
       user: prompt + extra + (b.json ? "\n\nDevuelve solo JSON válido." : ""),
       adjuntos,
-      maxTokens: fid ? 7000 : complex ? 6500 : 1400,
+      maxTokens: complex && Number(b.max) > 0 ? Math.min(Number(b.max), 16000) : fid ? 7000 : complex ? 6500 : 1400,
       herramientas,
       internet: true,
     });
