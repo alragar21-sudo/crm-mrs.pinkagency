@@ -6,8 +6,10 @@ import { getTeamUser } from "@/lib/auth";
 export const dynamic = "force-dynamic";
 
 const TIPOS: Record<string, string> = { ".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".webp": "image/webp" };
+const AGENTES = ["olivia", "vera", "nora", "martina", "lucia", "frida", "lola", "clara", "ada", "greta", "iris"];
 const PERMITIDOS = new Set(["app.js", "app.css", "claude-shim.js", "lib/html2canvas.min.js", "lib/jspdf.umd.min.js",
-  ...["olivia", "vera", "nora", "martina", "lucia", "frida", "lola", "clara", "ada", "greta", "iris"].map((n) => `lib/agentes/${n}.webp`)]);
+  ...AGENTES.map((n) => `lib/agentes/${n}.webp`),
+  ...["fondo", "robot", "vacia-mesa", ...AGENTES.flatMap((n) => [`${n}-mesa`, `${n}-pie`, `${n}-puf`])].map((n) => `lib/oficina3d/${n}.webp`)]);
 
 // Archivos de la Oficina, solo para el equipo (llevan datos de la agencia).
 export async function GET(_req: Request, ctx: { params: Promise<{ f: string[] }> }) {
