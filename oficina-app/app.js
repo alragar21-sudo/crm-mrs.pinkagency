@@ -1296,7 +1296,7 @@ function newClient(){side('Nuevo cliente',`<form id="nc-f" class="td-card" style
   const pal=PALETA[+v('nc-col')||0],serv=v('nc-v').split(',').map(x=>x.trim()).filter(Boolean),ce=v('nc-e');
   const b={name,sector:v('nc-s'),serv,bg:pal[0],fg:pal[1],email:(ce.match(/[^\s@,;·]+@[^\s@,;·]+\.[a-z]{2,}/i)||[''])[0],ficha:[['Qué hace',v('nc-s')],['Contacto',ce||'Por completar']].filter(f=>f[1]),resumen:'Cliente nuevo: completa su ficha y su memoria.'};
   const c=cliNew(id,b);CT[id]={fee:+v('nc-fee')||0,inicio:v('nc-i'),renov:v('nc-r'),horas:0,est:'Activo',feeTxt:''};
-  close();await cliSave(c);render();location.hash='#c-'+id})}
+  close();await cliSave(c);render();location.hash='#c-'+id;S.autoSubs=0;autoSubs()})}
 
 
 
