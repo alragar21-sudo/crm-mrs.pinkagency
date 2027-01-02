@@ -335,8 +335,10 @@ a.tm{text-decoration:none;border-radius:12px;padding:3px 6px;margin:0 -6px}a.tm:
 svg.of{display:block;width:100%;min-width:760px;height:auto}
 .of-vb{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap}
 svg.of.of3{min-width:900px;background:#F7E1E6}svg.of .of-capa{pointer-events:none}
-svg.of .bot3{animation:of-bot3 30s linear infinite;transform:translate(60px,736px)}
-@keyframes of-bot3{0%,100%{transform:translate(20px,736px)}50%{transform:translate(1090px,736px)}}
+svg.of .bot3{animation:of-bot3 34s linear infinite;transform:translate(60px,508px)}
+@keyframes of-bot3{0%,100%{transform:translate(20px,508px)}50%{transform:translate(1080px,508px)}}
+svg.of .of-viva{transform-box:fill-box;transform-origin:50% 100%;animation:of-viva 3.6s ease-in-out infinite}
+@keyframes of-viva{50%{transform:scale(1,1.009)}}
 .of-hud{display:flex;flex-wrap:wrap;gap:8px}
 .of-chip{font-family:ui-monospace,'SFMono-Regular',Menlo,monospace;font-weight:700;font-size:12.5px;background:#30150E;color:#F6F5EC;border-radius:8px;padding:5px 10px;box-shadow:0 3px 0 rgba(48,21,14,.35)}
 .of-chip.w{background:#E492B4;color:#30150E}.of-chip.a{background:#E2B566;color:#30150E}
