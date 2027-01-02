@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getTeamUser } from "@/lib/auth";
 import { sql } from "@/lib/db";
 import { getDoc, listCol, putDoc } from "@/lib/plataforma";
+import { enviarGmail } from "@/lib/gmail";
 import { leadAlCRM, SUB_AGENCIA } from "@/lib/leads-crm";
 import { crearSubcuenta, sincronizarCliente, subcuentas } from "@/lib/sync-crm";
 
@@ -33,6 +34,19 @@ export async function POST(req: Request) {
     await sql`DELETE FROM crm_records WHERE account_id = ${acc} AND collection = 'subcuentas' AND id = ${sub}`;
     await sql`UPDATE crm_records SET data = data || '{"sub":""}'::jsonb, updated_at = now() WHERE account_id = ${acc} AND collection = 'of_clientes' AND id = ${cli}`;
     return NextResponse.json({ ok: true, sub: "" });
+  }
+  if (b.accion === "factura-enviar") {
+    // Alba envía una factura por email desde Facturación, con su PDF adjunto (Gmail conectado).
+    const to = (Array.isArray(b.to) ? b.to : String(b.to || "").split(/[,;\s]+/)).map((x: unknown) => String(x).trim()).filter((x: string) => /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(x)).slice(0, 5);
+    const pid = String(b.pdf || "");
+    if (!to.length) return NextResponse.json({ error: "Falta un email válido." }, { status: 400 });
+    if (!/^[\w-]{1,80}$/.test(pid)) return NextResponse.json({ error: "La factura no tiene PDF todavía." }, { status: 400 });
+    const f = await getDoc(acc, "pfacturas", pid);
+    if (!f || !f.pdf) return NextResponse.json({ error: "No encuentro el PDF de la factura." }, { status: 404 });
+    try {
+      const r = await enviarGmail(acc, { to, subject: String(b.asunto || "Factura · Mrs. Pink Agency").slice(0, 200), body: String(b.cuerpo || "").slice(0, 8000), attachments: [{ filename: String(f.nombre || pid + ".pdf").replace(/[^\w. -]/g, "-"), content: String(f.pdf) }] });
+      return NextResponse.json({ ok: true, id: r.id });
+    } catch (e) { return NextResponse.json({ error: (e as Error).message.slice(0, 300) }, { status: 502 }); }
   }
   if (b.accion === "rev-responder") {
     // Respuesta del equipo (o de una agente) a un comentario de una página de revisión del cliente.
