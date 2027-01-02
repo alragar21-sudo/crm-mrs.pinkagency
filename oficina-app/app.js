@@ -1176,24 +1176,31 @@ ${AREAS.map(a=>'- '+ag(a)[0]+': '+af(a)).join('\n')}
 Estado actual del trabajo (es lo único que han hecho; no inventes más):
 ${teamState()}
 
-Clientes (id: nombre): ${C.map(c=>c.id+': '+c.name).join(', ')}
+Hoy es ${hoy()} (${fdate(TODAY)} de ${TODAY.getFullYear()}).
+Clientes (id: nombre${C.some(c=>c.contratado)?', «contratado» = proyecto en el que Alba trabaja para otro, no es cliente':''}): ${C.map(c=>c.id+': '+c.name+(c.contratado?' (contratado)':'')+(esAg(c)?' (tu agencia)':'')).join(', ')}
+Facturas de cada cliente (próximas y pendientes): ${C.filter(c=>!esAg(c)).map(c=>{const F=FACT.filter(f=>f.c===c.id&&f.est!=='cobrada').sort((a,b)=>(a.em||a.ve||'9').localeCompare(b.em||b.ve||'9')).slice(0,3);return c.name+': '+(F.length?F.map(f=>(f.n||'sin número')+' '+eur(+f.imp||0)+' '+(f.em?'emitida '+f.em:'sin fecha')+' ('+f.est+')').join('; '):'ninguna')}).join(' | ')}
 
 Conversación reciente:
 ${CHAT.filter(m=>m.a!=='sys').slice(-14).map(m=>(m.a==='Alba'?'Alba':ag(m.a)[0])+': '+m.txt).join('\n')}
 
 Responde al último mensaje de Alba como el equipo:
 - Si Alba nombra a una o varias agentes, responden ellas (máximo 3). Si no, responde solo la más adecuada por su disciplina.
-- Cada respuesta en 1 a 4 frases, español de España, cercana y profesional, sin emojis. Cada una habla desde su disciplina con criterio de profesional senior: da el porqué y una recomendación concreta, no respuestas genéricas. Si algo no es suyo, dice a quién le toca.
+- Cada respuesta en 1 a 4 frases, español de España, como compañeras simpáticas y naturales que no suenan a robot. Cada una habla desde su disciplina con criterio de profesional senior: da el porqué y una recomendación concreta, no respuestas genéricas. Si algo no es suyo, dice a quién le toca.
 - Se leen entre ellas: pueden apoyarse o matizar lo que ha dicho otra agente, nombrándola.
 - Si la pregunta depende de algo que cambia (plataformas, algoritmos, tendencias), lo comprueban con la búsqueda y lo dicen.
-- Si Alba pide claramente un trabajo nuevo, la agente que lo hará lo acepta e incluye "tarea" con el área exacta de la lista, el id del cliente y un título concreto. Si falta el cliente, pregúntalo y no crees tarea.
+- Si Alba pide un trabajo, se HACE: la agente lo acepta en una frase y crea las tareas en "tareas" (una por cliente si es para varios; con el área exacta de la lista, el id del cliente y un título concreto). No pidas confirmación ni repitas lo que vas a hacer.
+- Deduce lo que falte con el contexto antes de preguntar: la fecha de hoy (p. ej. «las de enero» = las facturas de enero de ${TODAY.getFullYear()}), los clientes, sus facturas y la conversación. «Todos los clientes» = los de la lista que no son contratados ni tu agencia, salvo que Alba diga otra cosa.
+- Pregunta solo si es imposible deducirlo, una sola pregunta, y NUNCA vuelvas a preguntar algo que Alba ya ha contestado en la conversación. Si Alba responde a una preguntuya (un mes, un cliente, «sí», «vale», «hazlo»), crea ya las tareas.
 - Nunca digas que has publicado, enviado o gastado nada: solo preparáis borradores.
-Responde solo con JSON: {"respuestas":[{"agente":"Nombre","texto":"...","tarea":null o {"area":"...","cliente":"id","titulo":"..."}}]}`;
+Responde solo con JSON: {"respuestas":[{"agente":"Nombre","texto":"...","tareas":[{"area":"...","cliente":"id","titulo":"..."}] o []}]}`;
  let web=false;try{web=!!(await sample.limits()).webSearch}catch(e){}
- try{const out=await sample.json(prompt,{modelTier:'default',cache:false,webSearch:web});const rs=Array.isArray(out&&out.respuestas)?out.respuestas.slice(0,3):[];
-  for(const r of rs){const a=areaOf(r.agente)||AREAS.find(x=>x===r.agente);if(!a)continue;let ti=null;const tk=r.tarea;
-   if(tk&&typeof tk==='object'){const ta=AREAS.includes(tk.area)?tk.area:a,cid=CBY[tk.cliente]?tk.cliente:null,tt=String(tk.titulo||'').trim().slice(0,200);
-    if(cid&&tt){ti=T.length;T.push({i:ti,c:cid,t:tt,a:ta,s:'pendiente',d:dd(1),p:0,k:'apr',nueva:true,sum:null,out:'',reg:[['Pedida por Alba en el chat del equipo','ahora']]})}}
+ const pide=/hay que|haz|hazme|crea|prepar|envi|manda|quiero|necesito|organiza|revisa|pon |ponme|s[ií],|^s[ií]$|vale|hazlo|adelante|dale/i.test(v);
+ try{const out=await sample.json(prompt,{modelTier:pide?'complex':'default',cache:false,maxTokens:pide?2500:undefined});const rs=Array.isArray(out&&out.respuestas)?out.respuestas.slice(0,3):[];
+  for(const r of rs){const a=areaOf(r.agente)||AREAS.find(x=>x===r.agente);if(!a)continue;let ti=null;const tks=(Array.isArray(r.tareas)?r.tareas:r.tarea?[r.tarea]:[]).slice(0,10);
+   tks.forEach(tk=>{if(!tk||typeof tk!=='object')return;const ta=AREAS.includes(tk.area)?tk.area:a,cid=CBY[tk.cliente]?tk.cliente:null,tt=String(tk.titulo||'').trim().slice(0,200);
+    if(!cid||!tt)return;const ya=T.find(x=>x.c===cid&&x.s!=='hecha'&&x.t.toLowerCase()===tt.toLowerCase());if(ya){if(ti==null)ti=ya.i;return}
+    const k=T.length;T.push({i:k,c:cid,t:tt,a:ta,s:'pendiente',d:dd(1),p:0,k:'apr',nueva:false,sum:null,out:'',reg:[['Pedida por Alba en el chat del equipo','ahora']]});if(ti==null)ti=k});
+   if(tks.length)tPersist();
    CHAT.push({a,txt:String(r.texto||'').slice(0,1200),at:hhmm(),ti});if(S.view!=='chat'){unreadChat++;notify(ag(a)[0]+' te ha escrito en el chat',a,null,'chat')}}
   if(!rs.length)CHAT.push({a:'sys',txt:'Nadie ha respondido. Prueba a nombrar a una agente.'})}
  catch(e){CHAT.push({a:'sys',txt:'No se ha podido enviar: '+(ERRS[e&&e.code]||'error al hablar con Claude.')})}
