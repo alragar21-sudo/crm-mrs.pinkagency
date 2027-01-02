@@ -499,7 +499,7 @@ function tMadreKey(t){if(t.mk)return t.mk;const c=CBY[t.c];if(!c)return '';const
  return M[0].key}
 function madreByKey(key){const c=CBY[key.split(':')[0]];return c?madresDe(c).find(m=>m.key===key):null}
 function recNext(m,last){const d=last?new Date(last):new Date(TODAY);if(last){if(m.f==='semana')d.setDate(d.getDate()+7);else d.setMonth(d.getMonth()+1)}while(!(d.getDay()%6))d.setDate(d.getDate()+1);if(d<TODAY)return new Date(TODAY);return d}
-function ensureRec(){if(!S.tReady)return;C.forEach(c=>c.recOff?null:madresDe(c).filter(m=>m.f).forEach(m=>{const mine=T.filter(t=>t.rec===m.key);if(mine.some(t=>t.s!=='hecha'))return;
+function ensureRec(){if(!S.tReady||!S.cliLoaded)return;C.forEach(c=>c.recOff?null:madresDe(c).filter(m=>m.f).forEach(m=>{const mine=T.filter(t=>t.rec===m.key);if(mine.some(t=>t.s!=='hecha'))return;
  const last=mine.filter(t=>t.s==='hecha').sort((a,b)=>b.d-a.d)[0],d=recNext(m,last&&last.d);
  const lbl=m.f==='semana'?'semana del '+d.getDate()+' '+MN[d.getMonth()]:MES[d.getMonth()];
  T.push({i:T.length,c:c.id,t:m.n+' · '+lbl,a:m.a,s:'pendiente',d,p:0,k:'apr',nueva:false,sum:null,out:'',rec:m.key,mk:m.key,desc:m.n+' de '+c.name+' ('+FREQ[m.f].toLowerCase()+'). Revisar: '+m.sub.join(', ').toLowerCase()+'. Si hay que actuar, crear las subtareas.',reg:[['Tarea recurrente de «'+m.n+'» ('+FREQ[m.f].toLowerCase()+')','ahora']]})}))}
@@ -1360,7 +1360,7 @@ Responde solo con JSON: {"resumen":"3 a 5 frases","decisiones":["..."],"nuestras
  S.mtgImp='';render()}
 function applyMins(){setTimeout(calMerge,0);MINS.forEach(m=>{const c=CBY[m.cli];if(!c)return;const rid='m-'+m.id;let r=REU.find(x=>x.id===rid);
   if(!r){r={id:rid};REU.push(r)}Object.assign(r,{c:m.cli,t:m.t,w:m.w,l:m.l,res:m.res,dec:m.dec||[],ellos:m.ellos||[],src:1});
-  r.ac=(m.ac||[]).map(a=>{let ti=T.findIndex(t=>t.c===m.cli&&t.t===a.que);if(ti<0&&c.tReset&&String(m.w||'')<c.tReset)return {...a,ti:null};if(ti<0){ti=mkTask(m.cli,a.que,a.area,'Sale de la minuta de «'+m.t+'» del '+fd(m.w.slice(0,10))+' (Claude estuvo en la reunión)');const t=T[ti];t.nueva=false;if(a.alba)t.s='toca'}return {...a,ti}});
+  r.ac=(m.ac||[]).map(a=>{let ti=T.findIndex(t=>t.c===m.cli&&t.t===a.que);if(ti<0&&(!S.cliLoaded||!S.tReady))return {...a,ti:null};if(ti<0&&c.tReset&&String(m.w||'')<c.tReset)return {...a,ti:null};if(ti<0){ti=mkTask(m.cli,a.que,a.area,'Sale de la minuta de «'+m.t+'» del '+fd(m.w.slice(0,10))+' (Claude estuvo en la reunión)');const t=T[ti];t.nueva=false;if(a.alba)t.s='toca'}return {...a,ti}});
   const f=fd(m.w.slice(0,10));if(!c.min.some(x=>x[1]===m.t&&x[0]===f))c.min.unshift([f,m.t,m.res])})}
 function mtgPanel(){askCfg();const head=`<div class="ph"><h2>Minutas de <span class="m">Claude</span></h2><span>Las reuniones a las que mandas a Claude llegan solas</span></div>`;
  const L=[...MINS].sort((a,b)=>String(b.w).localeCompare(String(a.w))),last=MINS.reduce((a,m)=>m.importada&&m.importada>a?m.importada:a,'');
@@ -2509,7 +2509,7 @@ async function dbInit(){let db=null;try{db=window.claude?await window.claude.use
  db.collection('revisiones').onSnapshot(q=>{q.docs.forEach(d=>{REV[d.id]=d.data()});soft()},()=>{});
  db.collection('estrategias').onSnapshot(q=>{ESTR.length=0;q.docs.forEach(d=>ESTR.push({id:d.id,...d.data()}));soft()},()=>{});
  db.collection('kpis').onSnapshot(q=>{q.docs.forEach(d=>{KPI[d.id]=d.data()});soft()},()=>{});
- db.collection('clientes').onSnapshot(q=>{q.docs.forEach(d=>{const v=d.data();let c=CBY[d.id];if(!c&&v&&v.base&&/^[a-z0-9]+$/.test(d.id))c=cliNew(d.id,v.base);if(c)cliApply(c,v)});agenciaCli(q.docs.some(d=>d.id==='agencia'));nucVis();soft();if(!S.autoSubsT){S.autoSubsT=setTimeout(autoSubs,6000)}},()=>{});
+ db.collection('clientes').onSnapshot(q=>{q.docs.forEach(d=>{const v=d.data();let c=CBY[d.id];if(!c&&v&&v.base&&/^[a-z0-9]+$/.test(d.id))c=cliNew(d.id,v.base);if(c)cliApply(c,v)});agenciaCli(q.docs.some(d=>d.id==='agencia'));nucVis();if(!S.cliLoaded){S.cliLoaded=1;setTimeout(applyMins,0)}soft();if(!S.autoSubsT){S.autoSubsT=setTimeout(autoSubs,6000)}},()=>{});
  db.collection('presupuestos').onSnapshot(q=>{PRES.length=0;q.docs.forEach(d=>{const v=d.data();if(v&&v.D&&v.cli)PRES.push({id:d.id,...v})});presRef();soft()},()=>{presRef();soft()});
  db.collection('minutas').onSnapshot(q=>{MINS.length=0;q.docs.forEach(d=>MINS.push({id:d.id,...d.data()}));applyMins();soft()},()=>{});
  db.doc('ajustes/agencia').onSnapshot(sn=>{if(sn.exists){const v=sn.data();if(typeof v.costeH==='number')COSTE_H=v.costeH;if(v.real&&!S.realDone){S.real=1;realMode()}}S.agLoaded=1;tryLoadT();soft()},()=>{S.agLoaded=1;tryLoadT()});
