@@ -7,7 +7,7 @@ import { uid } from "@/lib/account";
 export const SUB_AGENCIA = "s-mrspink-agency";
 export const subAgencia = (s: string) => (!s || s === "s-mrspink" ? SUB_AGENCIA : s);
 
-const ETAPA: Record<string, string> = { cliente: "Cliente", enviada: "Propuesta enviada", descartado: "Perdido", descartada: "Perdido", perdido: "Perdido" };
+const ETAPA: Record<string, string> = { sinresp: "No responde", cliente: "Cliente", enviada: "Propuesta enviada", descartado: "Perdido", descartada: "Perdido", perdido: "Perdido" };
 const txt = (v: unknown, n = 300) => String(v ?? "").trim().slice(0, n);
 
 async function leer(acc: string, col: string, id: string) {
