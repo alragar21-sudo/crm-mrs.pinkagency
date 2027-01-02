@@ -892,3 +892,12 @@ h2{overflow-wrap:anywhere}
 .hot .btn.sec,.cl-k.hot .btn.sec,.o-hero .btn.sec,.hot .mini,.o-hero .mini{background:transparent;color:#F6F5EC;border-color:rgba(246,245,236,.45)}
 .hot .mano,.o-hero .mano,.fx-top .mano{color:#EEABC5}
 .hot .pill,.hot .chip{background:rgba(246,245,236,.15);color:#F6F5EC}
+.fl-b{margin-bottom:14px}.fl-row{display:flex;flex-wrap:wrap;gap:6px;align-items:stretch}.fl-row+.fl-row{margin-top:6px}
+.fl-st{flex:1 1 130px;min-width:130px;border-radius:14px;padding:10px 12px;border:1px solid var(--line2);background:#fff;display:flex;flex-direction:column;gap:4px}.fl-st b{font-size:13.5px;line-height:1.3}.fl-st small{font-size:12px;color:#7A5A52;line-height:1.35}.fl-end{border:1.5px solid #E492B4}
+.fl-a{font-size:11px;padding:1px 9px;border-radius:999px;align-self:flex-start}.fl-ar{display:flex;align-items:center;color:#B9A79E}
+.fa-al{background:#F6DCE6;color:#530F0E}.fa-ag{background:#E6E3F5;color:#3C3489}.fa-cl{background:#FBEBCB;color:#633806}.fa-sy{background:#EFE9DF;color:#7A5A52}
+.fl-lg{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:#7A5A52;margin:0 0 12px}.fl-lg span{display:flex;align-items:center;gap:6px}.fl-lg i{width:11px;height:11px;border-radius:3px;display:inline-block}
+.fl-sec{font-size:12px;color:#7A5A52;margin:8px 0 6px;text-transform:uppercase;letter-spacing:.05em}.fl-g{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px}.fl-g+.fl-g{margin-top:6px}
+.fl-c{border-radius:12px;padding:9px 11px;border:1px solid var(--line2);background:#fff;display:flex;flex-direction:column;gap:3px}.fl-c b{font-size:13px}.fl-c small{font-size:11.5px;color:#7A5A52;line-height:1.35}
+.fc-in{background:#FBEAF0;border-color:#F0B7CB}.fc-ctx{background:#EEEDFE;border-color:#CFCBF3}.fc-opt{background:#FAEEDA;border-color:#EFC98A}.fc-al{background:#F6DCE6;border:1.5px solid #E492B4}
+.fl-dn{text-align:center;color:#B9A79E;margin:4px 0}.fl-big{border-radius:14px;padding:12px 14px;background:#fff;border:1.5px solid #CFCBF3;display:grid;gap:4px}.fl-big b{font-size:14px}.fl-big small{font-size:12.5px;color:#7A5A52;line-height:1.45}
